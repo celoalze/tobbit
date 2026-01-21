@@ -1,0 +1,461 @@
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { View, Text, KeyboardAvoidingView, Platform, useWindowDimensions } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '@/design/theme';
+import { Icon } from '@/design/components/icons';
+
+import { useSession } from '@/core/state/session';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { Spinner } from '@/design/components/progress';
+import { useRouter } from 'expo-router';
+import { AppBskyFeedDefs } from '@atproto/api';
+import { TopLevelReply, ReplyInput, useReplyThread } from './replies';
+import { useRelatedPosts } from './related-posts/useRelatedPosts';
+import PostCard from './components/card/PostCard';
+import PostCardSkeleton from '@/features/feed/PostCardSkeleton';
+import { FAB } from '@/design/components/buttons';
+import { Header } from '@/design/components/header';
+import { spacing } from '@/design/tokens/spacing';
+import { fontSize, fontWeight } from '@/design/tokens/typography';
+import { AppText } from '@/design/components';
+
+
+interface PostScreenProps {
+  uri: string;
+  initialPost?: AppBskyFeedDefs.PostView;
+}
+
+export function PostScreen({ uri, initialPost }: PostScreenProps) {
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // Remove manual isDesktop layout check, use rowStyle logic
+  const theme = useTheme();
+  const { agent, api } = useSession();
+  const { t } = useTranslation();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [replyText, setReplyText] = useState('');
+  const [showRelatedPosts, setShowRelatedPosts] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const listRef = useRef<any>(null);
+
+  const handleScroll = useCallback((event: any) => {
+    const offsetY = event.nativeEvent.contentOffset.y;
+    setShowBackToTop(offsetY > 500);
+  }, []);
+
+  const scrollToTop = useCallback(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }, []);
+
+
+
+  const { fromProfile, fromSearch, searchQuery: queryParam, filter: filterParam } = useLocalSearchParams<{ fromProfile?: string; fromSearch?: string; searchQuery?: string; filter?: string }>();
+
+  // Helpers for Web Layout Centering
+  // The outer view takes full width to allow scrollbar on the edge.
+  // The inner view centers the content to max 600px.
+  const renderWebWrapper = (content: React.ReactNode) => {
+    if (Platform.OS !== 'web') return content;
+    return (
+      <View style={{ width: '100%', alignItems: 'center' }}>
+        <View style={{ width: '100%', maxWidth: 600 }}>
+          {content}
+        </View>
+      </View>
+    );
+  };
+
+  const cachedPost = queryClient.getQueryData<AppBskyFeedDefs.PostView>(['post', uri]);
+
+  const {
+    data: thread,
+    isLoading: isLoadingPost,
+    error: postError,
+  } = useQuery({
+    queryKey: ['post-thread', uri],
+    queryFn: async () => {
+      try {
+        const response = await api.app.bsky.feed.getPostThread({
+          uri,
+          depth: 1,
+        });
+        return response.data.thread;
+      } catch (error) {
+        console.error('🔴 Erro ao buscar post:', error);
+        throw error;
+      }
+    },
+    enabled: !!agent && !!uri && !uri.includes('debug-test'),
+    placeholderData: (initialPost || cachedPost) ? {
+      $type: 'app.bsky.feed.defs#threadViewPost',
+      post: (initialPost || cachedPost) as AppBskyFeedDefs.PostView,
+      replies: [],
+    } : undefined,
+  });
+  const isLoadingReplies = isLoadingPost;
+  const replies = (thread && 'replies' in thread ? (thread.replies || []) : []) as any[];
+
+  const threadState = useReplyThread(replies?.length || 0);
+  const visibleReplies = React.useMemo(() => {
+    return replies ? replies.slice(0, threadState.visibleCount) : [];
+  }, [replies, threadState.visibleCount]);
+
+  const postData = thread && 'post' in thread ? thread.post : undefined;
+
+  // Use the new hook for related posts
+  const {
+    posts: relatedPosts,
+    isLoading: isLoadingRelated,
+    hasNextPage: hasMoreRelated,
+    fetchNextPage: loadMoreRelated,
+    isFetchingNextPage: isFetchingMoreRelated
+  } = useRelatedPosts({
+    post: postData as any,
+    enabled: showRelatedPosts && !!postData
+  });
+
+  // Auto-enable related posts when there are no replies to scroll through
+  // (onEndReached won't fire if there's no content to scroll)
+  useEffect(() => {
+    if (!isLoadingReplies && replies && replies.length === 0) {
+      setShowRelatedPosts(true);
+    }
+  }, [isLoadingReplies, replies]);
+
+  // Combine Data Sources for FlashList
+  const listData = React.useMemo(() => {
+    const data: any[] = [...visibleReplies];
+
+    // Add related posts section header and items if enabled
+    if (showRelatedPosts) {
+      if (relatedPosts.length > 0 || isLoadingRelated) {
+        data.push({ _type: 'related-header', id: 'related-header' });
+      }
+
+      if (isLoadingRelated && relatedPosts.length === 0) {
+        // Initial loading skeletons for related posts
+        data.push(...Array.from({ length: 3 }).map((_, i) => ({ _type: 'related-skeleton', id: `related-skeleton-${i}` })));
+      } else {
+        data.push(...relatedPosts.map(p => ({ _type: 'related-post', id: `related-${p.post.uri}`, item: p })));
+      }
+
+      if (isFetchingMoreRelated) {
+        data.push({ _type: 'related-loader', id: 'related-loader' });
+      }
+
+      // End of related posts message
+      if (!hasMoreRelated && !isFetchingMoreRelated && relatedPosts.length > 0) {
+        data.push({ _type: 'related-end', id: 'related-end' });
+      }
+    }
+
+    return data;
+  }, [visibleReplies, relatedPosts, showRelatedPosts, isLoadingRelated, isFetchingMoreRelated, hasMoreRelated]);
+
+
+  // ... (Handlers remain same)
+  const handleBackPress = () => {
+    if (fromSearch) {
+      const q = Array.isArray(queryParam) ? queryParam[0] : queryParam;
+      const filter = filterParam as string | undefined;
+
+      router.replace({
+        pathname: '/(tabs)/search',
+        params: {
+          q: q || '',
+          filter: filter
+        }
+      });
+      return;
+    }
+
+    if (fromProfile) {
+      router.back();
+      return;
+    }
+
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.replace('/(tabs)/feed');
+  };
+
+  const handleProfilePress = (handle: string) => {
+    router.push(`/profile/${handle}`);
+  };
+
+  const handleReplySubmit = async () => {
+    if (!replyText.trim() || !postData) return;
+    try {
+      await agent.post({
+        text: replyText,
+        reply: {
+          root: { uri: postData.uri, cid: postData.cid },
+          parent: { uri: postData.uri, cid: postData.cid },
+        },
+      });
+      setReplyText('');
+      queryClient.invalidateQueries({ queryKey: ['post-thread', uri] });
+    } catch (e) {
+      console.error("Reply failed", e);
+    }
+  };
+
+  // --- Loading & Error States with Memoized Structure ---
+
+  // 1. Initial Loading State (Show Header + Spinner)
+  if (isLoadingPost) {
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
+        <Header
+          showBackButton
+          borderBottom
+          title={t('post.thread')}
+          onBackPress={handleBackPress}
+        />
+        {renderWebWrapper(
+          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+            <Spinner />
+          </View>
+        )}
+      </View>
+    );
+  }
+
+  // 2. Error State (Show Header + Error Message)
+  if (postError || !thread || !('post' in thread)) {
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
+        <Header
+          showBackButton
+          borderBottom
+          title={t('post.thread')}
+          onBackPress={handleBackPress}
+        />
+        {renderWebWrapper(
+          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+            <Icon name="warning" size={48} color={theme.colors.error} />
+            <Text style={{ color: theme.colors.error, marginTop: 16 }}>
+              {postError ? t('post.errorLoadingPost') : t('post.postNotFound')}
+            </Text>
+          </View>
+        )}
+      </View>
+    );
+  }
+
+  // Components for FlashList
+  const renderHeader = () => {
+    // Header Content
+    const showEmptyState = !isLoadingReplies && (!replies || replies.length === 0);
+
+    const mainContent = (
+      <>
+        {postData && (
+          <PostCard
+            item={{
+              post: postData,
+              reason: undefined,
+              reply: (thread as any).parent ? {
+                root: (thread as any).parent,
+                parent: (thread as any).parent
+              } : undefined
+            }}
+            isActive={true}
+          />
+        )}
+        <View style={{
+          paddingVertical: spacing.sm,
+          paddingHorizontal: spacing.sm,
+          borderTopWidth: 1,
+          borderTopColor: theme.colors.border,
+          marginTop: 0,
+        }}>
+          <Text style={{
+            fontSize: fontSize.sm,
+            fontWeight: fontWeight.semiBold,
+            color: theme.colors.textPrimary,
+          }}>
+            {replies && replies.length > 0 ? `${replies.length} comments` : t('post.discussionStarted')}
+          </Text>
+        </View>
+
+        {showEmptyState && (
+          <View style={{ padding: spacing.md, alignItems: 'center' }}>
+            <Icon name="quote" size={32} color={theme.colors.textSecondary} />
+            <Text style={{
+              color: theme.colors.textSecondary,
+              marginTop: spacing.xs,
+              textAlign: 'center'
+            }}>
+              {t('post.noRepliesYet')}
+            </Text>
+          </View>
+        )}
+      </>
+    );
+
+    return renderWebWrapper(mainContent);
+  };
+
+  const renderItem = ({ item }: { item: any }) => {
+    let content = null;
+
+    // Handle specific related posts types
+    if (item._type === 'related-header') {
+      content = (
+        <View style={{ padding: spacing.md, paddingBottom: spacing.sm, marginTop: spacing.lg, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' }}>
+          <AppText variant="h3">
+            {t('post.relatedPosts', 'Related Posts')}
+          </AppText>
+        </View>
+      );
+    } else if (item._type === 'related-skeleton') {
+      content = (
+        <View style={{ marginBottom: 0 }}>
+          <PostCardSkeleton />
+        </View>
+      );
+    } else if (item._type === 'related-loader') {
+      content = (
+        <View style={{ padding: spacing.md, alignItems: 'center' }}>
+          <Spinner />
+        </View>
+      );
+    } else if (item._type === 'related-end') {
+      content = (
+        <AppText variant="caption" color={theme.colors.surface} align="center" style={{ paddingVertical: spacing.md }}>
+          {t('feed.reachedEnd', "You've reached the end!")}
+        </AppText>
+      );
+    } else if (item._type === 'related-post') {
+      content = (
+        <View style={{ marginBottom: 0 }}>
+          <PostCard
+            item={item.item}
+            isActive={false}
+            showBottomDivider={true}
+          />
+        </View>
+      );
+    } else if (item && ('post' in item)) {
+      // Normal Reply Item
+      content = (
+        <View>
+          <TopLevelReply
+            reply={item}
+            postAuthorDid={postData?.author.did}
+            onProfilePress={(handle) => handleProfilePress(handle)}
+            onReplyPress={(reply) => {
+              // Optional: Pre-fill reply text or set responding-to state
+              setReplyText(`@${reply.post.author.handle} `);
+            }}
+            {...threadState}
+          />
+        </View>
+      );
+    }
+
+    if (!content) return null;
+    return renderWebWrapper(content);
+  };
+
+  const renderFooter = () => {
+    let content = null;
+    if (isLoadingReplies) {
+      // Initial loading is handled by main spinner, but if we wanted inline loading...
+      content = <View style={{ padding: spacing.md, alignItems: 'center' }}><Spinner /></View>;
+    } else {
+      content = (
+        <View>
+          {threadState.isLoadingMore && (
+            <View style={{ padding: spacing.md, alignItems: 'center' }}>
+              <Spinner />
+            </View>
+          )}
+          {/* Add spacer only if related posts are NOT showing yet to avoid double gap */}
+          {!showRelatedPosts && <View style={{ height: spacing.xxl * 2 }} />}
+        </View>
+      );
+    }
+
+    return renderWebWrapper(content);
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+    >
+      <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
+        <Header
+          showBackButton
+          borderBottom
+          title={replies && replies.length > 0 ? `${replies.length} ${t('post.replies')}` : t('post.thread')}
+          onBackPress={handleBackPress}
+        />
+        <FlashList
+          ref={listRef as any}
+          data={listData}
+          renderItem={renderItem}
+          keyExtractor={(item: any) => {
+            if (item._type) return item.id;
+            return item.post?.uri ?? 'reply-unknown';
+          }}
+          estimatedItemSize={200}
+          getItemType={(item) => {
+            if (item._type) return item._type;
+            return 'reply';
+          }}
+          ListHeaderComponent={renderHeader}
+          ListFooterComponent={renderFooter}
+          contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }}
+          onEndReached={() => {
+            // Priority: Load more replis -> Then show Related -> Then Load more related
+            const hasMoreReplies = threadState.visibleCount < (replies?.length || 0);
+
+            if (hasMoreReplies) {
+              threadState.loadMoreReplies();
+            } else {
+              if (!showRelatedPosts) {
+                setShowRelatedPosts(true);
+              } else if (hasMoreRelated) {
+                loadMoreRelated();
+              }
+            }
+          }}
+          onEndReachedThreshold={0.5}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+        />
+
+        {(postData && agent.session) && renderWebWrapper(
+          <ReplyInput
+            value={replyText}
+            onChangeText={setReplyText}
+            onSubmit={handleReplySubmit}
+          />
+        )}
+
+        {showBackToTop && (
+          <FAB
+            icon="arrow-up"
+            onPress={scrollToTop}
+            variant="surface"
+            style={{
+              bottom: spacing.md + spacing.md, // Above reply input
+              right: spacing.md,
+            }}
+          />
+        )}
+      </View>
+    </KeyboardAvoidingView>
+  );
+}

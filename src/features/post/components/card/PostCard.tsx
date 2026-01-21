@@ -1,0 +1,643 @@
+import React, { useMemo, useState, useCallback } from 'react';
+import { View, TouchableOpacity, ViewStyle, Linking, StyleSheet, useWindowDimensions, Share } from 'react-native';
+import { useTheme } from '@/design/theme';
+import { Image } from 'expo-image';
+import { AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedRecord, AppBskyEmbedRecordWithMedia, AppBskyEmbedVideo, AppBskyEmbedExternal } from '@atproto/api';
+import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { useVideoPlayer, VideoView } from 'expo-video';
+
+// New Import
+import { PostEmbed } from './PostEmbed';
+
+import UniversalVideoPlayer from '@/core/utils/VideoPlayer';
+import { RichTextRenderer } from '@/core/utils/RichTextRenderer';
+
+import { Avatar } from '@/design/components/icons';
+import { formatNumber } from '@/core/utils/format';
+import { useSession } from '@/core/state/session';
+import { useBookmarks } from '@/core/hooks/useBookmarks';
+import { useRepost } from '@/core/hooks/useRepost';
+import { useAuthModal } from '@/core/state/auth-modal';
+import { AppText, Row, Stack } from '@/design/components';
+import { spacing } from '@/design/tokens/spacing';
+import { radius } from '@/design/tokens/radius';
+import { fontSize } from '@/design/tokens/typography';
+import { getErrorColor } from '@/design/tokens/colors';
+import { Icon } from '@/design/components/icons';
+import { IconName } from '@/design/tokens/iconography';
+import { getPostUrl } from '@/core/config';
+import { useLightbox } from '@/features/lightbox';
+import { PostContextLine } from './PostContextLine';
+
+
+// --- Sub-components for Embeds (Consolidated) ---
+
+// 1. EmbedImages
+const EmbedImages = React.memo(({ images, fullHeight, priority = 'normal' }: { images: AppBskyEmbedImages.ViewImage[], fullHeight?: boolean, priority?: 'high' | 'normal' | 'low' }) => {
+    const theme = useTheme();
+    const count = images.length;
+    const { openLightbox } = useLightbox();
+
+    if (count === 0) return null;
+
+    const handlePress = useCallback((index: number) => {
+        openLightbox(
+            images.map(img => ({
+                type: 'image',
+                uri: img.fullsize,
+                aspectRatio: img.aspectRatio ? img.aspectRatio.width / img.aspectRatio.height : undefined
+            })),
+            index
+        );
+    }, [images, openLightbox]);
+
+    const renderImage = (uri: string, style: any, index: number) => (
+        <TouchableOpacity
+            activeOpacity={0.9}
+            style={[style, { overflow: 'hidden' }]}
+            onPress={() => handlePress(index)}
+        >
+            <Image
+                source={{ uri }}
+                style={{ width: '100%', height: '100%' }}
+                contentFit="cover"
+                transition={200}
+                cachePolicy="memory-disk"
+                priority={priority}
+                recyclingKey={uri}
+            />
+        </TouchableOpacity>
+    );
+
+    const getDisplayUri = (img: AppBskyEmbedImages.ViewImage) => img.thumb || img.fullsize;
+
+    // Single Image
+    if (count === 1) {
+        const aspectRatio = images[0].aspectRatio?.width && images[0].aspectRatio?.height
+            ? images[0].aspectRatio.width / images[0].aspectRatio.height
+            : 16 / 9;
+        // Allow taller images (min 0.4 = 2.5:1 portrait) and wider images (max 2.5 = landscape)
+        const finalRatio = Math.max(0.4, Math.min(aspectRatio, 2.5));
+
+        return (
+            <View style={{ width: '100%', aspectRatio: fullHeight ? undefined : finalRatio, height: fullHeight ? 300 : undefined, borderRadius: radius.md, overflow: 'hidden', marginTop: spacing.xs }}>
+                {renderImage(getDisplayUri(images[0]), { width: '100%', height: '100%' }, 0)}
+            </View>
+        );
+    }
+
+    // Grid Layouts
+    if (count === 2) {
+        return (
+            <View style={{ flexDirection: 'row', width: '100%', aspectRatio: 2, borderRadius: radius.md, overflow: 'hidden', gap: spacing.xxs, marginTop: spacing.xs }}>
+                {images.map((img, i) => (
+                    <View key={i} style={{ flex: 1 }}>
+                        {renderImage(getDisplayUri(img), { width: '100%', height: '100%', borderRadius: radius.md }, i)}
+                    </View>
+                ))}
+            </View>
+        );
+    }
+
+    if (count === 3) {
+        return (
+            <View style={{ flexDirection: 'row', width: '100%', aspectRatio: 2, borderRadius: radius.md, overflow: 'hidden', gap: spacing.xxs, marginTop: spacing.xs }}>
+                <View style={{ flex: 1 }}>
+                    {renderImage(getDisplayUri(images[0]), { width: '100%', height: '100%', borderRadius: radius.md }, 0)}
+                </View>
+                <View style={{ flex: 1, gap: spacing.xxs }}>
+                    <View style={{ flex: 1 }}>
+                        {renderImage(getDisplayUri(images[1]), { width: '100%', height: '100%', borderRadius: radius.md }, 1)}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                        {renderImage(getDisplayUri(images[2]), { width: '100%', height: '100%', borderRadius: radius.md }, 2)}
+                    </View>
+                </View>
+            </View>
+        );
+    }
+
+    // 4 or more
+    return (
+        <View style={{ width: '100%', aspectRatio: 1, borderRadius: radius.md, overflow: 'hidden', gap: spacing.xxs, marginTop: spacing.xs }}>
+            <View style={{ flex: 1, flexDirection: 'row', gap: spacing.xxs }}>
+                <View style={{ flex: 1 }}>{renderImage(getDisplayUri(images[0]), { width: '100%', height: '100%', borderRadius: radius.md }, 0)}</View>
+                <View style={{ flex: 1 }}>{renderImage(getDisplayUri(images[1]), { width: '100%', height: '100%', borderRadius: radius.md }, 1)}</View>
+            </View>
+            <View style={{ flex: 1, flexDirection: 'row', gap: spacing.xxs }}>
+                <View style={{ flex: 1 }}>{renderImage(getDisplayUri(images[2]), { width: '100%', height: '100%', borderRadius: radius.md }, 2)}</View>
+                <View style={{ flex: 1 }}>{renderImage(getDisplayUri(images[3]), { width: '100%', height: '100%', borderRadius: radius.md }, 3)}</View>
+            </View>
+        </View>
+    );
+});
+
+// 2. EmbedVideo
+const EmbedVideo = React.memo(({ video, fullHeight, isActive }: { video: AppBskyEmbedVideo.View, fullHeight?: boolean, isActive?: boolean }) => {
+    const aspectRatio = (video.aspectRatio?.width || 16) / (video.aspectRatio?.height || 9);
+
+    return (
+        <View style={{
+            width: '100%',
+            aspectRatio: fullHeight ? undefined : aspectRatio,
+            height: fullHeight ? 300 : undefined,
+            borderRadius: radius.md,
+            marginTop: spacing.xs,
+            overflow: 'hidden',
+        }}>
+            <UniversalVideoPlayer
+                videoUrl={video.playlist}
+                isActive={isActive}
+            />
+        </View>
+    );
+});
+
+// 3. EmbedExternal -> Replaced by logic in renderEmbed using PostEmbed
+// Keeping helper to extract data if needed, or just inline in renderEmbed.
+
+/* PostEmbed replaces EmbedRecord and ReplyPreview */
+
+
+// --- Post Action Button Component ---
+interface PostActionButtonProps {
+    icon: IconName;
+    count?: number;
+    onPress?: () => void;
+    isActive?: boolean;
+    activeColor?: string;
+    defaultColor?: string;
+}
+
+const PostActionButton = ({
+    icon,
+    count,
+    onPress,
+    isActive = false,
+    activeColor,
+    defaultColor,
+}: PostActionButtonProps) => {
+    const theme = useTheme();
+    const color = isActive ? (activeColor || theme.colors.primary) : (defaultColor || theme.colors.textSecondary);
+
+    return (
+        <TouchableOpacity
+            onPress={onPress}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4, // consistent gap between icon and text
+                padding: spacing.sm, // standard padding for all buttons
+            }}
+        >
+            <Icon
+                name={icon}
+                size={20}
+                color={color}
+            />
+            {count !== undefined && count > 0 && (
+                <AppText variant="caption" style={{ color: color }}>
+                    {formatNumber(count)}
+                </AppText>
+            )}
+        </TouchableOpacity>
+    );
+};
+
+// --- Main PostCard Component ---
+
+interface PostCardProps {
+    item: AppBskyFeedDefs.FeedViewPost & { _layout?: { aspectRatio: number } };
+    onPost?: () => void;
+    style?: ViewStyle;
+    isActive?: boolean;
+    showBottomDivider?: boolean;
+    priority?: 'high' | 'normal' | 'low';
+}
+
+const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority = 'normal' }: PostCardProps) => {
+    const { t } = useTranslation();
+    const { agent } = useSession();
+    const theme = useTheme();
+    const { openModal } = useAuthModal();
+    const router = useRouter();
+
+    const { post, reason } = item || {};
+    if (!post) return null;
+
+
+    const { record, author, likeCount, replyCount, repostCount, bookmarkCount, indexedAt } = post as any;
+    const isRepost = AppBskyFeedDefs.isReasonRepost(reason);
+    const repostBy = isRepost ? (reason as AppBskyFeedDefs.ReasonRepost).by : null;
+
+    const [isLiked, setIsLiked] = useState(!!post.viewer?.like);
+    const [totalLikes, setTotalLikes] = useState(likeCount || 0);
+
+    // Bookmark state with local tracking for optimistic UI
+    const { toggleBookmark } = useBookmarks();
+    const [isBookmarked, setIsBookmarked] = useState(!!post.viewer?.bookmarked);
+    const [totalBookmarks, setTotalBookmarks] = useState(bookmarkCount || 0);
+
+    const handleBookmark = useCallback(async () => {
+        if (!agent?.session) {
+            openModal(t('auth.loginRequiredAction'));
+            return;
+        }
+        try {
+            // Optimistic update
+            const wasBookmarked = isBookmarked;
+            setIsBookmarked(!wasBookmarked);
+            setTotalBookmarks((prev: number) => wasBookmarked ? Math.max(0, prev - 1) : prev + 1);
+
+            await toggleBookmark({
+                uri: post.uri,
+                cid: post.cid,
+                viewer: { bookmarked: wasBookmarked }
+            });
+        } catch (error) {
+            // Revert on error
+            setIsBookmarked(isBookmarked);
+            setTotalBookmarks((prev: number) => isBookmarked ? prev + 1 : Math.max(0, prev - 1));
+            console.error("[PostCard] Failed to toggle bookmark:", error);
+        }
+    }, [agent, post, openModal, t, toggleBookmark, isBookmarked]);
+
+    // Repost state
+    const { toggleRepost, isLoading: isRepostLoading } = useRepost();
+    const [isReposted, setIsReposted] = useState(!!post.viewer?.repost);
+    const [repostCountVal, setRepostCountVal] = useState(repostCount || 0);
+
+    const handleRepost = useCallback(async () => {
+        if (!agent?.session) {
+            openModal(t('auth.loginRequiredAction'));
+            return;
+        }
+        if (isRepostLoading) return;
+
+        try {
+            const wasReposted = isReposted;
+            // Optimistic update
+            setIsReposted(!wasReposted);
+            setRepostCountVal((prev: number) => (wasReposted ? prev - 1 : prev + 1));
+
+            const newUri = await toggleRepost(post);
+
+            // Update local object for consistency across re-renders or rapid clicks
+            if (newUri) {
+                post.viewer = post.viewer || {};
+                post.viewer.repost = newUri;
+            } else {
+                if (post.viewer) post.viewer.repost = undefined;
+            }
+        } catch (error) {
+            console.error("Failed to toggle repost:", error);
+            // Revert
+            setIsReposted(isReposted);
+            setRepostCountVal((prev: number) => (isReposted ? prev + 1 : prev - 1));
+        }
+    }, [agent, post, openModal, t, toggleRepost, isReposted, isRepostLoading]);
+
+    const handleLike = useCallback(async () => {
+        if (!agent?.session) {
+            openModal(t('auth.loginRequiredAction'));
+            return;
+        }
+        try {
+            setIsLiked(!isLiked);
+            setTotalLikes((prev: number) => (isLiked ? prev - 1 : prev + 1));
+            if (isLiked) {
+                await agent.deleteLike(post.viewer!.like!);
+                post.viewer!.like = undefined;
+            } else {
+                const { uri } = await agent.like(post.uri, post.cid);
+                post.viewer!.like = uri;
+            }
+        } catch (error) {
+            console.error("Failed to like/unlike:", error);
+            // Revert optimistic update on error
+            setIsLiked(isLiked);
+            setTotalLikes((prev: number) => (isLiked ? prev + 1 : prev - 1));
+        }
+    }, [agent, isLiked, post, openModal, t]);
+
+    const navigateToProfile = useCallback(() => {
+        router.push(`/profile/${author.handle}`);
+    }, [router, author.handle]);
+
+    const navigateToPost = useCallback(() => {
+        // Use object-based navigation with explicit pathname and params
+        // This is more reliable with expo-router for dynamic routes
+        router.push({
+            pathname: '/post/[uri]',
+            params: { uri: post.uri }
+        } as any);
+    }, [router, post.uri]);
+
+    const timeAgo = useMemo(() => {
+        const date = new Date(indexedAt);
+        const now = new Date();
+        const diff = (now.getTime() - date.getTime()) / 1000;
+        if (diff < 60) return 'Just now';
+        if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+        if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+        return date.toLocaleDateString();
+    }, [indexedAt]);
+
+    const renderEmbed = () => {
+        const embed = post.embed;
+        if (!embed) return null;
+
+        // 1. Images
+        if (AppBskyEmbedImages.isView(embed)) {
+            return <EmbedImages images={embed.images} />;
+        }
+
+        // 2. External Link
+        if (AppBskyEmbedExternal.isView(embed)) {
+            const { uri, title, description, thumb } = embed.external;
+            return (
+                <PostEmbed
+                    layout="cover"
+                    content={{
+                        title: title || uri,
+                        description: new URL(uri).hostname, // Using hostname as description-like text for link context
+                        text: description
+                    }}
+                    image={thumb}
+                    onPress={() => Linking.openURL(uri).catch(console.error)}
+                />
+            );
+        }
+
+        // 3. Record (Quote) - TEXT ONLY -> Hidden because it is now in Context Header
+        if (AppBskyEmbedRecord.isView(embed)) {
+            // We return null here because the context line handles the text display.
+            // Unless we want to show it again? The user request implies "visual change".
+            // If we remove this, we just need to ensure the click handler on ContextLine works (it does).
+            return null;
+        }
+
+        // 4. Record with Media
+        if (AppBskyEmbedRecordWithMedia.isView(embed)) {
+            const { media, record } = embed;
+            return (
+                <Stack gap="sm">
+                    {AppBskyEmbedImages.isView(media) && <EmbedImages images={media.images} />}
+                    {AppBskyEmbedVideo.isView(media) && <EmbedVideo video={media} isActive={isActive} />}
+                    {AppBskyEmbedExternal.isView(media) && (
+                        <PostEmbed
+                            layout="cover"
+                            content={{
+                                title: media.external.title,
+                                description: new URL(media.external.uri).hostname,
+                                text: media.external.description
+                            }}
+                            image={media.external.thumb}
+                            onPress={() => Linking.openURL(media.external.uri)}
+                        />
+                    )}
+
+                    {/* We hide the text record part because it is in the header now.
+                        BUT if the record itself has media (nested?), we might miss it.
+                        Usually RecordWithMedia.record is just the post text.
+                        So we render nothing here for the record part.
+                    */}
+                </Stack>
+            );
+        }
+
+        // 5. Video (Direct)
+        if (AppBskyEmbedVideo.isView(embed)) {
+            return <EmbedVideo video={embed} isActive={isActive} />;
+        }
+
+        return null;
+    };
+
+    const { width } = useWindowDimensions();
+    const isDesktop = width > 768;
+
+    // --- Context Deduction ---
+    const replyContext = useMemo(() => {
+        if (item.reply && AppBskyFeedDefs.isPostView(item.reply.parent)) {
+            const parent = item.reply.parent;
+            return {
+                author: parent.author,
+                text: (parent.record as any).text,
+                uri: parent.uri
+            };
+        }
+        return null;
+    }, [item.reply]);
+
+    const quoteContext = useMemo(() => {
+        const embed = post.embed;
+        if (!embed) return null;
+
+        if (AppBskyEmbedRecord.isView(embed) && AppBskyEmbedRecord.isViewRecord(embed.record)) {
+            const rec = embed.record;
+            return {
+                author: rec.author,
+                text: (rec.value as any).text,
+                uri: rec.uri
+            };
+        }
+        if (AppBskyEmbedRecordWithMedia.isView(embed) && AppBskyEmbedRecord.isView(embed.record) && AppBskyEmbedRecord.isViewRecord(embed.record.record)) {
+            const rec = embed.record.record;
+            return {
+                author: rec.author,
+                text: (rec.value as any).text,
+                uri: rec.uri
+            };
+        }
+        return null;
+    }, [post.embed]);
+
+    const repostContext = useMemo(() => {
+        if (isRepost && repostBy) {
+            return {
+                type: 'repost' as const,
+                author: repostBy,
+            };
+        }
+        return null;
+    }, [isRepost, repostBy]);
+
+
+    return (
+        <View style={[{
+            padding: spacing.sm,
+            backgroundColor: theme.colors.background,
+            width: '100%',
+            maxWidth: isDesktop ? 600 : undefined,
+            alignSelf: 'center',
+        }, style]}>
+            <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+                {/* Content Column */}
+                <View style={{ flex: 1 }}>
+
+                    {/* Header: Name & Time & Action */}
+                    <View style={{ marginBottom: 0 }}>
+                        {(() => {
+                            // Effective Actor (Author or Reposter)
+                            const actor = author;
+                            const displayName = actor.displayName || actor.handle;
+                            const avatarUri = actor.avatar || '';
+                            const profilePath = `/profile/${actor.handle}`;
+
+                            const onDataPress = () => router.push(profilePath as any);
+
+                            return (
+                                <Row align="center" gap="xxs">
+                                    <TouchableOpacity onPress={onDataPress}>
+                                        <Avatar uri={avatarUri} size={15} />
+                                    </TouchableOpacity>
+
+                                    <AppText
+                                        style={{ fontSize: 15, color: theme.colors.textSecondary, flex: 1 }}
+                                        numberOfLines={1}
+                                    >
+                                        <AppText onPress={onDataPress} style={{ fontSize: 15, color: theme.colors.textSecondary }}>
+                                            {displayName}
+                                        </AppText>
+                                        <AppText style={{ fontSize: 15, color: theme.colors.textSecondary }}>
+                                            {' · '}{timeAgo}
+                                        </AppText>
+                                    </AppText>
+
+                                    <TouchableOpacity onPress={() => { }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                                        <Icon name="more-horizontal" size={20} color={theme.colors.textSecondary} />
+                                    </TouchableOpacity>
+                                </Row>
+                            );
+                        })()}
+                    </View>
+                    {/* Post Content Container */}
+                    <View style={{
+                        overflow: 'hidden',
+                    }}>
+                        {/* NEW: Context Lines (Replies & Quotes & Reposts) */}
+                        {repostContext && (
+                            <PostContextLine
+                                type="repost"
+                                author={repostContext.author}
+                            />
+                        )}
+                        {replyContext && (
+                            <PostContextLine
+                                type="reply"
+                                author={replyContext.author}
+                                text={replyContext.text}
+                                uri={replyContext.uri}
+                            />
+                        )}
+                        {quoteContext && (
+                            <PostContextLine
+                                type="quote"
+                                author={quoteContext.author}
+                                text={quoteContext.text}
+                                uri={quoteContext.uri}
+                            />
+                        )}
+
+
+                        {/* Content */}
+                        <TouchableOpacity onPress={navigateToPost} activeOpacity={0.9}>
+                            <View style={{ paddingTop: spacing.xxs }}>
+                                {/* Text */}
+                                {(record as any).text && (
+                                    <RichTextRenderer
+                                        text={(record as any).text}
+                                        facets={(record as any).facets}
+                                        style={{ fontSize: fontSize.md, lineHeight: 20 }}
+                                    />
+                                )}
+                                {/* Media Embeds */}
+                                {renderEmbed()}
+
+
+                            </View>
+                        </TouchableOpacity>
+
+
+
+                        {/* Actions (Standardized) */}
+                        <View style={{
+                            flexDirection: 'row',
+                            justifyContent: 'space-between', // Use flex-start to align actions to the left
+                            alignItems: 'center',
+                            marginTop: spacing.xs,
+                            width: '100%',
+
+                            flexWrap: 'wrap' // Allow wrapping for small screens
+                        }}>
+
+                            <PostActionButton
+                                icon={isLiked ? "heart-filled" : "heart"}
+                                count={totalLikes}
+                                onPress={handleLike}
+                                isActive={isLiked}
+                                activeColor={"#E74C3C"}
+                            />
+
+                            <PostActionButton
+                                icon={isReposted ? "arrow-repeat-all-filled" : "arrow-repeat-all"}
+                                count={repostCountVal}
+                                onPress={handleRepost}
+                                isActive={isReposted}
+                                activeColor={"#2ECC71"}
+                            />
+
+                            <PostActionButton
+                                icon={isBookmarked ? "star-filled" : "star"}
+                                count={totalBookmarks}
+                                onPress={handleBookmark}
+                                isActive={isBookmarked}
+                                activeColor={"#F1C40F"}
+                            />
+
+                            <PostActionButton
+                                icon="chat"
+                                count={replyCount}
+                                onPress={navigateToPost}
+                            />
+
+
+                            <PostActionButton
+                                icon="arrow-forward"
+                                onPress={() => {
+                                    const postId = post.uri.split('/').pop() || '';
+                                    Share.share({ message: `Check out this post: ${getPostUrl(author.handle, postId)}` });
+                                }}
+                            />
+
+                        </View>
+                    </View>
+                </View>
+            </View>
+            {showBottomDivider && (
+                <View style={{
+                    height: 1,
+                    backgroundColor: theme.colors.border,
+                    marginTop: spacing.sm,
+                }} />
+            )}
+        </View>
+    );
+};
+
+const PostCardMemoized = React.memo(PostCard, (prev, next) => {
+    return (
+        prev.item.post.uri === next.item.post.uri &&
+        prev.item.post.cid === next.item.post.cid &&
+        prev.isActive === next.isActive &&
+        prev.item.post.likeCount === next.item.post.likeCount &&
+        prev.showBottomDivider === next.showBottomDivider &&
+        prev.priority === next.priority &&
+        prev.item === next.item
+    );
+});
+
+export default PostCardMemoized;

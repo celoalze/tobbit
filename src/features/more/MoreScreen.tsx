@@ -1,0 +1,171 @@
+﻿import React from 'react';
+import { View, ScrollView, Platform } from 'react-native';
+import { useTheme } from '@/design/theme';
+import { List } from '@/design/components';
+import { useTranslation } from 'react-i18next';
+import { router } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
+
+import { useSession } from '@/core/state/session';
+import { Header } from '@/design/components/header';
+import { Stack, Icon, Avatar, Screen } from '@/design/components';
+import { spacing } from '@/design/tokens/spacing';
+
+/**
+ * MoreScreen
+ * ---------------------------------------------------
+ * Main screen rendered inside the More tab.
+ * Displays shortcuts, user profile entry and settings navigation.
+ * ---------------------------------------------------
+ */
+export const MoreScreen: React.FC = () => {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const { session, logout, agent } = useSession();
+
+  // Fetch logged-in profile to retrieve avatar and displayName
+  const { data: myProfile } = useQuery({
+    queryKey: ['my-profile', session?.handle],
+    queryFn: async () => {
+      if (!agent || !session?.handle) return null;
+      const { data } = await agent.getProfile({ actor: session.handle });
+      return data;
+    },
+    enabled: !!agent && !!session?.handle,
+  });
+
+  const gotoProfile = () => {
+    if (session?.handle) {
+      router.push(`/profile/${session.handle}`);
+    } else if (session?.did) {
+      router.push(`/profile/${session.did}`);
+    }
+  };
+
+  const gotoSettings = () => {
+    router.push('/settings');
+  };
+
+  const gotoFollowing = () => {
+    if (session?.handle) {
+      router.push(`/profile/${session.handle}/following` as any);
+    } else if (session?.did) {
+      router.push(`/profile/${session.did}/following` as any);
+    }
+  };
+
+  const gotoFollowers = () => {
+    if (session?.handle) {
+      router.push(`/profile/${session.handle}/followers` as any);
+    } else if (session?.did) {
+      router.push(`/profile/${session.did}/followers` as any);
+    }
+  };
+
+  const content = (
+    <Stack gap="sm">
+      <Header
+        title={t('navigation.more', 'More')}
+        variant="large"
+        rightActions={[{
+          icon: 'qrcode',
+          onPress: () => console.log('QR Code placeholder'),
+          accessibilityLabel: 'QR Code',
+        }]}
+        borderBottom={true}
+      />
+
+      {/* Primary Actions */}
+      <List.Section>
+        <List.Item
+          title={
+            myProfile?.displayName ?? session?.displayName ?? t('navigation.profile', 'Your profile')
+          }
+          description={session?.handle ? `@${session.handle}` : undefined}
+          left={() => (
+            <Avatar
+              size={40}
+              uri={myProfile?.avatar ?? undefined}
+              fallbackIcon="account"
+              style={{ marginRight: spacing.sm }}
+            />
+          )}
+          onPress={gotoProfile}
+        />
+
+        <List.Item
+          title={t('navigation.following', 'Following')}
+          left={(props) => <Icon name="person-add" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          onPress={gotoFollowing}
+        />
+        <List.Item
+          title={t('navigation.followers', 'Followers')}
+          left={(props) => <Icon name="people" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          onPress={gotoFollowers}
+        />
+        <List.Item
+          title={t('settings.title', 'Settings')}
+          left={(props) => <Icon name="settings" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          onPress={gotoSettings}
+        />
+      </List.Section>
+
+      {/* Shortcuts */}
+      <List.Section>
+        <List.Subheader style={{ color: theme.colors.textSecondary }}>{t('shortcuts.title', 'Shortcuts')}</List.Subheader>
+
+        <List.Item
+          title={t('navigation.feeds', 'Feeds')}
+          left={(props) => <Icon name="pound" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          onPress={() => router.push('/feeds' as any)}
+        />
+        <List.Item
+          title="Saved"
+          left={(props) => <Icon name="bookmark" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          onPress={() => router.push('/saved' as any)}
+        />
+        <List.Item
+          title={t('liked.title', 'Liked')}
+          left={(props) => <Icon name="heart" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          onPress={() => router.push('/liked' as any)}
+        />
+      </List.Section>
+
+      {/* Others */}
+      <List.Section>
+        <List.Subheader style={{ color: theme.colors.textSecondary }}>{t('others.title', 'Others')}</List.Subheader>
+        <List.Item
+          title={t('navigation.inviteFriends', 'Invite Friends')}
+          left={(props) => <Icon name="person-add" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          onPress={() => router.push('/invite' as any)}
+        />
+        <List.Item
+          title={t('common.logout', 'Logout')}
+          titleStyle={{ color: theme.colors.error }}
+          left={(props) => <Icon name="logout" size="md" color={theme.colors.error} style={props.style} />}
+          onPress={() => {
+            logout();
+            router.replace('/(auth)/login' as any);
+          }}
+        />
+      </List.Section>
+    </Stack>
+  );
+
+  return (
+    <Screen noPadding>
+      {Platform.OS === 'web' ? (
+        <ScrollView style={[{ flex: 1, width: '100%' }]} contentContainerStyle={{ alignSelf: 'center', width: '100%' }}>
+          {content}
+        </ScrollView>
+      ) : (
+        <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
+          {content}
+        </ScrollView>
+      )}
+    </Screen>
+  );
+};
+
+export default MoreScreen;
+

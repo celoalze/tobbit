@@ -1,0 +1,444 @@
+import React, { useCallback, useState } from 'react';
+import { View, ActivityIndicator } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useAppTheme } from '@/core/hooks/useAppTheme';
+import { ProfileList } from '@/features/user';
+import type { SearchFilter } from './FilterBar';
+import { AppBskyActorDefs, AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedRecordWithMedia } from '@atproto/api';
+import { useSession } from '@/core/state/session';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import Composer from '@/features/composer/Composer';
+import { spacing } from '@/design/tokens/spacing';
+import { FlashList } from '@shopify/flash-list';
+import { List } from '@/design/components/lists/Lists';
+import { Stack, AppText } from '@/design/components';
+import { Grids } from '@/design/components/lists';
+import { getProfilesBatched } from '@/core/utils/getProfilesBatched';
+
+interface SearchResultsProps {
+  query: string;
+  filter: SearchFilter;
+  onProfilePress?: (handle: string) => void;
+  ListHeaderComponent?: React.ReactElement;
+  contentContainerStyle?: any;
+}
+
+// Minimal helpers for search results (previews)
+const hasImageEmbed = (embed: any): boolean => {
+  if (!embed) return false;
+  if (AppBskyEmbedImages.isView(embed)) return true;
+  if (AppBskyEmbedRecordWithMedia.isView(embed)) {
+    return AppBskyEmbedImages.isView((embed as any).media);
+  }
+  return false;
+};
+
+const hasExternalEmbed = (embed: any): boolean => {
+  if (!embed) return false;
+  if (AppBskyEmbedExternal.isView(embed)) return true;
+  if (AppBskyEmbedRecordWithMedia.isView(embed)) {
+    return AppBskyEmbedExternal.isView((embed as any).media);
+  }
+  return false;
+};
+
+const hasVideoEmbed = (embed: any): boolean => {
+  if (!embed) return false;
+  if (AppBskyEmbedVideo.isView(embed)) return true;
+  if (AppBskyEmbedRecordWithMedia.isView(embed)) {
+    return AppBskyEmbedVideo.isView((embed as any).media);
+  }
+  return false;
+};
+
+// Helper to extract preview data from embed (adapted from PostRow)
+const getEmbedPreview = (embed: any) => {
+  if (!embed) return null;
+
+  let thumb: string | undefined;
+  let isVideo = false;
+  let isGallery = false;
+
+  const hasImage = (e: any) => AppBskyEmbedImages.isView(e) || (e.$type === 'app.bsky.embed.images#view');
+  const hasVideo = (e: any) => AppBskyEmbedVideo.isView(e) || (e.$type === 'app.bsky.embed.video#view');
+  const hasExternal = (e: any) => AppBskyEmbedExternal.isView(e) || (e.$type === 'app.bsky.embed.external#view');
+  const hasRecordWithMedia = (e: any) => AppBskyEmbedRecordWithMedia.isView(e) || (e.$type === 'app.bsky.embed.recordWithMedia#view');
+
+  if (hasImage(embed)) {
+    thumb = embed.images?.[0]?.thumb;
+    if (embed.images?.length > 1) isGallery = true;
+  } else if (hasVideo(embed)) {
+    thumb = embed.thumbnail;
+    isVideo = true;
+  } else if (hasExternal(embed)) {
+    thumb = embed.external?.thumb;
+  } else if (hasRecordWithMedia(embed)) {
+    const media = embed.media;
+    if (hasImage(media)) {
+      thumb = media.images?.[0]?.thumb;
+      if (media.images?.length > 1) isGallery = true;
+    } else if (hasVideo(media)) {
+      thumb = media.thumbnail;
+      isVideo = true;
+    } else if (hasExternal(media)) {
+      thumb = media.external?.thumb;
+    }
+  }
+
+  if (!thumb) return null;
+
+  // Optimization: For images, use 'avatar_thumbnail' (128x128) instead of 'feed_thumbnail' (larger)
+  if (!isVideo && thumb.includes('/feed_thumbnail/')) {
+    // Keeping simple for now as per NotificationRow example logic
+  }
+
+  return { thumb, isVideo, isGallery };
+};
+
+
+
+
+export default function SearchResults({ query, filter, onProfilePress, ListHeaderComponent, contentContainerStyle }: SearchResultsProps) {
+  const { theme } = useAppTheme();
+  const router = useRouter();
+  const { api, agent } = useSession();
+
+  const [composerVisible, setComposerVisible] = useState(false);
+  const [replyTo, setReplyTo] = useState<AppBskyFeedDefs.FeedViewPost | undefined>(undefined);
+  const [quote, setQuote] = useState<AppBskyFeedDefs.FeedViewPost | undefined>(undefined);
+
+  // --- Profiles Search ---
+  const {
+    data: profilesData,
+    isLoading: profilesLoading,
+    isFetchingNextPage: profilesFetchingNext,
+    fetchNextPage: profilesFetchNext,
+    hasNextPage: profilesHasNext,
+  } = useInfiniteQuery<{ items: any[]; cursor?: string }, Error>({
+    initialPageParam: undefined,
+    queryKey: ['search-profiles', query],
+    enabled: filter === 'profile' && !!query.trim() && !!api,
+    getNextPageParam: (lastPage: any) => lastPage?.cursor ?? undefined,
+    queryFn: async ({ pageParam }) => {
+      if (!api) return { items: [], cursor: undefined };
+
+      const res = await (api.app.bsky.actor.searchActors as any)({
+        term: query,
+        limit: 25,
+        cursor: pageParam,
+      });
+      let items: any[] = res.data.actors;
+
+      if (items.length) {
+        const missing = items.filter((actor: any) => typeof actor.followersCount !== 'number').map((actor: any) => actor.did);
+        if (missing.length) {
+          try {
+            const profilesByDid = await getProfilesBatched(api as any, missing, { priority: 'low' });
+            items = items.map((actor: any) => {
+              if (typeof actor.followersCount === 'number') return actor;
+              const profile = profilesByDid[actor.did] as AppBskyActorDefs.ProfileViewDetailed | undefined;
+              return { ...actor, followersCount: profile?.followersCount ?? 0 };
+            });
+          } catch {
+            items = items.map((actor: any) => (typeof actor.followersCount === 'number' ? actor : { ...actor, followersCount: 0 }));
+          }
+        }
+      }
+      return { items, cursor: res.data.cursor };
+    },
+  });
+
+  const flatProfiles = profilesData?.pages.flatMap((p) => p.items) ?? [];
+
+  // --- Posts Search ---
+  const {
+    data: postsData,
+    isLoading: postsLoading,
+    isFetchingNextPage: postsFetchingNext,
+    fetchNextPage: postsFetchNext,
+    hasNextPage: postsHasNext,
+  } = useInfiniteQuery<{ items: AppBskyFeedDefs.FeedViewPost[]; cursor?: string }, Error>({
+    initialPageParam: undefined,
+    queryKey: ['search-posts', query, filter],
+    enabled: filter !== 'profile' && !!query.trim() && !!api,
+    getNextPageParam: (lastPage: any) => lastPage?.cursor ?? undefined,
+    queryFn: async ({ pageParam }) => {
+      if (!agent?.session || !api) return { items: [], cursor: undefined };
+
+      const isFiltered = filter === 'photo' || filter === 'video' || filter === 'link';
+      const LIMIT_PER_FETCH = isFiltered ? 100 : 50;
+      const params: any = {
+        q: query,
+        limit: LIMIT_PER_FETCH
+      };
+      if (pageParam) params.cursor = pageParam;
+      if (filter === 'latest') params.sort = 'latest';
+      if (filter === 'top') params.sort = 'top';
+
+      let posts: AppBskyFeedDefs.PostView[] = [];
+      let cursor: string | undefined = undefined;
+
+      try {
+        const res = await (api.app.bsky.feed.searchPosts as any)(params);
+        posts =
+          (res.data as any).posts ??
+          ((res.data as any).feed ? (res.data as any).feed.map((f: any) => f.post) : []);
+        cursor = res.data.cursor ?? undefined;
+      } catch (e) {
+        console.error('Search fetch error', e);
+        return { items: [], cursor: undefined };
+      }
+
+      if (filter === 'photo') {
+        posts = posts.filter((p) => hasImageEmbed(p.embed));
+      } else if (filter === 'video') {
+        posts = posts.filter((p) => hasVideoEmbed(p.embed));
+      } else if (filter === 'link') {
+        posts = posts.filter((p) => hasExternalEmbed(p.embed));
+      }
+
+      const items: AppBskyFeedDefs.FeedViewPost[] = posts.map((post) => ({
+        post,
+      }));
+      return { items, cursor };
+    }
+  });
+
+  const flatPosts = postsData?.pages.flatMap((p) => p.items) ?? [];
+
+  const handleProfilePressLocal = (handle: string) => {
+    if (onProfilePress) {
+      onProfilePress(handle);
+    } else {
+      router.push(`/profile/${handle}`);
+    }
+  };
+
+  const renderPostItem = ({ item }: { item: AppBskyFeedDefs.FeedViewPost }) => {
+    const { post } = item;
+    const { author, record } = post;
+
+    // Static time display
+    const date = new Date(post.indexedAt);
+    const now = new Date();
+    const diff = (now.getTime() - date.getTime()) / 1000;
+    let timeString = '';
+    if (diff < 60) timeString = 'Now';
+    else if (diff < 3600) timeString = `${Math.floor(diff / 60)}m`;
+    else if (diff < 86400) timeString = `${Math.floor(diff / 3600)}h`;
+    else timeString = date.toLocaleDateString();
+
+    let snippet = (record as any).text || '';
+    const { embed } = post;
+    let icon: string | undefined;
+
+    if (hasImageEmbed(embed)) icon = 'image';
+    if (hasVideoEmbed(embed)) icon = 'video'; // Material icon name
+    if (hasExternalEmbed(embed)) icon = 'link';
+
+    if (!snippet) {
+      if (hasImageEmbed(embed)) snippet = 'Sent an image';
+      else if (hasVideoEmbed(embed)) snippet = 'Sent a video';
+      else if (hasExternalEmbed(embed)) snippet = 'Shared a link';
+    }
+
+    const preview = getEmbedPreview(embed);
+
+    // Construct Title Node: "Name • Time"
+    const titleNode = (
+      <AppText variant="body" numberOfLines={1}>
+        <AppText style={{ fontWeight: 'bold' }}>{author.displayName || author.handle}</AppText>
+        <AppText style={{ color: theme.colors.textSecondary, fontSize: 12 }}>   {timeString}</AppText>
+      </AppText>
+    );
+
+    // Construct Description Node: "Icon Snippet"
+    const descriptionNode = (
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+        {icon && (
+          <View style={{ marginRight: 4 }}>
+            <List.Icon name={icon as any} size={14} color={theme.colors.textSecondary} />
+          </View>
+        )}
+        <AppText variant="captionMuted" numberOfLines={1} style={{ flex: 1 }}>
+          {snippet}
+        </AppText>
+      </View>
+    );
+
+    const rightNode = preview ? (
+      <View style={{ position: 'relative', width: 56, height: 56 }}>
+        <List.Image
+          source={{ uri: preview.thumb }}
+          size="md"
+          variant="rounded"
+        />
+        {preview.isVideo && (
+          <View style={{
+            position: 'absolute',
+            top: 0, bottom: 0, left: 0, right: 0,
+            justifyContent: 'center', alignItems: 'center',
+            backgroundColor: 'rgba(0,0,0,0.3)',
+            borderRadius: 8
+          }}>
+            <List.Icon name="play-circle" size={24} color="#FFFFFF" />
+          </View>
+        )}
+      </View>
+    ) : undefined;
+
+    return (
+      <List.Item
+        title={titleNode}
+        description={descriptionNode}
+        left={
+          <List.Avatar
+            src={author.avatar}
+            name={author.displayName || author.handle}
+            size={48}
+          />
+        }
+        right={rightNode}
+        onPress={() => router.push(`/post/${encodeURIComponent(post.uri)}`)}
+        style={{ backgroundColor: 'transparent' }}
+        align="center"
+      />
+    );
+  };
+
+  // New Render Item for Grid
+  const renderGridItem = useCallback(({ item }: { item: AppBskyFeedDefs.FeedViewPost }) => {
+    const { post } = item;
+    const preview = getEmbedPreview(post.embed);
+
+    // If no preview, fallback/skip (though filter should ensure image/video)
+    // For now, render empty view or generic placeholder?
+    // Filtering logic in query ensures we mostly have them, but let's be safe.
+    if (!preview?.thumb) {
+      return <View style={{ flex: 1, aspectRatio: 1, backgroundColor: theme.colors.surfaceAlt }} />;
+    }
+
+    return (
+      <Grids.Item
+        variant="cover"
+        source={{ uri: preview.thumb }}
+        onPress={() => router.push(`/post/${encodeURIComponent(post.uri)}`)}
+        icon={preview.isVideo ? "play-circle-filled" : (preview.isGallery ? "copy-filled" : undefined)}
+      />
+    );
+  }, [router, theme]);
+
+
+  if (filter === 'profile') {
+    return (
+      <ProfileList
+        users={flatProfiles as any}
+        onUserPress={(u) => handleProfilePressLocal(u.handle)}
+        showFollowButton
+        showUserStats={false}
+        onLoadMore={() => {
+          if (profilesHasNext && !profilesFetchingNext) {
+            profilesFetchNext();
+          }
+        }}
+        hasMore={!!profilesHasNext}
+        loading={profilesFetchingNext}
+        ListHeaderComponent={ListHeaderComponent}
+        contentContainerStyle={contentContainerStyle}
+        variant="list"
+      />
+    );
+  }
+
+  // Define if we are in Grid Mode
+  const isGrid = filter === 'photo' || filter === 'video';
+
+  // Render Posts List (Grid or List)
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <Composer
+        visible={composerVisible}
+        onClose={() => {
+          setComposerVisible(false);
+          setReplyTo(undefined);
+          setQuote(undefined);
+        }}
+        replyTo={replyTo}
+        quote={quote}
+        onPost={() => { }}
+      />
+
+      {isGrid ? (
+        <Grids
+          data={flatPosts}
+          renderItem={renderGridItem}
+          numColumns={3}
+          onEndReached={() => {
+            if (postsHasNext && !postsFetchingNext) {
+              postsFetchNext();
+            }
+          }}
+          onEndReachedThreshold={0.5}
+          ListHeaderComponent={ListHeaderComponent}
+          ListFooterComponent={
+            postsFetchingNext ? (
+              <View style={{ padding: spacing.md, alignItems: 'center' }}>
+                <ActivityIndicator />
+              </View>
+            ) : null
+          }
+          ListEmptyComponent={
+            postsLoading ? (
+              <View style={{ padding: spacing.xl, alignItems: 'center' }}>
+                <ActivityIndicator />
+              </View>
+            ) : (
+              <View style={{ padding: spacing.xl, alignItems: 'center' }}>
+                <AppText style={{ color: theme.colors.onSurfaceVariant }}>
+                  No results found
+                </AppText>
+              </View>
+            )
+          }
+          // Add some padding to generic container if needed
+          contentContainerStyle={contentContainerStyle}
+        />
+      ) : (
+        <FlashList
+          data={flatPosts}
+          renderItem={renderPostItem}
+          estimatedItemSize={100}
+          keyExtractor={(item) => item.post.uri}
+          onEndReached={() => {
+            if (postsHasNext && !postsFetchingNext) {
+              postsFetchNext();
+            }
+          }}
+          onEndReachedThreshold={0.5}
+          ListHeaderComponent={ListHeaderComponent}
+          ListFooterComponent={
+            postsFetchingNext ? (
+              <View style={{ padding: spacing.md }}>
+                <ActivityIndicator />
+              </View>
+            ) : null
+          }
+          ListEmptyComponent={
+            postsLoading ? (
+              <View style={{ padding: spacing.xl, alignItems: 'center' }}>
+                <ActivityIndicator />
+              </View>
+            ) : (
+              <View style={{ padding: spacing.xl, alignItems: 'center' }}>
+                <AppText style={{ color: theme.colors.onSurfaceVariant }}>
+                  No results found
+                </AppText>
+              </View>
+            )
+          }
+          contentContainerStyle={contentContainerStyle}
+        />
+      )}
+    </View>
+  );
+}

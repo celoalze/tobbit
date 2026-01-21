@@ -1,0 +1,66 @@
+{
+    "lexicon": 1,
+    "id": "app.tobbit.readstate",
+    "description": "Definition of the read state record for developer reference. Actual collection is 'app.tobbit.readstate'.",
+    "defs": {
+        "main": {
+            "type": "record",
+            "key": "self",
+            "record": {
+                "type": "object",
+                "required": [
+                    "state",
+                    "updatedAt"
+                ],
+                "properties": {
+                    "state": {
+                        "type": "ref",
+                        "ref": "#readState"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "datetime"
+                    }
+                }
+            }
+        },
+        "readState": {
+            "type": "object",
+            "description": "The main read state object containing global and per-channel read markers.",
+            "properties": {
+                "globalLastRead": {
+                    "type": "string",
+                    "format": "datetime",
+                    "description": "ISO string for 'Mark All as Read' baseline."
+                },
+                "channels": {
+                    "type": "object",
+                    "description": "Map of DID to ChannelState. Keys are DIDs.",
+                    "additionalProperties": {
+                        "type": "ref",
+                        "ref": "#channelState"
+                    }
+                }
+            }
+        },
+        "channelState": {
+            "type": "object",
+            "required": [
+                "lastRead",
+                "lastReadUri"
+            ],
+            "properties": {
+                "lastRead": {
+                    "type": "string",
+                    "format": "datetime",
+                    "description": "ISO string of the last read post's indexedAt."
+                },
+                "lastReadUri": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "URI of the last read post."
+                }
+            }
+        }
+    }
+}

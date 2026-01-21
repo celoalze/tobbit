@@ -1,0 +1,35 @@
+{
+    "lexicon": 1,
+    "id": "app.takaka.preferences",
+    "defs": {
+        "themePreference": {
+            "type": "object",
+            "required": [
+                "mode"
+            ],
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "knownValues": [
+                        "off",
+                        "on",
+                        "system"
+                    ],
+                    "description": "Theme mode preference (dark mode off/on/system)"
+                }
+            }
+        },
+        "primaryColor": {
+            "type": "object",
+            "required": [
+                "color"
+            ],
+            "properties": {
+                "color": {
+                    "type": "string",
+                    "description": "Primary color hex code"
+                }
+            }
+        }
+    }
+}

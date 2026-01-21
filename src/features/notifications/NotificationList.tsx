@@ -1,0 +1,145 @@
+import React, { useMemo, useCallback } from 'react';
+import { View, Platform, useWindowDimensions, Text, RefreshControl } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { FlashList } from '@shopify/flash-list';
+import { useTheme } from '@/design/theme';
+import { spacing } from '@/design/tokens/spacing';
+import useNotifications, { AppNotification } from './useNotifications';
+import NotificationRow from './NotificationRow';
+import { Spinner } from '@/design/components/progress';
+
+interface Props {
+  selectedFilter: string;
+  ListHeaderComponent?: React.ReactNode;
+}
+
+const NotificationList = ({ selectedFilter, ListHeaderComponent }: Props) => {
+  const { width } = useWindowDimensions();
+  const isDesktop = Platform.OS === 'web' && width >= 1024;
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const { notifications, isLoading, error, loadMore, refetch, isRefetching } = useNotifications();
+
+  const filteredNotifications = useMemo(() => {
+    if (selectedFilter === 'All') {
+      return notifications;
+    }
+    let filterKey = selectedFilter.toLowerCase();
+    if (filterKey.endsWith('s')) {
+      filterKey = filterKey.slice(0, -1);
+    }
+    if (filterKey === 'replie') {
+      filterKey = 'reply';
+    }
+    if (filterKey === 'follower') {
+      filterKey = 'follow';
+    }
+    return notifications.filter(n => n.reason === filterKey);
+  }, [notifications, selectedFilter]);
+
+  const showSidebar = Platform.OS === 'web' && width >= 1280;
+  const sidebarWidth = 334;
+
+  const rowStyle = useMemo(() => {
+    if (Platform.OS !== 'web') return undefined;
+    return {
+      width: '100%',
+      alignItems: 'center' as const,
+    };
+  }, []);
+
+  const contentStyle = useMemo(() => {
+    if (Platform.OS !== 'web') return undefined;
+    return {
+      width: '100%',
+      maxWidth: 720,
+    };
+  }, []);
+
+  if (error) {
+    return <Text style={{ color: theme.colors.error, textAlign: 'center', marginTop: spacing.md }}>{error}</Text>;
+  }
+
+
+  if (!isLoading && filteredNotifications.length === 0) {
+    const content = (
+      <Text
+        style={{ textAlign: 'center', marginTop: spacing.md, color: theme.colors.textSecondary }}
+      >
+        {t('notifications.none')}
+      </Text>
+    );
+    if (Platform.OS === 'web') {
+      return (
+        <View style={rowStyle}>
+          <View style={contentStyle}>
+            {ListHeaderComponent}
+            {content}
+          </View>
+        </View>
+      );
+    }
+    return (
+      <View>
+        {ListHeaderComponent}
+        {content}
+      </View>
+    );
+  }
+
+  // if (isDesktop) logic removed to enforce FlashList usage
+
+  const renderNotification = useCallback(({ item }: { item: AppNotification }) => {
+    const content = <NotificationRow notification={item} />;
+    if (Platform.OS === 'web') {
+      return (
+        <View style={rowStyle}>
+          <View style={contentStyle}>
+            {content}
+          </View>
+        </View>
+      );
+    }
+    return content;
+  }, [rowStyle, contentStyle]);
+
+  return (
+    <FlashList
+      data={filteredNotifications}
+      renderItem={renderNotification}
+      keyExtractor={(item) => item.uri}
+      // Remove scrollEnabled check, let it scroll naturally
+      style={{ flex: 1 }}
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.5}
+      estimatedItemSize={100}
+      getItemType={(item) => 'notification'}
+      ListHeaderComponent={
+        ListHeaderComponent && Platform.OS === 'web' ? (
+          <View style={rowStyle}>
+            <View style={contentStyle}>
+              {ListHeaderComponent}
+            </View>
+          </View>
+        ) : ListHeaderComponent
+      }
+      ListFooterComponent={
+        isLoading ? (
+          Platform.OS === 'web' ? (
+            <View style={rowStyle}>
+              <View style={[contentStyle, { padding: spacing.md }]}>
+                <Spinner />
+              </View>
+            </View>
+          ) : <View style={{ padding: spacing.md }}><Spinner /></View>
+        ) : null
+      }
+      refreshControl={
+        <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={theme.colors.primary} />
+      }
+      contentContainerStyle={{ paddingBottom: spacing.xl }}
+    />
+  );
+};
+
+export default NotificationList;

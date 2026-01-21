@@ -1,0 +1,453 @@
+import { BskyAgent } from "@atproto/api";
+import { useRouter, useSegments } from "expo-router";
+import React, { useState, useEffect, createContext, useContext, useCallback } from "react";
+import { AppState, Platform } from "react-native";
+import { StorageService } from "@/core/services/StorageService";
+import { BlueskyAdapter } from "@/core/api/adapters/BlueskyAdapter";
+// Defer loading SecureStore to avoid touching `window` on web/SSR
+const SecureStore: any = Platform.OS !== "web" ? require("expo-secure-store") : null;
+
+import { loadReadState, ReadState, saveReadState } from "@core/sync/readState";
+import { DEFAULT_PDS, OAUTH_AUTHORIZATION_ENDPOINT, OAUTH_TOKEN_ENDPOINT, OAUTH_PAR_ENDPOINT, PUBLIC_PDS, PLC_URL } from "@core/config";
+import { useDebouncedCallback } from "use-debounce";
+import { queryClient } from "./queryClient";
+import { authorizeWithPKCE, applyOAuthToAgent, TokenResponse, resolvePdsEndpointForDid } from '@core/api/oauth';
+
+import { APP_ID } from "@core/config";
+
+const SESSION_STORAGE_KEY = `${APP_ID}_session`;
+const READ_STATE_STORAGE_KEY = `${APP_ID}_readState`;
+const READ_STATE_PENDING_KEY = `${APP_ID}_readState_pending`;
+
+// Define the shape of the session data
+interface Session {
+  did: string;
+  handle: string;
+  email?: string;
+  accessJwt: string;
+  refreshJwt: string;
+  serviceUrl?: string;
+  oauth?: boolean;
+  dpopJkt?: string;
+}
+
+type UnreadCounts = { [did: string]: number };
+
+// Define the context shape
+interface SessionContextType {
+  agent: BskyAgent; // Authenticated agent
+  publicAgent: BskyAgent; // Public agent for unauthenticated requests
+  api: BskyAgent; // Unified client (auth ? agent : publicAgent)
+  session: Session | null;
+  readState: ReadState;
+  readStateVersion: number;
+  unreadCounts: UnreadCounts;
+  loading: boolean;
+  login: (handleOrEmail: string, appPasword: string, serviceUrl?: string) => Promise<void>;
+  loginOAuth: () => Promise<void>;
+  completeOAuth: (token: TokenResponse) => Promise<void>;
+  logout: () => Promise<void>;
+  setReadState: (did: string, lastRead: string, lastReadUri: string) => void;
+  setReadStateBatch: (items: { did: string; lastRead: string; lastReadUri: string }[]) => void;
+  setUnreadCount: (did: string, count: number) => void;
+}
+
+// Create the context
+const SessionContext = createContext<SessionContextType | undefined>(
+  undefined
+);
+
+// Create the provider component
+export function SessionProvider(props: React.PropsWithChildren<{}>) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [readState, setReadStateInternal] = useState<ReadState>({ channels: {} });
+  const [readStateVersion, setReadStateVersion] = useState(0);
+  const [unreadCounts, setUnreadCounts] = useState<UnreadCounts>({});
+  const [loading, setLoading] = useState(true);
+
+  const persistSessionHandler = (evt: string, session?: any) => {
+    // This handler is no longer directly used by SessionProvider for instantiation logic,
+    // but kept if needed for backward compatibility or direct agent usage.
+    // The actual persistence is now handled by BlueskyAdapter and StorageService.
+    if (session) {
+      StorageService.secure.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    } else {
+      StorageService.secure.removeItem(SESSION_STORAGE_KEY);
+    }
+  };
+
+  // Lazily instantiate agents to avoid side effects at import time
+  const agentRef = React.useRef<BskyAgent | null>(null);
+  const publicAgentRef = React.useRef<BskyAgent | null>(null);
+  const adapterRef = React.useRef<BlueskyAdapter | null>(null);
+
+
+
+  if (!adapterRef.current) {
+    adapterRef.current = new BlueskyAdapter(DEFAULT_PDS);
+    agentRef.current = adapterRef.current.getRawAgent();
+  }
+
+  const agent = agentRef.current!;
+  const adapter = adapterRef.current!;
+  // publicAgent is now managed by adapter, but for backward compat we can alias it or use adapter.publicAgent
+  const publicAgent = adapter.publicAgent;
+
+  const saveReadStateDebounced = useDebouncedCallback(
+    async (newReadState: ReadState) => {
+      // 1. Save to LocalStorage/AsyncStorage
+      await StorageService.general.setItem(READ_STATE_STORAGE_KEY, JSON.stringify(newReadState));
+
+      // 2. Save to User Repo (Scalable Sync)
+      if (agent.session) {
+        try {
+          await saveReadState(agent, newReadState);
+          await StorageService.general.removeItem(READ_STATE_PENDING_KEY);
+        } catch {
+          await StorageService.general.setItem(READ_STATE_PENDING_KEY, JSON.stringify(newReadState));
+        }
+      }
+    },
+    2000
+  );
+
+  const flushPendingReadState = useCallback(async () => {
+    if (!agent.session) return;
+    const pendingRaw = await StorageService.general.getItem(READ_STATE_PENDING_KEY);
+    if (!pendingRaw) return;
+    let pending: ReadState | null = null;
+    try {
+      pending = JSON.parse(pendingRaw) as ReadState;
+    } catch {
+      await StorageService.general.removeItem(READ_STATE_PENDING_KEY);
+      return;
+    }
+    try {
+      await saveReadState(agent, pending);
+      await StorageService.general.removeItem(READ_STATE_PENDING_KEY);
+    } catch (e) {
+      console.warn('Failed to flush pending read state', e);
+    }
+  }, [agent]);
+
+  const setUnreadCount = useCallback((did: string, count: number) => {
+    setUnreadCounts((prev) => {
+      if (prev[did] === count) {
+        return prev;
+      }
+      return { ...prev, [did]: count };
+    });
+  }, []);
+
+  const setReadState = useCallback((did: string, lastRead: string, lastReadUri: string) => {
+    setReadStateInternal((prevState) => {
+      // Safety check for undefined channels (e.g. initial state or malformed load)
+      const currentChannels = prevState.channels || {};
+      const prevChannel = currentChannels[did];
+      const prevDate = prevChannel?.lastRead || prevState.globalLastRead || 0;
+
+      const isNewer = new Date(lastRead) > new Date(prevDate);
+      if (isNewer) {
+        // Decrement since we've read a new post
+        setUnreadCounts((prev) => {
+          const newCount = Math.max(0, (prev[did] || 1) - 1);
+          if (prev[did] === newCount) return prev;
+          return { ...prev, [did]: newCount };
+        });
+
+        const newState = {
+          ...prevState,
+          channels: {
+            ...currentChannels,
+            [did]: { lastRead, lastReadUri }
+          }
+        };
+        saveReadStateDebounced(newState);
+        setReadStateVersion((v) => v + 1);
+        return newState;
+      }
+      return prevState;
+    });
+  }, [saveReadStateDebounced]);
+
+  const markAllAsRead = useCallback(() => {
+    setReadStateInternal((prevState) => {
+      const now = new Date().toISOString();
+      const newState = {
+        ...prevState,
+        globalLastRead: now,
+        channels: {} // Prune all individual channels as they are now older than global
+      };
+      // Reset all unread counts
+      setUnreadCounts({});
+
+      saveReadStateDebounced(newState);
+      setReadStateVersion((v) => v + 1);
+      return newState;
+    });
+  }, [saveReadStateDebounced]);
+
+  // Deprecated/kept for compatibility if needed, but mapped to individual updates
+  const setReadStateBatch = useCallback((items: { did: string; lastRead: string; lastReadUri: string }[]) => {
+    // In new schema, if we just want to mark specific items, we update channels.
+    setReadStateInternal((prevState) => {
+      const newState = { ...prevState, channels: { ...prevState.channels } };
+      let hasChanges = false;
+
+      items.forEach(({ did, lastRead, lastReadUri }) => {
+        const prevDate = prevState.channels[did]?.lastRead || prevState.globalLastRead || 0;
+        if (new Date(lastRead) > new Date(prevDate)) {
+          newState.channels[did] = { lastRead, lastReadUri };
+          hasChanges = true;
+        }
+      });
+
+      if (hasChanges) {
+        saveReadStateDebounced(newState);
+        setReadStateVersion((v) => v + 1);
+        return newState;
+      }
+      return prevState;
+    });
+  }, [saveReadStateDebounced]);
+
+  // Function to load session from storage
+  const loadSession = async () => {
+    setLoading(true);
+    try {
+      let sessionJson: string | null = null;
+      if (Platform.OS === "web") {
+        try {
+          // Use StorageService for consistency
+          sessionJson = await StorageService.secure.getItem(SESSION_STORAGE_KEY);
+          console.log("[Session] Loaded session from storage:", sessionJson ? "FOUND" : "NOT FOUND");
+        } catch (e) {
+          console.warn("[Session] Error accessing storage", e);
+        }
+      } else {
+        if (SecureStore) {
+          sessionJson = await SecureStore.getItemAsync(SESSION_STORAGE_KEY);
+        }
+      }
+
+      if (sessionJson) {
+        const savedSession = JSON.parse(sessionJson);
+        if (savedSession.oauth) {
+          // OAuth re-hydration
+          await applyOAuthToAgent(adapter.getRawAgent(), savedSession.dpopJkt);
+          if (!savedSession.serviceUrl && savedSession.did) {
+            const resolvedPds = await resolvePdsEndpointForDid(savedSession.did);
+            if (resolvedPds) {
+              savedSession.serviceUrl = resolvedPds;
+            }
+          }
+          adapter.hydrateOAuthSession({
+            ...savedSession,
+            service: savedSession.serviceUrl
+          });
+          setSession(savedSession);
+          agentRef.current = adapter.getRawAgent();
+        } else {
+          // Standard password resume
+          await adapter.resumeSession(savedSession);
+          agentRef.current = adapter.getRawAgent();
+          setSession(agentRef.current.session as Session);
+        }
+
+        // Load Read State:
+        // 1. Try Local Storage first (fastest)
+        if (Platform.OS === "web") {
+          try {
+            if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+              const savedReadState = localStorage.getItem(READ_STATE_STORAGE_KEY);
+              if (savedReadState) {
+                const parsed = JSON.parse(savedReadState);
+                // V2 Migration Check: If no 'channels' or 'globalLastRead', assume it's V1 flat map
+                if (!parsed.channels && !parsed.globalLastRead) {
+                  setReadStateInternal({ channels: parsed });
+                } else {
+                  setReadStateInternal(parsed);
+                }
+                setReadStateVersion((v) => v + 1);
+              }
+            }
+          } catch (e) { /* ignore */ }
+        }
+
+        // 2. Try Repo (Sync)
+        try {
+          const loadedReadState = await loadReadState(agentRef.current);
+          if (loadedReadState && Object.keys(loadedReadState).length > 0) {
+            setReadStateInternal(prev => ({ ...prev, ...loadedReadState }));
+            await StorageService.general.setItem(READ_STATE_STORAGE_KEY, JSON.stringify(loadedReadState));
+            setReadStateVersion((v) => v + 1);
+          }
+        } catch (e) {
+          console.warn('Failed to sync read state from repo', e);
+        }
+
+        await flushPendingReadState();
+      }
+    } catch (e) {
+      console.error("Failed to load session", e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSession();
+  }, []);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", async (nextAppState) => {
+      if (nextAppState === "active" && agent.session) {
+        if (Platform.OS !== "web") {
+          const loadedReadState = await loadReadState(agent);
+          setReadStateInternal(loadedReadState);
+          setReadStateVersion((v) => v + 1);
+        }
+        await flushPendingReadState();
+        queryClient.invalidateQueries({ queryKey: ['preferences'] });
+      }
+    });
+
+    return () => {
+      sub.remove();
+    };
+  }, [agent]);
+
+  const login = async (handleOrEmail: string, appPasword: string, serviceUrl?: string) => {
+    try {
+      const sessionData = await adapter.login(handleOrEmail, appPasword, serviceUrl);
+
+      // Update local state
+      setSession(sessionData as Session);
+      agentRef.current = adapter.getRawAgent();
+
+      if (Platform.OS !== "web") {
+        const loadedReadState = await loadReadState(agentRef.current!);
+        setReadStateInternal(loadedReadState);
+        setReadStateVersion((v) => v + 1);
+      }
+      queryClient.invalidateQueries({ queryKey: ['feed'] });
+    } catch (e) {
+      console.error('[Session] Login failed', e);
+      throw e;
+    }
+  };
+
+  const completeOAuth = async (token: TokenResponse) => {
+    // 1. Apply DPoP Patch (Transparent Interceptor)
+    await applyOAuthToAgent(adapter.getRawAgent(), token.dpop_jkt);
+
+    const did = token.sub || '';
+    let handle = '';
+    const resolvedPds = did ? await resolvePdsEndpointForDid(did) : null;
+    const serviceUrl = resolvedPds ?? DEFAULT_PDS;
+
+    // 2. Fetch Profile using PUBLIC agent (No Auth required)
+    try {
+      const { data } = await adapter.publicAgent.getProfile({ actor: did });
+      handle = data.handle;
+    } catch (e) {
+      console.warn('Failed to fetch public profile for OAuth user', e);
+    }
+
+    // 3. Construct Session Data
+    const sessionData: Session = {
+      accessJwt: token.access_token,
+      refreshJwt: token.refresh_token ?? '',
+      did: did,
+      handle: handle,
+      serviceUrl: serviceUrl,
+      oauth: true,
+      dpopJkt: token.dpop_jkt,
+    };
+
+    // 4. Hydrate session locally
+    try {
+      adapter.hydrateOAuthSession({
+        ...sessionData,
+        service: serviceUrl
+      });
+
+      // Persist
+      await StorageService.secure.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionData));
+    } catch (e) {
+      console.warn('Failed to resume/persist OAuth session', e);
+      throw e;
+    }
+
+    setSession(sessionData);
+    agentRef.current = adapter.getRawAgent();
+
+    if (Platform.OS !== 'web') {
+      const loadedReadState = await loadReadState(agentRef.current);
+      setReadStateInternal(loadedReadState);
+      setReadStateVersion((v) => v + 1);
+    }
+    queryClient.invalidateQueries({ queryKey: ['feed'] });
+  };
+
+
+  const loginOAuth = async () => {
+    const token = await authorizeWithPKCE({
+      authorizationEndpoint: OAUTH_AUTHORIZATION_ENDPOINT,
+      pushedAuthorizationRequestEndpoint: OAUTH_PAR_ENDPOINT,
+      tokenEndpoint: OAUTH_TOKEN_ENDPOINT,
+    });
+
+    await completeOAuth(token);
+  };
+
+  const logout = async () => {
+    await adapter.logout();
+    setSession(null);
+    setReadStateInternal({});
+    setUnreadCounts({});
+    await StorageService.general.removeItem(READ_STATE_PENDING_KEY);
+    queryClient.clear();
+  };
+
+  const value = {
+    agent,
+    publicAgent,
+    session,
+    readState,
+    readStateVersion,
+    unreadCounts,
+    loading,
+    login,
+    loginOAuth,
+    completeOAuth,
+    logout,
+    setReadState,
+    setReadStateBatch,
+    setUnreadCount,
+    // Unified API client that falls back to publicAgent if session is null
+    get api() {
+      return agent.session ? agent : publicAgent;
+    },
+  };
+
+  return (
+    <SessionContext.Provider value={value}>
+      {props.children}
+    </SessionContext.Provider>
+  );
+}
+
+// Create a hook to use the session context
+export function useSession() {
+  const context = useContext(SessionContext);
+  if (context === undefined) {
+    throw new Error("useSession must be used within a SessionProvider");
+  }
+  return context;
+}
+
+// This hook previously handled route protection, but redirection is now centralized in app/_layout.tsx to avoid duplicate redirects that can cause loops.
+export function useProtectedRoute() {
+  // no-op: kept for backward compatibility if imported elsewhere
+}

@@ -1,0 +1,20 @@
+{
+    "client_id": "http://192.168.0.44:8081/client-metadata.json",
+    "client_name": "Tobbit",
+    "client_uri": "http://192.168.0.44:8081",
+    "logo_uri": "http://192.168.0.44:8081/assets/images/icon.png",
+    "redirect_uris": [
+        "tobbit://oauth"
+    ],
+    "scope": "atproto transition:generic",
+    "grant_types": [
+        "authorization_code",
+        "refresh_token"
+    ],
+    "response_types": [
+        "code"
+    ],
+    "application_type": "native",
+    "token_endpoint_auth_method": "none",
+    "dpop_bound_access_tokens": true
+}

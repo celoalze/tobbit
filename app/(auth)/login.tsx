@@ -1,0 +1,255 @@
+import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { View, StyleSheet, KeyboardAvoidingView, Platform, Dimensions, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
+import { useTheme } from '@/design/theme';
+import { useSession } from '@/core/state/session';
+import { TextInput } from '@/design/components/inputs';
+import { AppText } from '@/design/components/typography/AppText';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+const { width } = Dimensions.get('window');
+
+const LoginScreen = () => {
+  const { login, loginOAuth } = useSession();
+  const router = useRouter();
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+
+  const [handle, setHandle] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [serviceUrl, setServiceUrl] = useState('https://bsky.social');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  const handleLogin = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      let finalHandle = handle.trim().toLowerCase();
+      if (!finalHandle.includes('@') && !finalHandle.includes('.')) {
+        finalHandle += '.bsky.social';
+      }
+      await login(finalHandle, password.trim(), serviceUrl);
+      router.replace('/(tabs)/feed');
+    } catch (e: any) {
+      console.error(e);
+      const msg = e.message || e.toString();
+      setError(msg || t('auth.loginError', 'Invalid credentials'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <View style={[styles.container, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.contentContainer}
+      >
+        <View style={styles.card}>
+
+          <AppText variant="h3" style={[styles.headerTitle, { color: theme.colors.textPrimary }]}>
+            {t('auth.enterAccount', 'Log in with your Bluesky account')}
+          </AppText>
+
+          <View style={[styles.inputContainer, { backgroundColor: theme.colors.surface }]}>
+            <TextInput
+              placeholder={t('auth.handleOrEmail', 'Username, email or phone')}
+              value={handle}
+              onChangeText={setHandle}
+              autoCapitalize="none"
+              keyboardType="email-address"
+            />
+          </View>
+
+          <View style={[styles.inputContainer, { backgroundColor: theme.colors.surface }]}>
+            <TextInput
+              placeholder={t('auth.password', 'Password')}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+            />
+          </View>
+
+          <TouchableOpacity onPress={() => setShowAdvanced(!showAdvanced)} style={{ marginBottom: 12, alignSelf: 'flex-start' }}>
+            <AppText style={{ color: theme.colors.primary }}>{showAdvanced ? t('auth.hideAdvanced', 'Hide Advanced') : t('auth.showAdvanced', 'Show Advanced')}</AppText>
+          </TouchableOpacity>
+
+          {showAdvanced && (
+            <View style={[styles.inputContainer, { backgroundColor: theme.colors.surface }]}>
+              <TextInput
+                placeholder={t('auth.serviceUrl', 'Service URL')}
+                value={serviceUrl}
+                onChangeText={setServiceUrl}
+                autoCapitalize="none"
+              />
+            </View>
+          )}
+
+          <TouchableOpacity
+            style={[styles.loginButton, { backgroundColor: theme.colors.primary }]}
+            onPress={handleLogin}
+            disabled={loading || !handle || !password}
+          >
+            {loading ? <ActivityIndicator color={theme.colors.onPrimary} /> : <AppText style={[styles.loginButtonText, { color: theme.colors.onPrimary }]}>{t('auth.login', 'Log In')}</AppText>}
+          </TouchableOpacity>
+
+          {error ? <AppText style={[styles.errorText, { color: theme.colors.error }]}>{error}</AppText> : null}
+
+          <TouchableOpacity style={styles.forgotPassword}>
+            <AppText style={[styles.forgotPasswordText, { color: theme.colors.primary }]}>{t('auth.forgotPassword', 'Forgot password?')}</AppText>
+          </TouchableOpacity>
+
+          <View style={styles.dividerContainer}>
+            <View style={[styles.dividerLine, { backgroundColor: theme.colors.outlineVariant || '#333' }]} />
+            <AppText style={[styles.orText, { color: theme.colors.textSecondary }]}>{t('common.or', 'or')}</AppText>
+            <View style={[styles.dividerLine, { backgroundColor: theme.colors.outlineVariant || '#333' }]} />
+          </View>
+
+          <TouchableOpacity
+            style={[styles.oauthButton, { borderColor: theme.colors.outlineVariant || '#333' }]}
+            onPress={async () => {
+              try {
+                setLoading(true);
+                await loginOAuth();
+                router.replace('/(tabs)/feed');
+              } catch (e: any) {
+                console.error('OAuth Error:', e);
+                setError(`OAuth failed: ${e.message || e}`);
+              } finally {
+                setLoading(false);
+              }
+            }}
+          >
+            <Image
+              source={require('../../assets/images/icon.png')}
+              style={{ width: 24, height: 24, marginRight: 12 }}
+              contentFit="contain"
+            />
+            <AppText style={[styles.oauthButtonText, { color: theme.colors.textPrimary }]}>{t('auth.loginWithBluesky', 'Continue with Bluesky')}</AppText>
+            <AppText style={[styles.arrow, { color: theme.colors.textSecondary }]}>›</AppText>
+          </TouchableOpacity>
+
+        </View>
+      </KeyboardAvoidingView>
+
+      <View style={styles.footer}>
+        <View style={[styles.qrContainer, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant || '#333' }]}>
+          <Image
+            source={require('../../assets/images/icon.png')}
+            style={styles.qrCode}
+          />
+        </View>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  contentContainer: {
+    width: '100%',
+    maxWidth: 400,
+    alignItems: 'center',
+    padding: 20,
+    zIndex: 10,
+  },
+  card: {
+    backgroundColor: 'transparent',
+    width: '100%',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontWeight: '600',
+    marginBottom: 32,
+    textAlign: 'center',
+  },
+  inputContainer: {
+    width: '100%',
+    borderRadius: 100,
+    marginBottom: 12,
+    overflow: 'hidden',
+  },
+  loginButton: {
+    width: '100%',
+    height: 56,
+    borderRadius: 100,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  loginButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  errorText: {
+    marginTop: 16,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  forgotPassword: {
+    marginTop: 20,
+  },
+  forgotPasswordText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  dividerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    marginVertical: 32,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  orText: {
+    marginHorizontal: 16,
+    fontSize: 14,
+  },
+  oauthButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    height: 64,
+    backgroundColor: 'transparent',
+    borderRadius: 100,
+    borderWidth: 1,
+    paddingHorizontal: 20,
+  },
+  oauthButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    flex: 1,
+  },
+  arrow: {
+    fontSize: 24,
+    fontWeight: '400',
+  },
+  footer: {
+    position: 'absolute',
+    bottom: 48,
+    right: 48,
+  },
+  qrContainer: {
+    padding: 12,
+    borderRadius: 100,
+    borderWidth: 1,
+  },
+  qrCode: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+  }
+});
+
+export default LoginScreen;
