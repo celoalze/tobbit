@@ -49,6 +49,7 @@ interface SessionContextType {
   logout: () => Promise<void>;
   setReadState: (did: string, lastRead: string, lastReadUri: string) => void;
   setReadStateBatch: (items: { did: string; lastRead: string; lastReadUri: string }[]) => void;
+  markAllAsRead: () => void;
   setUnreadCount: (did: string, count: number) => void;
 }
 
@@ -92,6 +93,32 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
   const adapter = adapterRef.current!;
   // publicAgent is now managed by adapter, but for backward compat we can alias it or use adapter.publicAgent
   const publicAgent = adapter.publicAgent;
+
+  useEffect(() => {
+    if (!session || agent.session) return;
+
+    const rehydrate = async () => {
+      if (session.oauth) {
+        try {
+          await applyOAuthToAgent(adapter.getRawAgent(), session.dpopJkt);
+          adapter.hydrateOAuthSession({
+            ...session,
+            service: session.serviceUrl ?? DEFAULT_PDS,
+          });
+        } catch (e) {
+          console.warn('[Session] Failed to rehydrate OAuth session', e);
+        }
+      } else {
+        try {
+          await adapter.resumeSession(session as any);
+        } catch (e) {
+          console.warn('[Session] Failed to rehydrate password session', e);
+        }
+      }
+    };
+
+    rehydrate();
+  }, [session, agent, adapter]);
 
   const saveReadStateDebounced = useDebouncedCallback(
     async (newReadState: ReadState) => {
@@ -343,6 +370,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
 
     const did = token.sub || '';
     let handle = '';
+    const finalHandle = handle || did;
     const resolvedPds = did ? await resolvePdsEndpointForDid(did) : null;
     const serviceUrl = resolvedPds ?? DEFAULT_PDS;
 
@@ -359,7 +387,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
       accessJwt: token.access_token,
       refreshJwt: token.refresh_token ?? '',
       did: did,
-      handle: handle,
+      handle: finalHandle,
       serviceUrl: serviceUrl,
       oauth: true,
       dpopJkt: token.dpop_jkt,
@@ -424,6 +452,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
     logout,
     setReadState,
     setReadStateBatch,
+    markAllAsRead,
     setUnreadCount,
     // Unified API client that falls back to publicAgent if session is null
     get api() {
