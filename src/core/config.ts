@@ -34,7 +34,7 @@ import { Platform } from 'react-native';
 // =============================================================================
 export const APP_NAME = "Tobbit";
 export const APP_ID = APP_NAME.toLowerCase(); // Lower-case identifier for storage keys, URL schemes, etc.
-export const APP_SCHEME = "tobbitapp"; // Native deep-link scheme
+export const APP_SCHEME = "tobbit"; // Native deep-link scheme
 
 // =============================================================================
 // 🔧 PDS CONFIGURATION - EDIT HERE TO SWITCH NETWORKS
