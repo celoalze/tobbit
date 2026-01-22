@@ -139,6 +139,7 @@ export async function authorizeWithPKCE({
     redirectUri = `${window.location.origin}/oauth`;
   }
   console.log('[OAuth] Using Redirect URI:', redirectUri);
+  console.log('[OAuth] client_id:', OAUTH_CLIENT_ID);
 
   // Persist verifier for resume flow (Redirect Flow on Web)
   if (Platform.OS === 'web') {
@@ -160,6 +161,8 @@ export async function authorizeWithPKCE({
     scope,
     dpop_jkt: dpopJkt,
   });
+
+  console.log('[OAuth] PAR params:', params.toString());
 
   const requestUri = await createPushedAuthorizationRequest(
     pushedAuthorizationRequestEndpoint,
@@ -280,6 +283,7 @@ async function createPushedAuthorizationRequest(
   if (!parRes.ok) {
     const txt = await parRes.text();
     console.error('PAR Failed:', txt);
+    console.error('[OAuth] PAR Failed details', { clientId: OAUTH_CLIENT_ID, redirectUri: params.get('redirect_uri') });
     throw new Error('Pushed authorization request failed: ' + txt);
   }
 
@@ -313,6 +317,7 @@ async function exchangeCodeForToken(url: URL, tokenEndpoint: string, verifier: s
 
     // Log the exchange attempt
     console.log('[OAuth] Exchanging code for token using URI:', redirectUri);
+    console.log('[OAuth] Token exchange params:', { clientId: OAUTH_CLIENT_ID, redirectUri });
 
     return fetch(tokenEndpoint, {
       method: 'POST',

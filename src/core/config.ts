@@ -162,7 +162,9 @@ export const OAUTH_PAR_ENDPOINT = `${DEFAULT_PDS}/oauth/par`;
  */
 const LOCAL_DEV_IP = "192.168.0.44"; // Update this if your IP changes
 const PORT = "8081";
-export const BASE_URL = process.env.EXPO_PUBLIC_APP_URL ?? (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : `http://${LOCAL_DEV_IP}:${PORT}`);
+export const BASE_URL = (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin)
+    ? window.location.origin
+    : (process.env.EXPO_PUBLIC_APP_URL ?? `http://${LOCAL_DEV_IP}:${PORT}`);
 
 export const OAUTH_CLIENT_ID = `${BASE_URL}/client-metadata${Platform.OS === 'web' ? '' : '-native'}.json`;
  // Keep simple for now unless native split is required, sibling had a split but I'll stick to this for now unless errors arise, effectively matching sibling's robustness on BASE_URL
