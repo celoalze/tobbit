@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /**
  * =============================================================================
  * NETWORK CONFIGURATION - CENTRAL PDS SETTINGS
@@ -26,6 +28,7 @@ import { Platform } from 'react-native';
  * 
  * =============================================================================
  */
+
 
 // =============================================================================
 // APP IDENTITY
@@ -162,7 +165,8 @@ const LOCAL_DEV_IP = "192.168.0.44"; // Update this if your IP changes
 const PORT = "8081";
 export const BASE_URL = process.env.EXPO_PUBLIC_APP_URL ?? (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : `http://${LOCAL_DEV_IP}:${PORT}`);
 
-export const OAUTH_CLIENT_ID = `${BASE_URL}/client-metadata.json`; // Keep simple for now unless native split is required, sibling had a split but I'll stick to this for now unless errors arise, effectively matching sibling's robustness on BASE_URL
+export const OAUTH_CLIENT_ID = `${BASE_URL}/client-metadata${Platform.OS === 'web' ? '' : '-native'}.json`;
+ // Keep simple for now unless native split is required, sibling had a split but I'll stick to this for now unless errors arise, effectively matching sibling's robustness on BASE_URL
 
 // =============================================================================
 // LIMITS & CONSTANTS
@@ -175,6 +179,7 @@ export const MAX_VIDEO_SIZE_BYTES = 100_000_000; // 100MB video size limit
 export const PUBLIC_ROUTES = [
     'profile',
     'post',
+    'oauth',
 ];
 
 // =============================================================================

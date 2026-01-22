@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, KeyboardAvoidingView, Platform, Dimensions, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
@@ -8,15 +8,20 @@ import { useSession } from '@/core/state/session';
 import { TextInput } from '@/design/components/inputs';
 import { AppText } from '@/design/components/typography/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { resumeOAuthFlow } from '@/core/api/oauth';
+import { OAUTH_TOKEN_ENDPOINT } from '@/core/config';
 
 const { width } = Dimensions.get('window');
+const OAUTH_CHANNEL = 'tobbit-oauth';
+const OAUTH_STORAGE_KEY = 'tobbit-oauth-result-v1';
 
 const LoginScreen = () => {
-  const { login, loginOAuth } = useSession();
+  const { login, loginOAuth, completeOAuth } = useSession();
   const router = useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const oauthHandledRef = React.useRef(false);
 
   const [handle, setHandle] = useState('');
   const [password, setPassword] = useState('');
@@ -24,6 +29,85 @@ const LoginScreen = () => {
   const [error, setError] = useState('');
   const [serviceUrl, setServiceUrl] = useState('https://bsky.social');
   const [showAdvanced, setShowAdvanced] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') {
+      return;
+    }
+
+    let isActive = true;
+    const handleUrl = async (url: string) => {
+      if (!isActive || oauthHandledRef.current) {
+        return;
+      }
+      oauthHandledRef.current = true;
+      setLoading(true);
+      setError('');
+      try {
+        const token = await resumeOAuthFlow(url, OAUTH_TOKEN_ENDPOINT);
+        await completeOAuth(token);
+        router.replace('/(tabs)/feed');
+      } catch (e: any) {
+        console.error('OAuth resume failed:', e);
+        const msg = e.message || e.toString();
+        setError(`OAuth failed: ${msg}`);
+      } finally {
+        if (isActive) {
+          setLoading(false);
+        }
+      }
+    };
+
+    let channel: BroadcastChannel | null = null;
+    if ('BroadcastChannel' in window) {
+      channel = new BroadcastChannel(OAUTH_CHANNEL);
+      channel.onmessage = (event) => {
+        if (event?.data?.type === 'oauth' && event.data.url) {
+          handleUrl(event.data.url);
+        }
+      };
+    }
+
+    const storageHandler = (event: StorageEvent) => {
+      if (event.key !== OAUTH_STORAGE_KEY || !event.newValue) {
+        return;
+      }
+      try {
+        const data = JSON.parse(event.newValue);
+        if (data?.url) {
+          handleUrl(data.url);
+        }
+      } catch (e) {
+        console.warn('Failed to parse OAuth storage payload', e);
+      } finally {
+        window.localStorage?.removeItem(OAUTH_STORAGE_KEY);
+      }
+    };
+
+    window.addEventListener('storage', storageHandler);
+
+    const existing = window.localStorage?.getItem(OAUTH_STORAGE_KEY);
+    if (existing) {
+      try {
+        const data = JSON.parse(existing);
+        if (data?.url) {
+          handleUrl(data.url);
+        }
+      } catch (e) {
+        console.warn('Failed to parse pending OAuth payload', e);
+      } finally {
+        window.localStorage?.removeItem(OAUTH_STORAGE_KEY);
+      }
+    }
+
+    return () => {
+      isActive = false;
+      if (channel) {
+        channel.close();
+      }
+      window.removeEventListener('storage', storageHandler);
+    };
+  }, [completeOAuth, router]);
 
   const handleLogin = async () => {
     setLoading(true);
@@ -115,13 +199,32 @@ const LoginScreen = () => {
             onPress={async () => {
               try {
                 setLoading(true);
-                await loginOAuth();
-                router.replace('/(tabs)/feed');
+                if (Platform.OS === 'web') {
+                  void loginOAuth()
+                    .then(() => {
+                      if (!oauthHandledRef.current) {
+                        oauthHandledRef.current = true;
+                        router.replace('/(tabs)/feed');
+                      }
+                    })
+                    .catch((e: any) => {
+                      console.error('OAuth Error:', e);
+                      setError(`OAuth failed: ${e.message || e}`);
+                      setLoading(false);
+                    });
+                } else {
+                  await loginOAuth();
+                  router.replace('/(tabs)/feed');
+                  setLoading(false);
+                }
               } catch (e: any) {
                 console.error('OAuth Error:', e);
                 setError(`OAuth failed: ${e.message || e}`);
-              } finally {
                 setLoading(false);
+              } finally {
+                if (Platform.OS !== 'web') {
+                  setLoading(false);
+                }
               }
             }}
           >

@@ -10,8 +10,8 @@ import { resumeOAuthFlow } from '@/core/api/oauth';
 import { OAUTH_TOKEN_ENDPOINT } from "@/core/config";
 import { useSession } from '@/core/state/session';
 
-const OAUTH_CHANNEL = 'takaka-oauth'; // Changed from 'tocatso-oauth' to match app name logic if needed, but 'takaka' is safer
-const OAUTH_STORAGE_KEY = 'takaka-oauth-result-v1';
+const OAUTH_CHANNEL = 'tobbit-oauth';
+const OAUTH_STORAGE_KEY = 'tobbit-oauth-result-v1';
 
 const styles = StyleSheet.create({
     container: {
@@ -90,7 +90,7 @@ export default function OAuthCallback() {
                         }
                         await completeOAuth(token);
                         setStatus("Login successful! Redirecting...");
-                        router.replace('/(tabs)/home');
+                        router.replace('/(tabs)/feed');
                     } catch (e: any) {
                         console.error("Resume failed", e);
                         setStatus(`Login failed: ${e.message}`);
