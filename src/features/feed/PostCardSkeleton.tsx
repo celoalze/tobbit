@@ -128,10 +128,8 @@ const PostCardSkeleton = ({ layout }: { layout?: { aspectRatio: number } }) => {
 
                 {/* Content Body */}
                 <Stack gap="xxs" style={{}}>
-                    <Skeleton width="50%" height={15} borderRadius={4} />
+                    <Skeleton width="60%" height={15} borderRadius={4} />
                     <Skeleton width="100%" height={15} borderRadius={4} />
-                    <Skeleton width="70%" height={15} borderRadius={4} />
-
                 </Stack>
 
                 {/* Media Placeholder (Optional-ish, but good to have a space for it) 
