@@ -1,10 +1,11 @@
 {
-    "client_id": "https://tobbit.vercel.app/client-metadata.json",
-    "client_name": "Tobbit",
-    "client_uri": "https://tobbit.vercel.app",
-    "logo_uri": "https://tobbit.vercel.app/assets/images/icon.png",
+    "client_id": "http://192.168.0.44:8081/client-metadata.json",
+    "client_name": "Tobbit (Dev)",
+    "client_uri": "http://192.168.0.44:8081",
+    "logo_uri": "http://192.168.0.44:8081/assets/images/icon.png",
     "redirect_uris": [
-        "https://tobbit.vercel.app/oauth"
+        "http://192.168.0.44:8081/oauth",
+        "http://localhost:8081/oauth"
     ],
     "scope": "atproto transition:generic",
     "grant_types": [
