@@ -45,8 +45,13 @@ async function getDPoPKeyPair(options?: { jkt?: string; forceNew?: boolean }): P
       const jkt = options?.jkt ?? await calculateJwkThumbprint(publicJwk, 'sha256');
       return { privateKey, publicJwk, jkt };
     } catch (e) {
-      console.warn('Failed to import DPoP key, generating new one', e);
+      console.warn('Failed to import DPoP key', e);
     }
+  }
+
+  // Strict mode: if JKT was requested but key not found/valid, DO NOT generate a new one.
+  if (options?.jkt) {
+    throw new Error(`DPoP key not found for JKT: ${options.jkt}`);
   }
 
   // Generate new key
@@ -410,6 +415,56 @@ async function exchangeCodeForToken(url: URL, tokenEndpoint: string, verifier: s
   return tokenJson;
 }
 
+/**
+ * Refreshes the OAuth access token using the refresh token.
+ */
+export async function refreshOAuthToken(refreshToken: string, tokenEndpoint: string, dpopKey: CryptoKey, publicJwk: any): Promise<TokenResponse> {
+  const performRefresh = async (nonce?: string) => {
+    const dpopProof = await createDPoPProof(tokenEndpoint, 'POST', dpopKey, publicJwk, nonce);
+
+    return fetch(tokenEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'DPoP': dpopProof,
+      },
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        refresh_token: refreshToken,
+        client_id: OAUTH_CLIENT_ID,
+      }).toString(),
+    });
+  };
+
+  let tokenRes = await performRefresh();
+
+  // Retry with nonce if requested
+  if (tokenRes.status === 400 || tokenRes.status === 401) {
+    const wwwAuth = tokenRes.headers.get('WWW-Authenticate') || '';
+    const hasNonceError =
+      wwwAuth.includes('error="use_dpop_nonce"') ||
+      wwwAuth.includes("error='use_dpop_nonce'");
+    const errorBody = await tokenRes.clone().json().catch(() => ({}));
+    if (hasNonceError || errorBody.error === 'use_dpop_nonce') {
+      const nonce = tokenRes.headers.get('DPoP-Nonce');
+      if (nonce) {
+        console.log('[OAuth] Retrying refresh with DPoP-Nonce:', nonce);
+        tokenRes = await performRefresh(nonce);
+      }
+    }
+  }
+
+  if (!tokenRes.ok) {
+    const txt = await tokenRes.text();
+    console.error('Token Refresh Failed:', txt);
+    throw new Error('Token refresh failed: ' + txt);
+  }
+
+  const tokenJson: TokenResponse = await tokenRes.json();
+  // Ensure we preserve the DPoP JKT mapping if possible, though it shouldn't change for the same key
+  return tokenJson;
+}
+
 
 // ----------------------------------------------------------------------------
 // Utilities
@@ -452,11 +507,20 @@ async function sha256Base64Url(text: string): Promise<string> {
  */
 export async function applyOAuthToAgent(agent: BskyAgent, dpopJkt?: string) {
   const originalFetch = agent.sessionManager.fetch ?? globalThis.fetch;
-  // If we don't have a JKT, generating a key might be wrong if we don't know WHICH key to use.
-  // Ideally dpopJkt should be passed. If not, we might fall back to the generic DPOP_KEY_TAG.
-  const { privateKey: dpopKey, publicJwk } = await getDPoPKeyPair(
-    dpopJkt ? { jkt: dpopJkt } : undefined
-  );
+
+  // Strict key retrieval: if dpopJkt is provided, we MUST find that exact key.
+  let keyPair: { privateKey: CryptoKey, publicJwk: any };
+  try {
+    keyPair = await getDPoPKeyPair(dpopJkt ? { jkt: dpopJkt } : undefined);
+  } catch (e) {
+    console.error('[OAuth] Failed to retrieve DPoP key for signing:', e);
+    // If we can't get the key, we can't sign. 
+    // This usually means the session is invalid because the key was wiped or sync issue.
+    throw e;
+  }
+
+  const { privateKey: dpopKey, publicJwk } = keyPair;
+
   const nonceCache = new Map<string, string>();
   const ReadableStreamRef = (globalThis as any).ReadableStream as typeof ReadableStream | undefined;
 
@@ -484,11 +548,13 @@ export async function applyOAuthToAgent(agent: BskyAgent, dpopJkt?: string) {
       return { token: undefined, authValue };
     };
 
-    const performRequest = async (nonce?: string) => {
+    const performRequest = async (nonce?: string, overrideToken?: string) => {
       const finalHeaders = new Headers(headers);
 
-      if (authHeader) {
-        const { token, authValue } = buildAuth(authHeader);
+      const currentAuthHeader = overrideToken ? `Bearer ${overrideToken}` : (headers.get('Authorization') ?? headers.get('authorization'));
+
+      if (currentAuthHeader) {
+        const { token, authValue } = buildAuth(currentAuthHeader);
         if (token) {
           const dpop = await createDPoPProof(url, request.method, dpopKey, publicJwk, nonce, token);
           finalHeaders.set('DPoP', dpop);
@@ -508,17 +574,66 @@ export async function applyOAuthToAgent(agent: BskyAgent, dpopJkt?: string) {
       nonceCache.set(origin, nextNonce);
     }
 
-    if (authHeader && canRetry && (response.status === 400 || response.status === 401)) {
+    // Handle 401 / DPoP Nonce / Token Expiry
+    if (canRetry && (response.status === 400 || response.status === 401)) {
       const wwwAuth = response.headers.get('WWW-Authenticate') || '';
       const hasNonceError =
         wwwAuth.includes('error="use_dpop_nonce"') ||
         wwwAuth.includes("error='use_dpop_nonce'");
       const errorBody = await response.clone().json().catch(() => ({}));
+
+      // 1. DPoP Nonce Error
       if (hasNonceError || errorBody.error === 'use_dpop_nonce') {
         const nonce = response.headers.get('DPoP-Nonce');
         if (nonce) {
-          console.log('[OAuth] Retrying with DPoP Nonce');
+          console.log('[OAuth] Retrying with new DPoP Nonce:', nonce);
           response = await performRequest(nonce);
+
+          // If it fails AGAIN with 401, it might be the token is actually expired despite nonce update
+          if (response.status === 401) {
+            // Fall through to Refresh logic
+          } else {
+            return response;
+          }
+        }
+      }
+
+      // 2. Token Expired / Invalid
+      // AtProto usually returns "AuthenticationRequired" or "ExpiredToken" for access token issues
+      // But standard OAuth flows might just return generic 401 invalid_token
+      if (response.status === 401) {
+        console.log('[OAuth] 401 received, attempting token refresh...');
+        const session = agent.sessionManager.session;
+        if (session && session.refreshJwt && agent.sessionManager.pdsUrl) {
+          try {
+            // Re-read PDS URL (Token Endpoint usually at /oauth/token if standard, but AtProto has specific discovery)
+            // For now assuming standard AtProto Oauth Location relative to PDS:
+            // Actually the token endpoint should be stored or discovered. 
+            // In session.tsx we don't store tokenEndpoint explicitly in session... 
+            // We'll use the one from config for now or try to infer.
+            // NOTE: Proper implementation should store endpoints in session.
+            // Assuming OAUTH_TOKEN_ENDPOINT from config is the one we used for this session (usually bsky.social)
+            const { OAUTH_TOKEN_ENDPOINT } = require("@core/config");
+
+            const newToken = await refreshOAuthToken(session.refreshJwt, OAUTH_TOKEN_ENDPOINT, dpopKey, publicJwk);
+
+            console.log('[OAuth] Token refresh successful');
+
+            // Update Agent Session
+            await agent.resumeSession({
+              ...session,
+              accessJwt: newToken.access_token,
+              refreshJwt: newToken.refresh_token ?? session.refreshJwt,
+            });
+
+            // Retry original request with NEW token
+            // We need to pass the new token explicitly because headers object is stale
+            response = await performRequest(nextNonce, newToken.access_token);
+
+          } catch (refreshErr) {
+            console.error('[OAuth] Parse/Refresh failed:', refreshErr);
+            // If refresh fails, we can't do anything, let the 401 propagate
+          }
         }
       }
     }
