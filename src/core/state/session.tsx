@@ -26,7 +26,7 @@ interface Session {
   email?: string;
   accessJwt: string;
   refreshJwt: string;
-  serviceUrl?: string;
+  service?: string;
   oauth?: boolean;
   dpopJkt?: string;
 }
@@ -103,7 +103,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
           await applyOAuthToAgent(adapter.getRawAgent(), session.dpopJkt);
           adapter.hydrateOAuthSession({
             ...session,
-            service: session.serviceUrl ?? DEFAULT_PDS,
+            service: session.service ?? DEFAULT_PDS,
           });
         } catch (e) {
           console.warn('[Session] Failed to rehydrate OAuth session', e);
@@ -262,15 +262,15 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
         if (savedSession.oauth) {
           // OAuth re-hydration
           await applyOAuthToAgent(adapter.getRawAgent(), savedSession.dpopJkt);
-          if (!savedSession.serviceUrl && savedSession.did) {
+          if (!savedSession.service && savedSession.did) {
             const resolvedPds = await resolvePdsEndpointForDid(savedSession.did);
             if (resolvedPds) {
-              savedSession.serviceUrl = resolvedPds;
+              savedSession.service = resolvedPds;
             }
           }
           adapter.hydrateOAuthSession({
             ...savedSession,
-            service: savedSession.serviceUrl
+            service: savedSession.service
           });
           setSession(savedSession);
           agentRef.current = adapter.getRawAgent();
@@ -372,7 +372,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
     let handle = '';
     const finalHandle = handle || did;
     const resolvedPds = did ? await resolvePdsEndpointForDid(did) : null;
-    const serviceUrl = resolvedPds ?? DEFAULT_PDS;
+    const service = resolvedPds ?? DEFAULT_PDS;
 
     // 2. Fetch Profile using PUBLIC agent (No Auth required)
     try {
@@ -388,7 +388,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
       refreshJwt: token.refresh_token ?? '',
       did: did,
       handle: finalHandle,
-      serviceUrl: serviceUrl,
+      service: service,
       oauth: true,
       dpopJkt: token.dpop_jkt,
     };
@@ -397,7 +397,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
     try {
       adapter.hydrateOAuthSession({
         ...sessionData,
-        service: serviceUrl
+        service: service
       });
 
       // Persist
