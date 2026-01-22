@@ -536,10 +536,11 @@ export async function applyOAuthToAgent(agent: BskyAgent, dpopJkt?: string) {
     const url = request.url;
     const origin = new URL(url).origin;
 
-    const canRetry = !(
-      (input instanceof Request && init == null) ||
-      (ReadableStreamRef && init?.body instanceof ReadableStreamRef)
-    );
+    const requestBody = request.body;
+    const isStreamBody = ReadableStreamRef && requestBody instanceof ReadableStreamRef;
+    const isSafeMethod = request.method === 'GET' || request.method === 'HEAD' || request.method === 'OPTIONS';
+    const hasRetriableBody = !requestBody || isSafeMethod;
+    const canRetry = !isStreamBody && hasRetriableBody;
 
     const buildAuth = (authValue: string) => {
       if (authValue.startsWith('Bearer ')) {
