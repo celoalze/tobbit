@@ -451,6 +451,11 @@ export async function refreshOAuthToken(refreshToken: string, tokenEndpoint: str
         console.log('[OAuth] Retrying refresh with DPoP-Nonce:', nonce);
         tokenRes = await performRefresh(nonce);
       }
+    } else {
+      // Log non-nonce 400 errors
+      console.error('[OAuth] Token refresh failed with status:', tokenRes.status);
+      console.error('[OAuth] Error headers:', JSON.stringify(Object.fromEntries(tokenRes.headers.entries())));
+      console.error('[OAuth] Error body:', JSON.stringify(errorBody));
     }
   }
 
