@@ -7,13 +7,22 @@ import { SettingsSubPage } from '@/features/settings/SettingsSubPage';
 import { useTranslation } from 'react-i18next';
 import { Row, Stack, AppText } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
+import { RadioButtonGroup, RadioButtonItem } from '@/design/components/inputs/RadioButton';
+import { useThemeContext } from '@/core/contexts/ThemeContext';
+import { type FontScale } from '@/design/tokens/typography';
 
 export default function AccessibilitySettingsScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
+  const { fontScale, setFontScale } = useThemeContext();
   const [reduceMotion, setReduceMotion] = React.useState(false);
   const [highContrast, setHighContrast] = React.useState(false);
-  const [largeText, setLargeText] = React.useState(false);
+
+  const textSizeOptions: Array<{ label: string; value: FontScale }> = [
+    { label: t('settings.textSizeSmaller'), value: '-1' },
+    { label: t('settings.textSizeDefault'), value: '0' },
+    { label: t('settings.textSizeLarger'), value: '1' },
+  ];
 
   return (
     <SettingsSubPage title={t('settings.accessibility')}>
@@ -43,8 +52,20 @@ export default function AccessibilitySettingsScreen() {
               <AppText variant="body">{t('settings.largeText')}</AppText>
               <AppText variant="caption" color={theme.colors.textSecondary}>{t('settings.largeTextDescription')}</AppText>
             </Stack>
-            <Switch value={largeText} onValueChange={setLargeText} />
           </Row>
+          <RadioButtonGroup
+            value={fontScale}
+            onValueChange={(value) => setFontScale(value as FontScale)}
+          >
+            {textSizeOptions.map(option => (
+              <RadioButtonItem
+                key={option.value}
+                label={option.label}
+                value={option.value}
+                style={{ paddingHorizontal: spacing.md }}
+              />
+            ))}
+          </RadioButtonGroup>
         </View>
       </View>
     </SettingsSubPage>

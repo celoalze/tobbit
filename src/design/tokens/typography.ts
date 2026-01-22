@@ -10,6 +10,23 @@ export const fontSize = {
     xxl: 32,
 } as const;
 
+export type FontScale = '-1' | '0' | '1';
+
+const fontScaleFactor = 0.0625;
+const fontScaleMultipliers: Record<FontScale, number> = {
+    '-1': 1 - fontScaleFactor,
+    '0': 1,
+    '1': 1 + fontScaleFactor,
+};
+
+export const computeFontScaleMultiplier = (scale: FontScale) => {
+    return fontScaleMultipliers[scale] ?? 1;
+};
+
+export const isFontScale = (value: string | null | undefined): value is FontScale => {
+    return value === '-1' || value === '0' || value === '1';
+};
+
 export const fontWeight = {
     regular: '400',
     medium: '500',

@@ -1,16 +1,19 @@
 import { BskyAgent } from "@atproto/api";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { APP_ID } from "@core/config";
+import { type FontScale, isFontScale } from "@/design/tokens/typography";
 
 const PREFERENCE_KEY = `app.${APP_ID}.themePreference`;
 const LOCAL_STORAGE_KEY = 'theme_preference_cache';
 const LOCAL_PALETTE_KEY = 'theme_palette_cache';
+const LOCAL_FONT_SCALE_KEY = 'font_scale_cache';
 
 export type ThemeModePreference = "off" | "on" | "system";
 
 export interface StoredThemeConfig {
   mode: ThemeModePreference;
   palette: string | null;
+  fontScale?: FontScale | null;
 }
 
 /**
@@ -21,11 +24,14 @@ export const getStoredThemePreference = async (): Promise<StoredThemeConfig | nu
   try {
     const mode = await AsyncStorage.getItem(LOCAL_STORAGE_KEY) as ThemeModePreference | null;
     const palette = await AsyncStorage.getItem(LOCAL_PALETTE_KEY);
+    const fontScaleRaw = await AsyncStorage.getItem(LOCAL_FONT_SCALE_KEY);
+    const fontScale = isFontScale(fontScaleRaw) ? fontScaleRaw : null;
 
     // Return whatever we have stored
     return {
       mode: (mode === 'off' || mode === 'on' || mode === 'system') ? mode : null,
-      palette
+      palette,
+      fontScale,
     };
   } catch (error) {
     console.warn('Failed to read theme preference from local storage', error);
@@ -63,9 +69,11 @@ export const syncThemePreference = async (
     }
 
     const palette = await AsyncStorage.getItem(LOCAL_PALETTE_KEY);
+    const fontScaleRaw = await AsyncStorage.getItem(LOCAL_FONT_SCALE_KEY);
+    const fontScale = isFontScale(fontScaleRaw) ? fontScaleRaw : null;
 
     if (mode) {
-      return { mode, palette };
+      return { mode, palette, fontScale };
     }
     return null;
   } catch (error) {
@@ -114,5 +122,13 @@ export const saveLocalPalette = async (palette: string) => {
     await AsyncStorage.setItem(LOCAL_PALETTE_KEY, palette);
   } catch (e) {
     console.warn('Failed to save palette locally', e);
+  }
+};
+
+export const saveLocalFontScale = async (fontScale: FontScale) => {
+  try {
+    await AsyncStorage.setItem(LOCAL_FONT_SCALE_KEY, fontScale);
+  } catch (e) {
+    console.warn('Failed to save font scale locally', e);
   }
 };

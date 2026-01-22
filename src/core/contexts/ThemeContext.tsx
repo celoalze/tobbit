@@ -2,12 +2,13 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSession } from '@/core/state/session';
-import { getStoredThemePreference, saveThemePreference, syncThemePreference, saveLocalPalette } from '@core/sync/themePreference';
+import { getStoredThemePreference, saveThemePreference, syncThemePreference, saveLocalPalette, saveLocalFontScale } from '@core/sync/themePreference';
 import { useColorScheme } from 'react-native';
 import * as SystemUI from 'expo-system-ui';
 import { createTheme, lightTheme, darkTheme } from '@/design/theme';
 import { ThemeContext as DesignThemeContext } from '@/design/theme/ThemeContext';
 import { themes } from '@/design/tokens/colors';
+import { computeFontScaleMultiplier, type FontScale } from '@/design/tokens/typography';
 
 
 interface ThemeContextType {
@@ -21,6 +22,9 @@ interface ThemeContextType {
   setModePreference: (mode: 'off' | 'on' | 'system') => void;
   /** Effective dark flag based on preference + system scheme */
   isDark: boolean;
+  fontScale: FontScale;
+  fontScaleMultiplier: number;
+  setFontScale: (fontScale: FontScale) => void;
 }
 
 // Palettes are now derived from the single source of truth in design/tokens/colors.ts
@@ -36,6 +40,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   const colorScheme = useColorScheme();
   const [currentPalette, setCurrentPalette] = useState('light');
   const [modePreference, setModePreferenceState] = useState<'off' | 'on' | 'system'>('system');
+  const [fontScale, setFontScaleState] = useState<FontScale>('0');
   const [isInitialized, setIsInitialized] = useState(false);
 
   // 1. Initial Load: Load from local storage immediately on mount
@@ -46,6 +51,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
         if (stored.mode) setModePreferenceState(stored.mode);
         // Ensure palette is set if returned
         if (stored.palette) setCurrentPalette(stored.palette);
+        if (stored.fontScale) setFontScaleState(stored.fontScale);
       }
       setIsInitialized(true);
     };
@@ -82,6 +88,11 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     }
   };
 
+  const setFontScale = (nextFontScale: FontScale) => {
+    setFontScaleState(nextFontScale);
+    saveLocalFontScale(nextFontScale);
+  };
+
   // Custom setter to handle optimistic updates and persistence
   const setModePreference = (mode: 'off' | 'on' | 'system') => {
     setModePreferenceState(mode);
@@ -112,7 +123,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     }
 
     try {
-      const createdTheme = createTheme(currentPalette, isDark);
+      const createdTheme = createTheme(currentPalette, isDark, fontScale);
 
       if (!createdTheme || !createdTheme.colors || !createdTheme.colors.primary) {
         console.warn('Theme created but invalid, using fallback');
@@ -124,7 +135,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       console.error('Error creating theme:', error);
       return isDark ? darkTheme : lightTheme;
     }
-  }, [currentPalette, isDark, isInitialized]);
+  }, [currentPalette, isDark, isInitialized, fontScale]);
 
   // Update System background
   useEffect(() => {
@@ -140,6 +151,9 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     modePreference,
     setModePreference,
     isDark,
+    fontScale,
+    fontScaleMultiplier: computeFontScaleMultiplier(fontScale),
+    setFontScale,
   };
 
   return (

@@ -3,6 +3,7 @@ import { View, ScrollView, StyleSheet, ViewStyle, Platform } from 'react-native'
 import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { Tab } from './Tab';
 import { IconName } from '@/design/tokens/iconography';
+import { IconProps } from '@/design/components/icons';
 import { useDragScroll } from '@/core/hooks/useDragScroll';
 
 export interface TabItem {
@@ -23,6 +24,9 @@ export interface TabsProps {
     contentContainerStyle?: ViewStyle;
     style?: ViewStyle;
     draggable?: boolean;
+    iconSize?: IconProps['size'];
+    activeColor?: string;
+    inactiveColor?: string;
 }
 
 export const Tabs = ({
@@ -35,6 +39,9 @@ export const Tabs = ({
     contentContainerStyle,
     style,
     draggable = false,
+    iconSize,
+    activeColor,
+    inactiveColor,
 }: TabsProps) => {
     const { theme } = useAppTheme();
     const { ref: scrollViewRef, onMouseDown, onMouseUp, onMouseMove, onMouseLeave, cursor } = useDragScroll(draggable);
@@ -54,6 +61,9 @@ export const Tabs = ({
                     iconPosition={iconPosition}
                     disabled={tab.disabled}
                     variant={variant}
+                    iconSize={iconSize}
+                    activeColor={activeColor}
+                    inactiveColor={inactiveColor}
                 />
             </View>
         ));

@@ -9,7 +9,7 @@ import {
     semanticColors,
 } from '../tokens/colors';
 import { spacing } from '../tokens/spacing';
-import { typography } from '../tokens/typography';
+import { typography, computeFontScaleMultiplier, type FontScale } from '../tokens/typography';
 import { radius } from '../tokens/radius';
 import type { AppTheme } from './types';
 
@@ -32,8 +32,19 @@ export function useTheme(): AppTheme {
 /**
  * Creates a complete theme object from tokens.
  */
-export function createTheme(isDark: boolean): AppTheme {
+export function createTheme(isDark: boolean, fontScale: FontScale = '0'): AppTheme {
     const palette = isDark ? darkColors : lightColors;
+    const fontScaleMultiplier = computeFontScaleMultiplier(fontScale);
+    const scaledTypography = Object.fromEntries(
+        Object.entries(typography).map(([key, value]) => [
+            key,
+            {
+                ...value,
+                fontSize: Math.round(value.fontSize * fontScaleMultiplier),
+                lineHeight: Math.round(value.lineHeight * fontScaleMultiplier),
+            },
+        ])
+    ) as typeof typography;
 
     return {
         isDark,
@@ -54,7 +65,9 @@ export function createTheme(isDark: boolean): AppTheme {
             onDisabled: isDark ? '#888888' : '#a0a0a0',
         },
         spacing,
-        typography,
+        typography: scaledTypography,
+        fontScale,
+        fontScaleMultiplier,
         radius,
         screenPadding: spacing.xs,
     };

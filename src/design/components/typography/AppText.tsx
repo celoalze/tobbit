@@ -128,16 +128,33 @@ export const AppText = ({
     };
 
     const variantStyle = getVariantStyle();
+    const fontScaleMultiplier = theme.fontScaleMultiplier ?? 1;
+
+    const combinedStyle = StyleSheet.flatten([
+        variantStyle,
+        color && { color },
+        align && { textAlign: align },
+        weight && { fontWeight: fontWeight[weight] },
+        style,
+    ]) as TextStyle;
+
+    if (combinedStyle && fontScaleMultiplier !== 1) {
+        if (combinedStyle.fontSize) {
+            combinedStyle.fontSize = Math.round(
+                combinedStyle.fontSize * fontScaleMultiplier
+            );
+        }
+        if (combinedStyle.lineHeight) {
+            combinedStyle.lineHeight = Math.round(
+                combinedStyle.lineHeight * fontScaleMultiplier
+            );
+        }
+    }
 
     return (
         <Text
-            style={[
-                variantStyle,
-                color && { color },
-                align && { textAlign: align },
-                weight && { fontWeight: fontWeight[weight] },
-                style,
-            ]}
+            allowFontScaling={false}
+            style={combinedStyle}
             {...props}
         >
             {children}

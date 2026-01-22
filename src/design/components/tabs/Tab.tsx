@@ -3,7 +3,7 @@ import { View, TouchableOpacity, StyleSheet, ViewStyle, TextStyle } from 'react-
 import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { IconName } from '@/design/tokens/iconography';
 import { AppText } from '@/design/components/typography/AppText';
-import { Icon } from '@/design/components/icons';
+import { Icon, IconProps } from '@/design/components/icons';
 // Badge component internally implemented for now
 // Checking if Badge exists: I didn't see it in list_dir of components (I saw pickers, tabs, theme, tokens, header).
 // Wait, list_dir components had 46 children.
@@ -24,6 +24,9 @@ interface TabProps {
     iconPosition?: 'leading' | 'top' | 'trailing';
     disabled?: boolean;
     variant?: 'primary' | 'secondary';
+    iconSize?: IconProps['size'];
+    activeColor?: string;
+    inactiveColor?: string;
 }
 
 export const Tab = ({
@@ -35,11 +38,14 @@ export const Tab = ({
     iconPosition = 'top',
     disabled = false,
     variant = 'secondary',
+    iconSize,
+    activeColor: activeColorProp,
+    inactiveColor: inactiveColorProp,
 }: TabProps) => {
     const { theme } = useAppTheme();
 
-    const activeColor = theme.colors.primary;
-    const inactiveColor = theme.colors.textSecondary;
+    const activeColor = activeColorProp || theme.colors.primary;
+    const inactiveColor = inactiveColorProp || theme.colors.textSecondary;
     const contentColor = isActive ? activeColor : inactiveColor;
 
     // MD3: Primary tabs (Surface) vs Secondary tabs (on Surface).
@@ -51,7 +57,7 @@ export const Tab = ({
         return (
             <Icon
                 name={icon}
-                size="md"
+                size={iconSize || 'md'}
                 color={contentColor}
                 style={styles.icon}
             />

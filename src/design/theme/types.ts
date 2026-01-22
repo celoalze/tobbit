@@ -3,7 +3,7 @@
 
 import type { ColorPalette } from '../tokens/colors';
 import type { SpacingKey } from '../tokens/spacing';
-import type { TypographyVariant, FontWeightKey } from '../tokens/typography';
+import type { TypographyVariant, FontWeightKey, FontScale } from '../tokens/typography';
 import type { RadiusKey } from '../tokens/radius';
 
 export interface AppTheme {
@@ -41,6 +41,10 @@ export interface AppTheme {
             lineHeight: number;
         }
     >;
+
+    // Font scale
+    fontScale: FontScale;
+    fontScaleMultiplier: number;
 
     // Border radius tokens
     radius: Record<RadiusKey, number>;

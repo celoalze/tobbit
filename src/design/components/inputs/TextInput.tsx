@@ -8,6 +8,7 @@ import {
     StyleSheet,
     View,
     ViewStyle,
+    TextStyle,
 } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { AppText } from '../typography/AppText';
@@ -37,6 +38,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
         ref
     ) => {
         const theme = useTheme();
+        const fontScaleMultiplier = theme.fontScaleMultiplier ?? 1;
 
         const borderColor = error
             ? theme.colors.error
@@ -57,20 +59,40 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
                 )}
                 <RNTextInput
                     ref={ref}
+                    allowFontScaling={false}
                     placeholderTextColor={theme.colors.textSecondary}
-                    style={[
-                        styles.input,
-                        {
-                            color: theme.colors.textPrimary,
-                            backgroundColor: mode === 'outlined' ? 'transparent' : theme.colors.surface,
-                            borderColor: mode === 'outlined' ? borderColor : 'transparent',
-                            borderWidth: mode === 'outlined' ? 1 : 0,
-                            borderBottomColor: borderColor,
-                            borderBottomWidth: 1,
-                            borderRadius: mode === 'outlined' ? theme.radius.sm : 0,
-                        },
-                        style,
-                    ]}
+                    style={(() => {
+                        const mergedStyle = StyleSheet.flatten([
+                            styles.input,
+                            {
+                                color: theme.colors.textPrimary,
+                                backgroundColor: mode === 'outlined' ? 'transparent' : theme.colors.surface,
+                                borderColor: mode === 'outlined' ? borderColor : 'transparent',
+                                borderWidth: mode === 'outlined' ? 1 : 0,
+                                borderBottomColor: borderColor,
+                                borderBottomWidth: 1,
+                                borderRadius: mode === 'outlined' ? theme.radius.sm : 0,
+                                fontSize: 16,
+                            },
+                            style,
+                        ]) as TextStyle;
+
+                        if (mergedStyle?.fontSize) {
+                            const scaledFontSize = Math.round(
+                                mergedStyle.fontSize * fontScaleMultiplier
+                            );
+                            mergedStyle.fontSize = scaledFontSize;
+                            if (mergedStyle.lineHeight) {
+                                mergedStyle.lineHeight = Math.round(
+                                    mergedStyle.lineHeight * fontScaleMultiplier
+                                );
+                            } else {
+                                mergedStyle.lineHeight = Math.round(scaledFontSize * 1.4);
+                            }
+                        }
+
+                        return mergedStyle;
+                    })()}
                     {...props}
                 />
                 {helperText && (
@@ -101,7 +123,6 @@ const styles = StyleSheet.create({
     input: {
         paddingHorizontal: 12,
         paddingVertical: 12,
-        fontSize: 16,
     },
     helper: {
         marginTop: 4,

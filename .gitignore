@@ -12,6 +12,8 @@ dist/
 web-build/
 expo-env.d.ts
 GEMINI.md
+bluesky-source-code/
+bluesky-source-code
 
 # Native
 .kotlin/

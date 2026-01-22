@@ -4,7 +4,7 @@
 import { layout } from '../tokens/layout';
 import { spacing } from '../tokens/spacing';
 import { radius } from '../tokens/radius';
-import { typography } from '../tokens/typography';
+import { typography, computeFontScaleMultiplier, type FontScale } from '../tokens/typography';
 import {
     lightColors,
     darkColors,
@@ -31,7 +31,11 @@ const baseTheme = {
 };
 
 // Function to create theme based on selected palette
-export const createTheme = (paletteName: string = 'light', isDark: boolean = false) => {
+export const createTheme = (
+    paletteName: string = 'light',
+    isDark: boolean = false,
+    fontScale: FontScale = '0'
+) => {
     // 1. Try to find the requested palette in registry
     let selectedTheme = themes[paletteName];
 
@@ -49,6 +53,18 @@ export const createTheme = (paletteName: string = 'light', isDark: boolean = fal
     }
 
     const themeColors = selectedTheme.colors;
+
+    const fontScaleMultiplier = computeFontScaleMultiplier(fontScale);
+    const scaledTypography = Object.fromEntries(
+        Object.entries(typography).map(([key, value]) => [
+            key,
+            {
+                ...value,
+                fontSize: Math.round(value.fontSize * fontScaleMultiplier),
+                lineHeight: Math.round(value.lineHeight * fontScaleMultiplier),
+            },
+        ])
+    ) as typeof typography;
 
     return {
         ...baseTheme,
@@ -78,7 +94,9 @@ export const createTheme = (paletteName: string = 'light', isDark: boolean = fal
         ...layout,
         spacing,
         radius,
-        typography,
+        typography: scaledTypography,
+        fontScale,
+        fontScaleMultiplier,
         screenPadding: spacing.xs,
     };
 };

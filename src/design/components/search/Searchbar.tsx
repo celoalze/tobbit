@@ -9,6 +9,7 @@ import {
     StyleSheet,
     Pressable,
     ViewStyle,
+    TextStyle,
 } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { Icon } from '../icons/Icon';
@@ -34,6 +35,7 @@ export function Searchbar({
     ...props
 }: SearchbarProps) {
     const theme = useTheme();
+    const fontScaleMultiplier = theme.fontScaleMultiplier ?? 1;
 
     const handleClear = () => {
         onChangeText('');
@@ -60,12 +62,34 @@ export function Searchbar({
                 value={value}
                 onChangeText={onChangeText}
                 placeholder={placeholder}
+                allowFontScaling={false}
                 placeholderTextColor={theme.colors.textSecondary}
-                style={[
-                    styles.input,
-                    { color: theme.colors.textPrimary },
-                    inputStyle,
-                ]}
+                style={(() => {
+                    const mergedStyle = StyleSheet.flatten([
+                        styles.input,
+                        {
+                            color: theme.colors.textPrimary,
+                            fontSize: 16,
+                        },
+                        inputStyle,
+                    ]) as TextStyle;
+
+                    if (mergedStyle?.fontSize) {
+                        const scaledFontSize = Math.round(
+                            mergedStyle.fontSize * fontScaleMultiplier
+                        );
+                        mergedStyle.fontSize = scaledFontSize;
+                        if (mergedStyle.lineHeight) {
+                            mergedStyle.lineHeight = Math.round(
+                                mergedStyle.lineHeight * fontScaleMultiplier
+                            );
+                        } else {
+                            mergedStyle.lineHeight = Math.round(scaledFontSize * 1.4);
+                        }
+                    }
+
+                    return mergedStyle;
+                })()}
                 {...props}
             />
             {value.length > 0 && (
@@ -89,7 +113,6 @@ const styles = StyleSheet.create({
     },
     input: {
         flex: 1,
-        fontSize: 16,
         marginHorizontal: 8,
         paddingVertical: 8,
     },
