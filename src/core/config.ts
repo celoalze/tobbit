@@ -34,7 +34,7 @@ import { Platform } from 'react-native';
 // =============================================================================
 export const APP_NAME = "Tobbit";
 export const APP_ID = APP_NAME.toLowerCase(); // Lower-case identifier for storage keys, URL schemes, etc.
-export const APP_SCHEME = "tobbit"; // Native deep-link scheme
+export const APP_SCHEME = "tobbitapp"; // Native deep-link scheme
 
 // =============================================================================
 // 🔧 PDS CONFIGURATION - EDIT HERE TO SWITCH NETWORKS
@@ -167,7 +167,7 @@ export const BASE_URL = (Platform.OS === 'web' && typeof window !== 'undefined' 
     : (process.env.EXPO_PUBLIC_APP_URL ?? `http://${LOCAL_DEV_IP}:${PORT}`);
 
 export const OAUTH_CLIENT_ID = `${BASE_URL}/client-metadata${Platform.OS === 'web' ? '' : '-native'}.json`;
- // Keep simple for now unless native split is required, sibling had a split but I'll stick to this for now unless errors arise, effectively matching sibling's robustness on BASE_URL
+// Keep simple for now unless native split is required, sibling had a split but I'll stick to this for now unless errors arise, effectively matching sibling's robustness on BASE_URL
 
 // =============================================================================
 // LIMITS & CONSTANTS
