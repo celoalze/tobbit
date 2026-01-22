@@ -604,6 +604,18 @@ export async function applyOAuthToAgent(agent: BskyAgent, dpopJkt?: string) {
         }
       }
 
+      // 1b. AuthMissing (headers stripped or not applied)
+      if (response.status === 401 && errorBody.error === 'AuthMissing') {
+        const session = agent.sessionManager.session;
+        if (session?.accessJwt && canRetry) {
+          const fallbackNonce = nonceCache.get(origin);
+          response = await performRequest(fallbackNonce, session.accessJwt);
+          if (response.status !== 401) {
+            return response;
+          }
+        }
+      }
+
       // 2. Token Expired / Invalid
       // AtProto usually returns "AuthenticationRequired" or "ExpiredToken" for access token issues
       // But standard OAuth flows might just return generic 401 invalid_token
