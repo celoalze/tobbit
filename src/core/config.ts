@@ -6,7 +6,6 @@ import { Platform } from 'react-native';
  * =============================================================================
  * 
  * This file is the SINGLE SOURCE OF TRUTH for all network endpoints.
-import { Platform } from 'react-native';
 
  * To switch to a different PDS (Personal Data Server), modify the values below
  * or set the corresponding environment variables.

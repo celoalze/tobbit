@@ -7,9 +7,11 @@ node_modules/
 .expo/
 .trae/
 .source-code/
+source-code/
 dist/
 web-build/
 expo-env.d.ts
+GEMINI.md
 
 # Native
 .kotlin/
@@ -37,3 +39,5 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+source-code
+source-code
