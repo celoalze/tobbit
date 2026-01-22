@@ -32,10 +32,10 @@ export const REDIRECT_URI = AuthSession.makeRedirectUri({
 });
 
 // Helper: Get or create DPoP Key Pair
-async function getDPoPKeyPair(options?: { jkt?: string }): Promise<{ privateKey: CryptoKey, publicJwk: any, jkt: string }> {
+async function getDPoPKeyPair(options?: { jkt?: string; forceNew?: boolean }): Promise<{ privateKey: CryptoKey, publicJwk: any, jkt: string }> {
   const keyTag = options?.jkt ? `${DPOP_KEY_PREFIX}${options.jkt}` : DPOP_KEY_TAG;
   // Try to load existing key from SecureStorage
-  const privateJwkString = await StorageService.secure.getItem(keyTag);
+  const privateJwkString = options?.forceNew ? null : await StorageService.secure.getItem(keyTag);
 
   if (privateJwkString) {
     try {
@@ -147,7 +147,7 @@ export async function authorizeWithPKCE({
   }
 
   // 2. Prepare DPoP Key
-  const { privateKey: dpopKey, publicJwk, jkt: dpopJkt } = await getDPoPKeyPair();
+  let { privateKey: dpopKey, publicJwk, jkt: dpopJkt } = await getDPoPKeyPair();
 
   // 3. Compose Authorization URL
   const state = Crypto.randomUUID();
@@ -164,12 +164,32 @@ export async function authorizeWithPKCE({
 
   console.log('[OAuth] PAR params:', params.toString());
 
-  const requestUri = await createPushedAuthorizationRequest(
-    pushedAuthorizationRequestEndpoint,
-    params,
-    dpopKey,
-    publicJwk,
-  );
+  let requestUri: string;
+  try {
+    requestUri = await createPushedAuthorizationRequest(
+      pushedAuthorizationRequestEndpoint,
+      params,
+      dpopKey,
+      publicJwk,
+    );
+  } catch (e: any) {
+    const code = e?.code ? String(e.code) : '';
+    if (code === 'invalid_dpop_proof' || code === 'invalid_dpop_jkt') {
+      const refreshed = await getDPoPKeyPair({ forceNew: true });
+      dpopKey = refreshed.privateKey;
+      publicJwk = refreshed.publicJwk;
+      dpopJkt = refreshed.jkt;
+      params.set('dpop_jkt', dpopJkt);
+      requestUri = await createPushedAuthorizationRequest(
+        pushedAuthorizationRequestEndpoint,
+        params,
+        dpopKey,
+        publicJwk,
+      );
+    } else {
+      throw e;
+    }
+  }
 
   const authUrl = `${authorizationEndpoint}?${new URLSearchParams({
     client_id: OAUTH_CLIENT_ID,
@@ -282,9 +302,18 @@ async function createPushedAuthorizationRequest(
 
   if (!parRes.ok) {
     const txt = await parRes.text();
-    console.error('PAR Failed:', txt);
-    console.error('[OAuth] PAR Failed details', { clientId: OAUTH_CLIENT_ID, redirectUri: params.get('redirect_uri') });
-    throw new Error('Pushed authorization request failed: ' + txt);
+    const errorBody = await parRes.clone().json().catch(() => ({}));
+    const err = new Error('Pushed authorization request failed: ' + txt) as Error & {
+      code?: string;
+      description?: string;
+    };
+    if (errorBody?.error) {
+      err.code = String(errorBody.error);
+      if (errorBody?.error_description) {
+        err.description = String(errorBody.error_description);
+      }
+    }
+    throw err;
   }
 
   const parJson = await parRes.json();
