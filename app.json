@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "takaka-app",
-    "slug": "takaka-app",
+    "name": "tobbit",
+    "slug": "tobbit",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -16,8 +16,8 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSPhotoLibraryAddUsageDescription": "Allow Takaka to save images and videos to your photo library.",
-        "NSPhotoLibraryUsageDescription": "Allow Takaka to access your photos so you can share and download media."
+        "NSPhotoLibraryAddUsageDescription": "Allow Tobbit to save images and videos to your photo library.",
+        "NSPhotoLibraryUsageDescription": "Allow Tobbit to access your photos so you can share and download media."
       }
     },
     "android": {
@@ -40,8 +40,8 @@
       [
         "expo-media-library",
         {
-          "photosPermission": "Allow Takaka to access your photos to save images and videos.",
-          "saveAlbumPermission": "Allow Takaka to create albums and store media in your photo library."
+          "photosPermission": "Allow Tobbit to access your photos to save images and videos.",
+          "saveAlbumPermission": "Allow Tobbit to create albums and store media in your photo library."
         }
       ]
     ],
