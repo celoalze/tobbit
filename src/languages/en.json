@@ -128,7 +128,9 @@
     "lists": "Lists",
     "starterPacks": "Starter Packs",
     "similarChannels": "Similar Profiles",
-    "media": "Media"
+    "media": "Media",
+    "noSimilarProfiles": "No similar profiles"
+    ,"similarProfilesLoginRequired": "Log in to see similar profiles"
   },
   "post": {
     "like": "Like",

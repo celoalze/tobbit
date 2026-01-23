@@ -123,7 +123,9 @@
     "lists": "Listas",
     "starterPacks": "Pacotes iniciais",
     "similarChannels": "Perfis similares",
-    "media": "Mídias"
+    "media": "Mídias",
+    "noSimilarProfiles": "Nenhum perfil similar"
+    ,"similarProfilesLoginRequired": "Faça login para ver perfis similares"
   },
   "post": {
     "like": "Curtir",

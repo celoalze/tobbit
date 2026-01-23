@@ -1,0 +1,1 @@
+export { SimilarProfiles } from './SimilarProfiles';

@@ -19,6 +19,7 @@ import { getProfileUrl } from '@/core/config';
 import * as Clipboard from 'expo-clipboard';
 import { Grids } from '@/design/components/lists';
 import { useRouter } from 'expo-router';
+import { SimilarProfiles } from '@/features/profile/components/similar-profiles';
 
 interface ProfileDetailsPanelProps {
     profile: AppBskyActorDefs.ProfileViewDetailed;
@@ -379,6 +380,9 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
                     showsVerticalScrollIndicator={false}
                 >
                     {headerContent}
+                    {activeTab === 'similar-channels' && (
+                        <SimilarProfiles did={profile.did} />
+                    )}
                 </ScrollView>
             )}
         </View>

@@ -110,7 +110,9 @@
     "lists": "Listas",
     "starterPacks": "Paquetes iniciales",
     "similarChannels": "Perfiles similares",
-    "media": "Medios"
+    "media": "Medios",
+    "noSimilarProfiles": "No hay perfiles similares"
+    ,"similarProfilesLoginRequired": "Inicia sesión para ver perfiles similares"
   },
   "post": {
     "like": "Me gusta",
