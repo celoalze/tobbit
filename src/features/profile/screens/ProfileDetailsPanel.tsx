@@ -109,6 +109,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
     // Width logic: Mobile = 100%, Desktop = Fixed
     const effectivePanelWidth = isDesktop ? PANEL_WIDTH : windowWidth;
     const endReachedGuardRef = React.useRef(0);
+    const lastScrollTriggerHeightRef = React.useRef(0);
     const mediaListRef = React.useRef<any>(null);
 
     // Animation for mobile slide-in
@@ -249,11 +250,11 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
     ]);
 
     const tabsConfig = React.useMemo(() => ([
-        { id: 'media', label: t('profile.media', 'Medias') },
+        { id: 'media', label: t('profile.media', 'Media') },
         { id: 'links', label: t('profile.links', 'Links') },
         { id: 'lists', label: t('profile.lists', 'Lists') },
-        { id: 'starter-packs', label: t('profile.starterPacks', 'Star Packs') },
-        { id: 'similar-channels', label: t('profile.similarChannels', 'Similar Channels') },
+        { id: 'starter-packs', label: t('profile.starterPacks', 'Starter Packs') },
+        { id: 'similar-channels', label: t('profile.similarChannels', 'Similar Profiles') },
     ]), [t]);
 
     const mediaListEmpty = React.useMemo(() => {
@@ -336,6 +337,19 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
         }
     }, [mediaHasNext, mediaFetchingNext, mediaFetchNext]);
 
+    const handleMediaScroll = React.useCallback((event: any) => {
+        const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent || {};
+        if (!contentOffset || !contentSize || !layoutMeasurement) return;
+
+        const distanceFromEnd = contentSize.height - (contentOffset.y + layoutMeasurement.height);
+        if (distanceFromEnd > 400) return;
+        if (!mediaHasNext || mediaFetchingNext) return;
+
+        if (contentSize.height <= lastScrollTriggerHeightRef.current + 200) return;
+        lastScrollTriggerHeightRef.current = contentSize.height;
+        mediaFetchNext();
+    }, [mediaHasNext, mediaFetchingNext, mediaFetchNext]);
+
     const panelContent = (
         <View style={{ flex: 1 }}>
             {activeTab === 'media' ? (
@@ -346,6 +360,8 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
                     numColumns={3}
                     onEndReached={handleMediaEndReached}
                     onEndReachedThreshold={0.5}
+                    onScroll={handleMediaScroll}
+                    scrollEventThrottle={16}
                     keyExtractor={(item) => item.post.uri}
                     ListHeaderComponent={headerContent}
                     ListEmptyComponent={mediaListEmpty}

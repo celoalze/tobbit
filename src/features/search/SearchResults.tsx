@@ -323,6 +323,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
       <Grids.Item
         variant="cover"
         source={{ uri: preview.thumb }}
+        recyclingKey={post.uri}
         onPress={() => router.push(`/post/${encodeURIComponent(post.uri)}`)}
         icon={preview.isVideo ? "play-circle-filled" : (preview.isGallery ? "copy-filled" : undefined)}
       />

@@ -105,7 +105,12 @@
     "following": "Siguiendo",
     "follow": "Seguir",
     "followers": "seguidores",
-    "people": "personas"
+    "people": "personas",
+    "links": "Enlaces",
+    "lists": "Listas",
+    "starterPacks": "Paquetes iniciales",
+    "similarChannels": "Perfiles similares",
+    "media": "Medios"
   },
   "post": {
     "like": "Me gusta",
