@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, ScrollView, TouchableOpacity, StyleSheet, Share, Animated, useWindowDimensions, ActivityIndicator } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StyleSheet, Share, Animated, useWindowDimensions, ActivityIndicator, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/design/theme';
 import { useTranslation } from 'react-i18next';
@@ -277,7 +277,6 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
 
     const tabsConfig = React.useMemo(() => ([
         { id: 'media', label: t('profile.media', 'Media') },
-        { id: 'links', label: t('profile.links', 'Links') },
         { id: 'lists', label: t('profile.lists', 'Lists') },
         { id: 'starter-packs', label: t('profile.starterPacks', 'Starter Packs') },
         { id: 'similar-channels', label: t('profile.similarChannels', 'Similar Profiles') },
@@ -331,6 +330,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
             tabs={tabsConfig}
             activeTab={activeTab}
             onChangeTab={setActiveTab}
+            onEditProfile={() => router.push('/profile/edit')}
         />
     ), [
         activeTab,
@@ -347,6 +347,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
         onClose,
         profile,
         tabsConfig,
+        router,
     ]);
 
     const scrollContentStyle = React.useMemo(() => ([
@@ -487,6 +488,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
                         width: effectivePanelWidth,
                         backgroundColor: theme.colors.background,
                         paddingTop: insets.top,
+                        paddingBottom: insets.bottom,
                         transform: [{ translateX: slideAnim }],
                     }
                 ]}
@@ -514,6 +516,7 @@ const ProfileDetailsHeader = React.memo(({
     tabs,
     activeTab,
     onChangeTab,
+    onEditProfile,
 }: {
     profile: AppBskyActorDefs.ProfileViewDetailed;
     isCurrentUser: boolean;
@@ -530,11 +533,22 @@ const ProfileDetailsHeader = React.memo(({
     tabs: { id: string; label: string }[];
     activeTab: string;
     onChangeTab: (id: string) => void;
+    onEditProfile: () => void;
 }) => {
     const theme = useTheme();
     const { t } = useTranslation();
     const description = profile.description;
     const handle = profile.handle;
+    const createdAt = profile.createdAt
+        ? new Date(profile.createdAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
+        : null;
+    const [isDescriptionExpanded, setIsDescriptionExpanded] = React.useState(false);
+    const [descriptionLineCount, setDescriptionLineCount] = React.useState(0);
+    const shouldShowMore = !!description && (
+        Platform.OS === 'web'
+            ? description.length > 140
+            : descriptionLineCount > 3
+    );
 
     return (
         <>
@@ -564,16 +578,28 @@ const ProfileDetailsHeader = React.memo(({
             </View>
 
             <Row justify="space-between" style={{ width: '100%', paddingHorizontal: spacing.lg }}>
-                <TouchableOpacity
-                    style={[styles.actionButton, (isCurrentUser || followDisabled) && { opacity: 0.5 }]}
-                    disabled={isCurrentUser || followDisabled}
-                    onPress={onFollowToggle}
-                >
-                    <Icon name={isFollowing ? "check" : "add-filled"} size={24} color={isFollowing ? theme.colors.primary : theme.colors.textSecondary} />
-                    <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: isFollowing ? theme.colors.primary : theme.colors.textSecondary }}>
-                        {isFollowing ? t('profile.following', 'Following') : t('profile.follow', 'Follow')}
-                    </AppText>
-                </TouchableOpacity>
+                {isCurrentUser ? (
+                    <TouchableOpacity
+                        style={styles.actionButton}
+                        onPress={onEditProfile}
+                    >
+                        <Icon name="edit" size={24} color={theme.colors.textSecondary} />
+                        <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: theme.colors.textSecondary }}>
+                            {t('profile.editProfile', 'Edit profile')}
+                        </AppText>
+                    </TouchableOpacity>
+                ) : (
+                    <TouchableOpacity
+                        style={[styles.actionButton, followDisabled && { opacity: 0.5 }]}
+                        disabled={followDisabled}
+                        onPress={onFollowToggle}
+                    >
+                        <Icon name={isFollowing ? "check" : "add-filled"} size={24} color={isFollowing ? theme.colors.primary : theme.colors.textSecondary} />
+                        <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: isFollowing ? theme.colors.primary : theme.colors.textSecondary }}>
+                            {isFollowing ? t('profile.following', 'Following') : t('profile.follow', 'Follow')}
+                        </AppText>
+                    </TouchableOpacity>
+                )}
 
                 <TouchableOpacity
                     style={styles.actionButton}
@@ -665,17 +691,39 @@ const ProfileDetailsHeader = React.memo(({
                 </Menu>
             </Row>
 
-            {description && (
+            {(description || createdAt) && (
                 <View style={styles.section}>
                     {description && (
                         <View style={styles.infoRow}>
-                            <Icon name="info" size={22} color={theme.colors.textSecondary} />
-                            <Stack gap="xxs" style={{ flex: 1, marginLeft: spacing.md }}>
-                                <AppText variant="body" style={{ fontWeight: '600' }}>
-                                    {t('profile.description', 'Description')}
-                                </AppText>
-                                <AppText variant="body" color={theme.colors.textSecondary}>
+                            <Icon name="info" size={20} color={theme.colors.textSecondary} />
+                            <Stack gap="xxs" style={{ flex: 1, marginLeft: spacing.xs }}>
+                                <AppText
+                                    variant="body"
+                                    color={theme.colors.textSecondary}
+                                    numberOfLines={isDescriptionExpanded ? undefined : 3}
+                                    onTextLayout={(event) => {
+                                        if (descriptionLineCount) return;
+                                        setDescriptionLineCount(event.nativeEvent.lines.length);
+                                    }}
+                                >
                                     {description}
+                                </AppText>
+                                {!isDescriptionExpanded && shouldShowMore && (
+                                    <TouchableOpacity onPress={() => setIsDescriptionExpanded(true)}>
+                                        <AppText variant="body" color={theme.colors.primary}>
+                                            ver mais
+                                        </AppText>
+                                    </TouchableOpacity>
+                                )}
+                            </Stack>
+                        </View>
+                    )}
+                    {createdAt && (
+                        <View style={styles.infoRow}>
+                            <Icon name="calendar-ltr" size={20} color={theme.colors.textSecondary} />
+                            <Stack gap="xxs" style={{ flex: 1, marginLeft: spacing.xs }}>
+                                <AppText variant="body" color={theme.colors.textSecondary}>
+                                    {t('profile.createdOn', 'Criado em')} {createdAt}
                                 </AppText>
                             </Stack>
                         </View>
