@@ -34,6 +34,7 @@ const SECTION_PANE_ROUTES = [
 const PAGE_ROUTES = [
   '/profile',
   '/post',
+  '/starter-pack',
 ];
 
 /**

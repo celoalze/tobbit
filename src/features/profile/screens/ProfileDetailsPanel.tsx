@@ -20,6 +20,11 @@ import * as Clipboard from 'expo-clipboard';
 import { Grids } from '@/design/components/lists';
 import { useRouter } from 'expo-router';
 import { SimilarProfiles } from '@/features/profile/components/similar-profiles';
+import { StarterPackList } from '@/features/profile/components/starter-pack/StarterPackList';
+import { StarterPackFormModal } from '@/features/profile/components/starter-pack/StarterPackFormModal';
+import { AddToStarterPacksModal } from '@/features/profile/components/starter-pack/AddToStarterPacksModal';
+import { useStarterPackMutations } from '@/features/profile/components/starter-pack/useStarterPacks';
+import { parseStarterPackUri } from '@/features/profile/components/starter-pack/utils';
 
 interface ProfileDetailsPanelProps {
     profile: AppBskyActorDefs.ProfileViewDetailed;
@@ -100,6 +105,9 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
     const queryClient = useQueryClient();
     const [followOverride, setFollowOverride] = React.useState<boolean | null>(null);
     const [optionsVisible, setOptionsVisible] = React.useState(false);
+    const [createStarterPackVisible, setCreateStarterPackVisible] = React.useState(false);
+    const [addToStarterPacksVisible, setAddToStarterPacksVisible] = React.useState(false);
+    const { createStarterPack } = useStarterPackMutations();
 
     // Mute notifications state (local for now)
     const [isMuted, setIsMuted] = React.useState(false);
@@ -147,6 +155,23 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
     const handleMuteToggle = React.useCallback(() => {
         setIsMuted((prev) => !prev);
     }, []);
+
+    const handleCreateStarterPack = React.useCallback((payload: { name: string; description?: string; feeds?: string[] }) => {
+        createStarterPack.mutate(payload, {
+            onSuccess: (result) => {
+                setCreateStarterPackVisible(false);
+                if (result?.uri) {
+                    const parsed = parseStarterPackUri(result.uri);
+                    const handle = session?.handle || session?.did;
+                    if (parsed && handle) {
+                        router.push(`/starter-pack/${encodeURIComponent(handle)}/${encodeURIComponent(parsed.rkey)}`);
+                    } else {
+                        router.push(`/starter-pack/${encodeURIComponent(result.uri)}`);
+                    }
+                }
+            },
+        });
+    }, [createStarterPack, router, session?.did, session?.handle]);
 
 
     const isCurrentUser = session?.did === profile.did;
@@ -198,7 +223,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
                 variant="cover"
                 source={{ uri: preview.thumb }}
                 recyclingKey={item.post.uri}
-                icon={preview.isVideo ? 'play-circle-filled' : (preview.isGallery ? 'copy-filled' : undefined)}
+                icon={preview.isVideo ? 'play-filled' : (preview.isGallery ? 'image-multiple-filled' : undefined)}
                 onPress={() => router.push(`/post/${encodeURIComponent(item.post.uri)}`)}
             />
         );
@@ -351,6 +376,23 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
         mediaFetchNext();
     }, [mediaHasNext, mediaFetchingNext, mediaFetchNext]);
 
+    const modals = (
+        <>
+            <StarterPackFormModal
+                visible={createStarterPackVisible}
+                onDismiss={() => setCreateStarterPackVisible(false)}
+                onSubmit={handleCreateStarterPack}
+                isSubmitting={createStarterPack.isPending}
+            />
+            <AddToStarterPacksModal
+                visible={addToStarterPacksVisible}
+                onDismiss={() => setAddToStarterPacksVisible(false)}
+                targetDid={profile.did}
+                targetDisplayName={profile.displayName || profile.handle}
+            />
+        </>
+    );
+
     const panelContent = (
         <View style={{ flex: 1 }}>
             {activeTab === 'media' ? (
@@ -383,6 +425,20 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
                     {activeTab === 'similar-channels' && (
                         <SimilarProfiles did={profile.did} />
                     )}
+                    {activeTab === 'starter-packs' && (
+                        <StarterPackList
+                            actor={profile.did}
+                            isOwner={isCurrentUser}
+                            onOpenPack={(routeOrUri) => {
+                                if (routeOrUri.startsWith('/starter-pack/')) {
+                                    router.push(routeOrUri);
+                                } else {
+                                    router.push(`/starter-pack/${encodeURIComponent(routeOrUri)}`);
+                                }
+                            }}
+                            onCreatePress={isCurrentUser ? () => setCreateStarterPackVisible(true) : undefined}
+                        />
+                    )}
                 </ScrollView>
             )}
         </View>
@@ -408,6 +464,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
                 ]}
             >
                 {panelContent}
+                {modals}
             </View>
         );
     }
@@ -436,6 +493,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
             >
                 {panelContent}
             </Animated.View>
+            {modals}
         </>
     );
 };
@@ -494,19 +552,24 @@ const ProfileDetailsHeader = React.memo(({
                         {profile.displayName || profile.handle}
                     </AppText>
                 </Row>
+                {handle && (
+                    <AppText variant="body" color={theme.colors.textSecondary} style={{ marginTop: spacing.xs }}>
+                        @{handle}
+                    </AppText>
+                )}
 
                 <AppText variant="body" color={theme.colors.textSecondary} style={{ marginTop: spacing.xs }}>
                     {formatNumber(profile.followersCount || 0)} {t('profile.followers', 'followers')}
                 </AppText>
             </View>
 
-            <Row justify="space-between" style={{ width: '100%', paddingHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.lg }}>
+            <Row justify="space-between" style={{ width: '100%', paddingHorizontal: spacing.lg }}>
                 <TouchableOpacity
                     style={[styles.actionButton, (isCurrentUser || followDisabled) && { opacity: 0.5 }]}
                     disabled={isCurrentUser || followDisabled}
                     onPress={onFollowToggle}
                 >
-                    <Icon name={isFollowing ? "check-filled" : "add-filled"} size={24} color={isFollowing ? theme.colors.primary : theme.colors.textSecondary} />
+                    <Icon name={isFollowing ? "check" : "add-filled"} size={24} color={isFollowing ? theme.colors.primary : theme.colors.textSecondary} />
                     <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: isFollowing ? theme.colors.primary : theme.colors.textSecondary }}>
                         {isFollowing ? t('profile.following', 'Following') : t('profile.follow', 'Follow')}
                     </AppText>
@@ -530,7 +593,7 @@ const ProfileDetailsHeader = React.memo(({
                     style={styles.actionButton}
                     onPress={onShare}
                 >
-                    <Icon name="share-filled" size={24} color={theme.colors.textSecondary} />
+                    <Icon name="arrow-forward" size={24} color={theme.colors.textSecondary} />
                     <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: theme.colors.textSecondary }}>
                         {t('profile.forward', 'Forward')}
                     </AppText>
@@ -544,7 +607,7 @@ const ProfileDetailsHeader = React.memo(({
                             style={styles.actionButton}
                             onPress={() => setOptionsVisible(true)}
                         >
-                            <Icon name="options" size={24} color={theme.colors.textSecondary} />
+                            <Icon name="more-horizontal" size={24} color={theme.colors.textSecondary} />
                             <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: theme.colors.textSecondary }}>
                                 {t('common.options', 'Options')}
                             </AppText>
@@ -571,7 +634,7 @@ const ProfileDetailsHeader = React.memo(({
                         title={t('profile.addToStarterPacks', 'Adicionar a pacotes iniciais')}
                         leadingIcon="gift"
                         onPress={() => {
-                            console.log('Add to starter packs');
+                            setAddToStarterPacksVisible(true);
                             setOptionsVisible(false);
                         }}
                     />
@@ -602,31 +665,17 @@ const ProfileDetailsHeader = React.memo(({
                 </Menu>
             </Row>
 
-            {(description || handle) && (
+            {description && (
                 <View style={styles.section}>
                     {description && (
                         <View style={styles.infoRow}>
-                            <Icon name="info-filled" size={22} color={theme.colors.textSecondary} />
+                            <Icon name="info" size={22} color={theme.colors.textSecondary} />
                             <Stack gap="xxs" style={{ flex: 1, marginLeft: spacing.md }}>
                                 <AppText variant="body" style={{ fontWeight: '600' }}>
                                     {t('profile.description', 'Description')}
                                 </AppText>
                                 <AppText variant="body" color={theme.colors.textSecondary}>
                                     {description}
-                                </AppText>
-                            </Stack>
-                        </View>
-                    )}
-
-                    {handle && (
-                        <View style={styles.infoRow}>
-                            <Icon name="link-filled" size={22} color={theme.colors.textSecondary} />
-                            <Stack gap="xxs" style={{ flex: 1, marginLeft: spacing.md }}>
-                                <AppText variant="body" style={{ fontWeight: '600' }}>
-                                    {t('profile.handle', 'Handle')}
-                                </AppText>
-                                <AppText variant="body" color={theme.colors.textSecondary}>
-                                    @{handle}
                                 </AppText>
                             </Stack>
                         </View>
@@ -642,7 +691,6 @@ const ProfileDetailsHeader = React.memo(({
                     variant="secondary"
                     scrollable
                     draggable
-                    contentContainerStyle={{ paddingHorizontal: spacing.md }}
                 />
             </View>
         </>
@@ -691,13 +739,12 @@ const styles = StyleSheet.create({
         paddingHorizontal: spacing.xs,
     },
     section: {
-        marginTop: spacing.lg,
         paddingVertical: spacing.sm,
     },
     infoRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingHorizontal: spacing.lg,
+        paddingHorizontal: spacing.md,
         paddingVertical: spacing.md,
     },
     mediaHeader: {
