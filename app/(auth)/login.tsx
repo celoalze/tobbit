@@ -10,6 +10,7 @@ import { AppText } from '@/design/components/typography/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resumeOAuthFlow } from '@/core/api/oauth';
 import { OAUTH_TOKEN_ENDPOINT } from '@/core/config';
+import { fontSize } from '@/design/tokens/typography';
 
 const { width } = Dimensions.get('window');
 const OAUTH_CHANNEL = 'tobbit-oauth';
@@ -179,18 +180,32 @@ const LoginScreen = () => {
             onPress={handleLogin}
             disabled={loading || !handle || !password}
           >
-            {loading ? <ActivityIndicator color={theme.colors.onPrimary} /> : <AppText style={[styles.loginButtonText, { color: theme.colors.onPrimary }]}>{t('auth.login', 'Log In')}</AppText>}
+            {loading ? (
+              <ActivityIndicator color={theme.colors.onPrimary} />
+            ) : (
+              <AppText variant="body" style={[styles.loginButtonText, { color: theme.colors.onPrimary }]}>
+                {t('auth.login', 'Log In')}
+              </AppText>
+            )}
           </TouchableOpacity>
 
-          {error ? <AppText style={[styles.errorText, { color: theme.colors.error }]}>{error}</AppText> : null}
+          {error ? (
+            <AppText variant="caption" style={[styles.errorText, { color: theme.colors.error }]}>
+              {error}
+            </AppText>
+          ) : null}
 
           <TouchableOpacity style={styles.forgotPassword}>
-            <AppText style={[styles.forgotPasswordText, { color: theme.colors.primary }]}>{t('auth.forgotPassword', 'Forgot password?')}</AppText>
+            <AppText variant="caption" style={[styles.forgotPasswordText, { color: theme.colors.primary }]}>
+              {t('auth.forgotPassword', 'Forgot password?')}
+            </AppText>
           </TouchableOpacity>
 
           <View style={styles.dividerContainer}>
             <View style={[styles.dividerLine, { backgroundColor: theme.colors.outlineVariant || '#333' }]} />
-            <AppText style={[styles.orText, { color: theme.colors.textSecondary }]}>{t('common.or', 'or')}</AppText>
+            <AppText variant="caption" style={[styles.orText, { color: theme.colors.textSecondary }]}>
+              {t('common.or', 'or')}
+            </AppText>
             <View style={[styles.dividerLine, { backgroundColor: theme.colors.outlineVariant || '#333' }]} />
           </View>
 
@@ -233,8 +248,10 @@ const LoginScreen = () => {
               style={{ width: 24, height: 24, marginRight: 12 }}
               contentFit="contain"
             />
-            <AppText style={[styles.oauthButtonText, { color: theme.colors.textPrimary }]}>{t('auth.loginWithBluesky', 'Continue with Bluesky')}</AppText>
-            <AppText style={[styles.arrow, { color: theme.colors.textSecondary }]}>›</AppText>
+            <AppText variant="body" style={[styles.oauthButtonText, { color: theme.colors.textPrimary }]}>
+              {t('auth.loginWithBluesky', 'Continue with Bluesky')}
+            </AppText>
+            <AppText style={[styles.arrow, { color: theme.colors.textSecondary, fontSize: fontSize.xl }]}>›</AppText>
           </TouchableOpacity>
 
         </View>
@@ -290,19 +307,16 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   loginButtonText: {
-    fontSize: 16,
     fontWeight: '700',
   },
   errorText: {
     marginTop: 16,
-    fontSize: 14,
     textAlign: 'center',
   },
   forgotPassword: {
     marginTop: 20,
   },
   forgotPasswordText: {
-    fontSize: 14,
     fontWeight: '600',
   },
   dividerContainer: {
@@ -317,7 +331,6 @@ const styles = StyleSheet.create({
   },
   orText: {
     marginHorizontal: 16,
-    fontSize: 14,
   },
   oauthButton: {
     flexDirection: 'row',
@@ -330,12 +343,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   oauthButtonText: {
-    fontSize: 16,
     fontWeight: '600',
     flex: 1,
   },
   arrow: {
-    fontSize: 24,
     fontWeight: '400',
   },
   footer: {

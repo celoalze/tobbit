@@ -15,6 +15,7 @@ import { Row, Stack } from '@/design/components/lists';
 import { Avatar } from '@/design/components/icons';
 import { ProfileList } from '@/features/user/ProfileList';
 import { spacing } from '@/design/tokens/spacing';
+import { fontSize } from '@/design/tokens/typography';
 
 export default function ListDetailsScreen() {
     const { uri } = useLocalSearchParams<{ uri: string }>();
@@ -78,7 +79,7 @@ export default function ListDetailsScreen() {
                                 )}
 
                                 <Row align="center" style={{ backgroundColor: theme.colors.surfaceVariant, padding: 8, borderRadius: 8 }}>
-                                    <AppText variant="label" numberOfLines={1} color={theme.colors.primary} style={{ flex: 1, fontSize: 12 }}>
+                                    <AppText variant="label" numberOfLines={1} color={theme.colors.primary} style={{ flex: 1, fontSize: fontSize.xs }}>
                                         {`https://bsky.app/profile/${list?.creator.handle}/lists/${decodedUri.split('/').pop()}`}
                                     </AppText>
                                     <IconButton
@@ -90,7 +91,7 @@ export default function ListDetailsScreen() {
                                     />
                                 </Row>
 
-                                <AppText style={{ marginTop: 8, fontSize: 12, color: theme.colors.textSecondary }}>
+                                <AppText style={{ marginTop: 8, fontSize: fontSize.xs, color: theme.colors.textSecondary }}>
                                     {t('lists.memberCount', { count: items?.length || 0 })}
                                 </AppText>
                             </View>

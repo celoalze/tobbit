@@ -1,6 +1,6 @@
 
 
-import { View, ActivityIndicator, FlatList, Platform, useWindowDimensions, Text } from 'react-native';
+import { View, ActivityIndicator, FlatList, Platform, useWindowDimensions } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';

@@ -7,6 +7,7 @@ import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { useTrendingTopics } from '@/features/search/hooks/useTrendingTopics';
 import { Stack, Row, AppText } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
+import { fontSize } from '@/design/tokens/typography';
 
 interface TrendingTopicsProps {
   onTopicPress: (topic: string) => void;
@@ -47,7 +48,7 @@ export function TrendingTopics({ onTopicPress, limit = 5 }: TrendingTopicsProps)
   return (
     <Stack style={{ paddingBottom: spacing.md }}>
       <Row justify="space-between" align="center" style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.md }}>
-        <AppText variant="h2" style={{ fontWeight: '900', fontSize: 20 }}>
+        <AppText variant="h2" style={{ fontWeight: '900', fontSize: fontSize.lg }}>
           {t('search.whatsHappening')}
         </AppText>
       </Row>
@@ -66,13 +67,13 @@ export function TrendingTopics({ onTopicPress, limit = 5 }: TrendingTopicsProps)
           >
             <Stack gap="xxs">
               {/* Topic Name */}
-              <AppText variant="body" style={{ fontWeight: 'bold', fontSize: 16 }}>
+              <AppText variant="body" style={{ fontWeight: 'bold' }}>
                 {displayName}
               </AppText>
 
               {/* Context: Post Count - Category */}
               <Row justify="flex-start" align="center">
-                <AppText variant="caption" color={theme.colors.textSecondary} style={{ fontSize: 13, fontWeight: '500' }}>
+                <AppText variant="caption" color={theme.colors.textSecondary} style={{ fontSize: fontSize.xsPlus, fontWeight: '500' }}>
                   {topic.postCount ? formatPostCount(topic.postCount) : ''}
                   {topic.postCount && topic.category ? ' · ' : ''}
                   {topic.category ? `${t(`search.categories.${topic.category}`, { defaultValue: topic.category })}` : ''}

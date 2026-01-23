@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView } from "react-native";
 import { Button } from "@/design/components/buttons";
 import { AppText } from "@/design/components/typography/AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { fontSize } from "@/design/tokens/typography";
 
 interface Props {
   children: ReactNode;
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   emoji: {
-    fontSize: 64,
+    fontSize: fontSize.xxxl,
   },
   title: {
     marginBottom: 10,

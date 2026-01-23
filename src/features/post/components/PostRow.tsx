@@ -8,6 +8,7 @@ import { Avatar } from '@/design/components/icons';
 import { Row, Stack, AppText } from '@/design/components';
 import { Icon } from '@/design/components/icons';
 import { spacing } from '@/design/tokens/spacing';
+import { fontSize } from '@/design/tokens/typography';
 
 interface PostRowProps {
     profile: AppBskyActorDefs.ProfileViewBasic | AppBskyActorDefs.ProfileView;
@@ -97,7 +98,7 @@ export const PostRow = React.memo(({ profile, onPress, rightElement, subtitle, s
                             {profile.displayName || profile.handle}
                         </AppText>
                         {time && (
-                            <AppText variant="caption" style={{ color: theme.colors.textSecondary, fontSize: 12 }}>
+                            <AppText variant="caption" style={{ color: theme.colors.textSecondary, fontSize: fontSize.xs }}>
                                 {time}
                             </AppText>
                         )}
@@ -113,7 +114,7 @@ export const PostRow = React.memo(({ profile, onPress, rightElement, subtitle, s
                             variant="body"
                             style={{
                                 color: subtitle ? theme.colors.text : theme.colors.textSecondary,
-                                fontSize: 14,
+                                fontSize: fontSize.sm,
                                 flex: 1,
                                 lineHeight: 24,
                             }}

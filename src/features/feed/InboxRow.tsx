@@ -6,6 +6,7 @@ import { AppBskyActorDefs } from '@atproto/api';
 import { Avatar, Icon } from '@/design/components/icons';
 import { Row, Stack, AppText } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
+import { fontSize } from '@/design/tokens/typography';
 
 interface ProfileRowProps {
     profile: AppBskyActorDefs.ProfileViewBasic | AppBskyActorDefs.ProfileView;
@@ -43,7 +44,7 @@ export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle
                             {profile.displayName || profile.handle}
                         </AppText>
                         {time && (
-                            <AppText variant="caption" style={{ color: theme.colors.textSecondary, fontSize: 12 }}>
+                            <AppText variant="caption" style={{ color: theme.colors.textSecondary, fontSize: fontSize.xs }}>
                                 {time}
                             </AppText>
                         )}
@@ -59,7 +60,7 @@ export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle
                             variant="body"
                             style={{
                                 color: (subtitle && isUnread !== false) ? theme.colors.text : theme.colors.textSecondary,
-                                fontSize: 16,
+                                fontSize: fontSize.md,
                                 flex: 1,
                                 lineHeight: 24,
                             }}

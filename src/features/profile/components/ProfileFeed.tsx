@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useRef, useMemo, useEffect } from 'react';
-import { View, ActivityIndicator, RefreshControl, StyleSheet, Text, Platform, useWindowDimensions, ScrollView } from 'react-native';
+import { View, ActivityIndicator, RefreshControl, StyleSheet, Platform, useWindowDimensions, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -15,7 +15,6 @@ import { useTranslation } from 'react-i18next';
 import { useAuthModal } from '@/core/state/auth-modal';
 import { InfiniteScrollTrigger } from '@/core/utils/InfiniteScrollTrigger';
 import { spacing } from '@/design/tokens/spacing';
-import { fontSize, fontWeight } from '@/design/tokens/typography';
 import { useRouter } from 'expo-router';
 import PostCardSkeleton from '../../feed/PostCardSkeleton';
 import PostCard from '@/features/post/components/card/PostCard';

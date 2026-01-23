@@ -1,5 +1,5 @@
 import React, { useMemo, useCallback } from 'react';
-import { View, Platform, useWindowDimensions, Text, RefreshControl } from 'react-native';
+import { View, Platform, useWindowDimensions, RefreshControl } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { FlashList } from '@shopify/flash-list';
 import { useTheme } from '@/design/theme';
@@ -7,6 +7,7 @@ import { spacing } from '@/design/tokens/spacing';
 import useNotifications, { AppNotification } from './useNotifications';
 import NotificationRow from './NotificationRow';
 import { Spinner } from '@/design/components/progress';
+import { AppText } from '@/design/components/typography/AppText';
 
 interface Props {
   selectedFilter: string;
@@ -57,17 +58,17 @@ const NotificationList = ({ selectedFilter, ListHeaderComponent }: Props) => {
   }, []);
 
   if (error) {
-    return <Text style={{ color: theme.colors.error, textAlign: 'center', marginTop: spacing.md }}>{error}</Text>;
+    return <AppText style={{ color: theme.colors.error, textAlign: 'center', marginTop: spacing.md }}>{error}</AppText>;
   }
 
 
   if (!isLoading && filteredNotifications.length === 0) {
     const content = (
-      <Text
+      <AppText
         style={{ textAlign: 'center', marginTop: spacing.md, color: theme.colors.textSecondary }}
       >
         {t('notifications.none')}
-      </Text>
+      </AppText>
     );
     if (Platform.OS === 'web') {
       return (

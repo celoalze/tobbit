@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { View, Text, KeyboardAvoidingView, Platform, useWindowDimensions } from 'react-native';
+import { View, KeyboardAvoidingView, Platform, useWindowDimensions } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/design/theme';
@@ -241,9 +241,9 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
         {renderWebWrapper(
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', height: '100%' }}>
             <Icon name="warning" size={48} color={theme.colors.error} />
-            <Text style={{ color: theme.colors.error, marginTop: 16 }}>
+            <AppText style={{ color: theme.colors.error, marginTop: 16 }}>
               {postError ? t('post.errorLoadingPost') : t('post.postNotFound')}
-            </Text>
+            </AppText>
           </View>
         )}
       </View>
@@ -277,25 +277,25 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
           borderTopColor: theme.colors.border,
           marginTop: 0,
         }}>
-          <Text style={{
+          <AppText style={{
             fontSize: fontSize.sm,
             fontWeight: fontWeight.semiBold,
             color: theme.colors.textPrimary,
           }}>
             {replies && replies.length > 0 ? `${replies.length} comments` : t('post.discussionStarted')}
-          </Text>
+          </AppText>
         </View>
 
         {showEmptyState && (
           <View style={{ padding: spacing.md, alignItems: 'center' }}>
             <Icon name="quote" size={32} color={theme.colors.textSecondary} />
-            <Text style={{
+            <AppText style={{
               color: theme.colors.textSecondary,
               marginTop: spacing.xs,
               textAlign: 'center'
             }}>
               {t('post.noRepliesYet')}
-            </Text>
+            </AppText>
           </View>
         )}
       </>

@@ -9,6 +9,7 @@ import { useSession } from '@/core/state/session';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Composer from '@/features/composer/Composer';
 import { spacing } from '@/design/tokens/spacing';
+import { fontSize } from '@/design/tokens/typography';
 import { FlashList } from '@shopify/flash-list';
 import { List } from '@/design/components/lists/Lists';
 import { Stack, AppText } from '@/design/components';
@@ -248,7 +249,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
     const titleNode = (
       <AppText variant="body" numberOfLines={1}>
         <AppText style={{ fontWeight: 'bold' }}>{author.displayName || author.handle}</AppText>
-        <AppText style={{ color: theme.colors.textSecondary, fontSize: 12 }}>   {timeString}</AppText>
+        <AppText style={{ color: theme.colors.textSecondary, fontSize: fontSize.xs }}>   {timeString}</AppText>
       </AppText>
     );
 

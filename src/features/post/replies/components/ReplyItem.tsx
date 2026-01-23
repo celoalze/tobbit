@@ -8,6 +8,7 @@ import { useSession } from '@/core/state/session';
 import { Stack, Row, AppText, Avatar } from '@/design/components';
 import { Icon } from '@/design/components/icons/Icon';
 import { spacing } from '@/design/tokens/spacing';
+import { fontSize } from '@/design/tokens/typography';
 import { useModeration } from '@/core/hooks/useModeration';
 import { moderatePost } from '@atproto/api';
 import { ContentOverlay } from '@/design/components/moderation/ContentOverlay';
@@ -251,7 +252,7 @@ export const ReplyItem = React.memo(function ReplyItem({
                         <AppText
                             variant="caption"
                             color={liked ? theme.colors.primary : theme.colors.textPrimary}
-                            style={{ fontSize: 11, marginTop: 4 }}
+                            style={{ fontSize: fontSize.xxs, marginTop: 4 }}
                         >
                             {likeCount > 0 ? formatNumber(likeCount) : ""}
                         </AppText>
@@ -291,12 +292,12 @@ const styles = StyleSheet.create({
         marginBottom: 0,
     },
     authorName: {
-        fontSize: 13,
+        fontSize: fontSize.xsPlus,
         fontWeight: '600',
         lineHeight: 20,
     },
     replyText: {
-        fontSize: 16,
+        fontSize: fontSize.md,
         lineHeight: 20,
     },
     mediaContainer: {
@@ -307,7 +308,7 @@ const styles = StyleSheet.create({
         marginTop: 4,
     },
     footerText: {
-        fontSize: 13,
+        fontSize: fontSize.xsPlus,
         lineHeight: 20,
     },
     likeContainer: {

@@ -8,6 +8,7 @@ import { useSession } from '@/core/state/session';
 import { Stack, Row, AppText, Avatar } from '@/design/components';
 import { Icon } from '@/design/components/icons/Icon';
 import { spacing } from '@/design/tokens/spacing';
+import { fontSize } from '@/design/tokens/typography';
 import { useModeration } from '@/core/hooks/useModeration';
 import { moderatePost } from '@atproto/api';
 import { ContentOverlay } from '@/design/components/moderation/ContentOverlay';
@@ -285,11 +286,11 @@ const styles = StyleSheet.create({
         marginBottom: 2,
     },
     authorName: {
-        fontSize: 13,
+        fontSize: fontSize.xsPlus,
     },
 
     replyText: {
-        fontSize: 14,
+        fontSize: fontSize.sm,
         lineHeight: 20,
         marginBottom: spacing.xs,
         color: '#DEE3EA', // Slightly off-white for better readability if needed, or stick to theme. Using theme implicitly via AppText but ensuring standard body variant.

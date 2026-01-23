@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { AppText } from '../typography/AppText';
+import { fontSize } from '@/design/tokens/typography';
 
 export interface TextInputProps extends RNTextInputProps {
     label?: string;
@@ -72,7 +73,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
                                 borderBottomColor: borderColor,
                                 borderBottomWidth: 1,
                                 borderRadius: mode === 'outlined' ? theme.radius.sm : 0,
-                                fontSize: 16,
+                                fontSize: fontSize.md,
                             },
                             style,
                         ]) as TextStyle;

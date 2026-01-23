@@ -31,6 +31,7 @@ export interface GridItemProps {
     icon?: IconName; // For quick icon overlays like "play" or "multiple"
     label?: string; // For text overlays
     testID?: string;
+    recyclingKey?: string;
 }
 
 // --- Components ---
@@ -51,6 +52,7 @@ const GridItem = ({
     icon,
     label,
     testID,
+    recyclingKey,
 }: GridItemProps) => {
     const theme = useTheme();
 
@@ -65,6 +67,7 @@ const GridItem = ({
                         style={StyleSheet.absoluteFill}
                         contentFit="cover"
                         cachePolicy="memory-disk"
+                        recyclingKey={recyclingKey}
                     />
                     <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.03)' }]} />
                 </>

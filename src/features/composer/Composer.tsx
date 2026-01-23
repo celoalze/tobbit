@@ -31,6 +31,7 @@ import { AppText } from '@/design/components/typography/AppText';
 import { Button } from '@/design/components/buttons';
 import { Icon } from '@/design/components/icons';
 import { spacing } from '@/design/tokens/spacing';
+import { fontSize } from '@/design/tokens/typography';
 
 interface ComposerProps {
   visible: boolean;
@@ -128,6 +129,8 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
   const [isPosting, setIsPosting] = useState(false);
   const { width } = useWindowDimensions();
   const isDesktop = width > 1024;
+  const fontScaleMultiplier = theme.fontScaleMultiplier ?? 1;
+  const composerFontSize = Math.round(fontSize.mdPlus * fontScaleMultiplier);
 
   const remaining = MAX_CHARACTERS - text.length;
 
@@ -226,7 +229,8 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
         <TextInput
           style={{
             flex: 1,
-            fontSize: 18,
+            fontSize: composerFontSize,
+            lineHeight: Math.round(composerFontSize * 1.4),
             color: theme.colors.textPrimary,
             textAlignVertical: 'top',
             minHeight: 120,

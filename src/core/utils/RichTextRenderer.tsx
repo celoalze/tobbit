@@ -30,6 +30,7 @@ export const RichTextRenderer = ({ text, facets, style, numberOfLines }: RichTex
                         <Text
                             key={index}
                             style={{ color: theme.colors.primary }}
+                            allowFontScaling={false}
                             onPress={() => {
                                 if (segment.link?.uri) {
                                     Linking.openURL(segment.link.uri);
@@ -44,6 +45,7 @@ export const RichTextRenderer = ({ text, facets, style, numberOfLines }: RichTex
                         <Text
                             key={index}
                             style={{ color: theme.colors.primary }}
+                            allowFontScaling={false}
                             onPress={() => {
                                 if (segment.mention?.did) {
                                     // ideally we have the handle, but DID is what we have in the facet.
@@ -62,6 +64,7 @@ export const RichTextRenderer = ({ text, facets, style, numberOfLines }: RichTex
                         <Text
                             key={index}
                             style={{ color: theme.colors.primary }}
+                            allowFontScaling={false}
                             onPress={() => {
                                 if (segment.tag?.tag) {
                                     router.push({
@@ -76,7 +79,7 @@ export const RichTextRenderer = ({ text, facets, style, numberOfLines }: RichTex
                     );
                 }
                 return (
-                    <Text key={index}>
+                    <Text key={index} allowFontScaling={false}>
                         {text}
                     </Text>
                 );

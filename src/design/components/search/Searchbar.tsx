@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { Icon } from '../icons/Icon';
+import { fontSize } from '@/design/tokens/typography';
 
 export interface SearchbarProps extends Omit<RNTextInputProps, 'style'> {
     value: string;
@@ -69,7 +70,7 @@ export function Searchbar({
                         styles.input,
                         {
                             color: theme.colors.textPrimary,
-                            fontSize: 16,
+                            fontSize: fontSize.md,
                         },
                         inputStyle,
                     ]) as TextStyle;

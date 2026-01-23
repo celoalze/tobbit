@@ -17,6 +17,7 @@ import { AppText } from '../typography/AppText';
 import { TouchableRipple } from '../buttons/TouchableRipple';
 import { Icon } from '../icons/Icon';
 import { IconName } from '@/design/tokens/iconography';
+import { fontSize } from '@/design/tokens/typography';
 
 export interface MenuItemProps {
     title: string;
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
     },
     menuItemText: {
         flex: 1,
-        fontSize: 16,
+        fontSize: fontSize.md,
     },
     leadingIcon: {
         marginRight: 12,

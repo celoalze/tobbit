@@ -186,7 +186,7 @@ export function Header({
                 activeOpacity={0.8}
               >
                 <Icon name="search" size="xl" color={theme.colors.textSecondary} />
-                <AppText style={[styles.placeholder, { color: theme.colors.textSecondary }]}>
+                <AppText variant="body" style={[styles.placeholder, { color: theme.colors.textSecondary }]}>
                   {searchInput.placeholder}
                 </AppText>
               </TouchableOpacity>
@@ -222,6 +222,5 @@ const createStyles = (theme: AppTheme) => ({
   } as ViewStyle,
   placeholder: {
     marginLeft: theme.spacing.xs,
-    fontSize: 16,
   },
 });

@@ -6,6 +6,7 @@ import { formatNumber } from '@/core/utils';
 import { Stack, Row } from '@/design/components';
 import { AppText } from '@/design/components/typography/AppText';
 import { spacing } from '@/design/tokens/spacing';
+import { fontSize } from '@/design/tokens/typography';
 
 interface ReplyInputProps {
     onReplyPress?: () => void;
@@ -43,6 +44,8 @@ export function ReplyInput({
     onSubmit,
 }: ReplyInputProps) {
     const theme = useTheme();
+    const fontScaleMultiplier = theme.fontScaleMultiplier ?? 1;
+    const inputFontSize = Math.round(fontSize.md * fontScaleMultiplier);
 
     const showActions = !!onLikePress || !!onSavePress || !!onRepostPress || !!onSharePress;
 
@@ -70,9 +73,11 @@ export function ReplyInput({
                 }}
             >
                 <TextInput
+                    allowFontScaling={false}
                     style={{
                         flex: 1,
-                        fontSize: 16,
+                        fontSize: inputFontSize,
+                        lineHeight: Math.round(inputFontSize * 1.4),
                         height: '100%',
                         color: theme.colors.textPrimary,
                         borderRadius: 48,

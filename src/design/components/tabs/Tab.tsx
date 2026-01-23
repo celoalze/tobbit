@@ -4,6 +4,7 @@ import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { IconName } from '@/design/tokens/iconography';
 import { AppText } from '@/design/components/typography/AppText';
 import { Icon, IconProps } from '@/design/components/icons';
+import { fontSize } from '@/design/tokens/typography';
 // Badge component internally implemented for now
 // Checking if Badge exists: I didn't see it in list_dir of components (I saw pickers, tabs, theme, tokens, header).
 // Wait, list_dir components had 46 children.
@@ -85,7 +86,7 @@ export const Tab = ({
         // Simple internal badge if no component available
         return (
             <View style={[styles.badge, { backgroundColor: theme.colors.error }]}>
-                <AppText variant="caption" style={{ color: theme.colors.surface, fontSize: 10, lineHeight: 12 }}>
+                <AppText variant="caption" style={{ color: theme.colors.surface, fontSize: fontSize.xxxs, lineHeight: fontSize.xs }}>
                     {badge.toString()}
                 </AppText>
             </View>

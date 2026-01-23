@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { View, Text } from "react-native";
+import { View } from "react-native";
 import { Header } from "@/design/components/header";
 import { useSession } from "@/core/state/session";
 import { Spinner } from "@/design/components/progress";

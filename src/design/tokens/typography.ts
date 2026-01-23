@@ -2,12 +2,18 @@
 // Pure token definitions - NO React or React Native imports allowed
 
 export const fontSize = {
+    xxxs: 10,
+    xxs: 11,
     xs: 12,
+    xsPlus: 13,
     sm: 14,
+    smPlus: 15,
     md: 16,
+    mdPlus: 18,
     lg: 20,
     xl: 24,
     xxl: 32,
+    xxxl: 64,
 } as const;
 
 export type FontScale = '-1' | '0' | '1';

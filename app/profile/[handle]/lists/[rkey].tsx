@@ -21,6 +21,7 @@ import { useLists } from '@/features/list/hooks/useLists';
 import { ProfileList } from '@/features/user/ProfileList';
 import { useSession } from '@/core/state/session';
 import { spacing } from '@/design/tokens/spacing';
+import { fontSize } from '@/design/tokens/typography';
 
 export default function ListDetailsScreen() {
     const { actor, rkey } = useLocalSearchParams<{ actor: string, rkey: string }>();
@@ -192,7 +193,7 @@ export default function ListDetailsScreen() {
                                 {list?.description && (
                                     <AppText style={{ marginBottom: 12 }}>{list.description}</AppText>
                                 )}
-                                <AppText style={{ fontSize: 12, color: theme.colors.textSecondary }}>
+                                <AppText style={{ fontSize: fontSize.xs, color: theme.colors.textSecondary }}>
                                     {t('lists.memberCount', { count: items?.length || 0 })}
                                 </AppText>
                             </View>

@@ -496,13 +496,13 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                                     </TouchableOpacity>
 
                                     <AppText
-                                        style={{ fontSize: 15, color: theme.colors.textSecondary, flex: 1 }}
+                                        style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary, flex: 1 }}
                                         numberOfLines={1}
                                     >
-                                        <AppText onPress={onDataPress} style={{ fontSize: 15, color: theme.colors.textSecondary }}>
+                                        <AppText onPress={onDataPress} style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary }}>
                                             {displayName}
                                         </AppText>
-                                        <AppText style={{ fontSize: 15, color: theme.colors.textSecondary }}>
+                                        <AppText style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary }}>
                                             {' · '}{timeAgo}
                                         </AppText>
                                     </AppText>

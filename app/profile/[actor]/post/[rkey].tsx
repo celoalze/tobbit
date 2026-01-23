@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useTheme } from '@/design/theme';
 import { PostScreen } from '@/features/post/PostScreen';
@@ -10,6 +10,7 @@ import { useSession } from '@/core/state/session';
 import { AppBskyFeedDefs, AppBskyFeedPost } from '@atproto/api';
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@/design/components/progress';
+import { AppText } from '@/design/components/typography/AppText';
 
 export default function ProfilePostPage() {
     const { actor, rkey } = useLocalSearchParams<{ actor: string; rkey: string }>();
@@ -63,7 +64,7 @@ export default function ProfilePostPage() {
                 justifyContent: 'center',
                 alignItems: 'center'
             }}>
-                <Text style={{ color: theme.colors.error }}>Missing actor or rkey</Text>
+                <AppText style={{ color: theme.colors.error }}>Missing actor or rkey</AppText>
             </View>
         );
     }
@@ -78,9 +79,9 @@ export default function ProfilePostPage() {
                 alignItems: 'center'
             }}>
                 <Spinner />
-                <Text style={{ color: theme.colors.textSecondary, marginTop: 16 }}>
+                <AppText style={{ color: theme.colors.textSecondary, marginTop: 16 }}>
                     Loading post...
-                </Text>
+                </AppText>
             </View>
         );
     }

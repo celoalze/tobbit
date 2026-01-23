@@ -7,6 +7,7 @@ import { Icon } from '@/design/components/icons/Icon';
 import { AppText } from '@/design/components/typography/AppText';
 import { spacing } from '@/design/tokens/spacing';
 import { roundness } from '@/design/tokens/layout';
+import { fontSize } from '@/design/tokens/typography';
 
 /**
  * ReplyMedia - Compact media preview for replies
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
     },
     countText: {
         color: '#fff',
-        fontSize: 10,
+        fontSize: fontSize.xxxs,
         fontWeight: '600',
     },
 });

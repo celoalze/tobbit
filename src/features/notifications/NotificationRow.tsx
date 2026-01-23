@@ -7,6 +7,7 @@ import { List } from '@/design/components/lists/Lists';
 import { View } from 'react-native';
 import { AppNotification } from './useNotifications';
 import { spacing } from '@/design/tokens/spacing';
+import { fontSize } from '@/design/tokens/typography';
 
 interface Props {
   notification: AppNotification;
@@ -51,7 +52,7 @@ const NotificationRow = ({ notification }: Props) => {
     <AppText variant="body" style={{ color: theme.colors.textPrimary }}>
       <AppText style={{ fontWeight: 'bold' }}>{notification.author.displayName || notification.author.handle}</AppText>
       <AppText style={{ color: theme.colors.textSecondary }}>{actionText}</AppText>
-      <AppText style={{ color: theme.colors.textSecondary, fontSize: 12 }}> • {formatDate(notification.indexedAt)}</AppText>
+      <AppText style={{ color: theme.colors.textSecondary, fontSize: fontSize.xs }}> • {formatDate(notification.indexedAt)}</AppText>
     </AppText>
   );
 
