@@ -10,6 +10,8 @@ import { AppText } from '@/design/components/typography/AppText';
 import { Button } from '@/design/components/buttons';
 import { spacing } from '@/design/tokens/spacing';
 import { useRouter } from 'expo-router';
+import { formatNumber } from '@/core/utils/format';
+import { getProfilesBatched } from '@/core/utils/getProfilesBatched';
 
 interface SimilarProfilesProps {
     did: string;
@@ -21,6 +23,7 @@ export const SimilarProfiles: React.FC<SimilarProfilesProps> = ({ did }) => {
     const router = useRouter();
     const { api, agent, session } = useSession();
     const [pendingDid, setPendingDid] = React.useState<string | null>(null);
+    const [profilesState, setProfilesState] = React.useState<AppBskyActorDefs.ProfileView[]>([]);
 
     const { data, isLoading } = useQuery({
         queryKey: ['similar-profiles', did],
@@ -38,7 +41,7 @@ export const SimilarProfiles: React.FC<SimilarProfilesProps> = ({ did }) => {
         refetchOnReconnect: false,
     });
 
-    const profiles = data?.suggestions ?? [];
+    const profiles = profilesState.length ? profilesState : (data?.suggestions ?? []);
     const canFollow = !!agent;
     const requiresLogin = !agent;
 
@@ -51,8 +54,14 @@ export const SimilarProfiles: React.FC<SimilarProfilesProps> = ({ did }) => {
         },
         onSuccess: (result, { targetDid, follow }) => {
             const followUriString: string | undefined = follow ? (result as any)?.uri : undefined;
-            // Keep a lightweight optimistic update for local list
-            if (!data?.suggestions) return;
+            if (!profilesState.length) return;
+            setProfilesState((prev) =>
+                prev.map((p) =>
+                    p.did === targetDid
+                        ? { ...p, viewer: { ...p.viewer, following: followUriString } }
+                        : p
+                )
+            );
         },
         onError: (error) => {
             console.error('Erro no follow/unfollow:', error);
@@ -70,6 +79,39 @@ export const SimilarProfiles: React.FC<SimilarProfilesProps> = ({ did }) => {
             followUri: profile.viewer?.following as string | undefined,
         });
     };
+
+    React.useEffect(() => {
+        if (!data?.suggestions) return;
+        setProfilesState(data.suggestions);
+    }, [data?.suggestions]);
+
+    React.useEffect(() => {
+        if (!profilesState.length) return;
+        const missing = profilesState
+            .filter((p) => typeof p.followersCount !== 'number')
+            .map((p) => p.did);
+        if (!missing.length) return;
+
+        const client = agent ?? api;
+        if (!client) return;
+
+        let cancelled = false;
+        (async () => {
+            try {
+                const profilesByDid = await getProfilesBatched(client as any, missing, { priority: 'low' });
+                if (cancelled) return;
+                setProfilesState((prev) =>
+                    prev.map((p) => profilesByDid[p.did] ? { ...p, followersCount: profilesByDid[p.did].followersCount } : p)
+                );
+            } catch (error) {
+                console.error('Erro ao buscar followersCount:', error);
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [profilesState, agent, api]);
 
     if (isLoading) {
         return (
@@ -107,7 +149,7 @@ export const SimilarProfiles: React.FC<SimilarProfilesProps> = ({ did }) => {
                     <List.Item
                         key={profileItem.did}
                         title={profileItem.displayName || profileItem.handle}
-                        description={`@${profileItem.handle}`}
+                        description={`${formatNumber(profileItem.followersCount || 0)} ${t('profile.followers', 'followers')}`}
                         left={<List.Avatar src={profileItem.avatar} name={profileItem.displayName || profileItem.handle} size={40} />}
                         right={(
                             <Button
@@ -117,6 +159,7 @@ export const SimilarProfiles: React.FC<SimilarProfilesProps> = ({ did }) => {
                                 onPress={() => handleFollowToggle(profileItem)}
                                 loading={pendingDid === profileItem.did && followMutation.isPending}
                                 disabled={!canFollow || (pendingDid === profileItem.did && followMutation.isPending)}
+                                textColor="#FFFFFF"
                                 style={{ minWidth: 90, borderRadius: 20 }}
                             />
                         )}

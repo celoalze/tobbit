@@ -20,6 +20,7 @@ export interface ButtonProps {
     loading?: boolean;
     style?: ViewStyle;
     labelStyle?: TextStyle;
+    textColor?: string;
     fullWidth?: boolean;
 }
 
@@ -33,6 +34,7 @@ export const Button = ({
     loading = false,
     style,
     labelStyle,
+    textColor: textColorProp,
     fullWidth = false,
 }: ButtonProps) => {
     const theme = useTheme();
@@ -72,6 +74,10 @@ export const Button = ({
         backgroundColor = theme.colors.disabled || '#e0e0e0';
         textColor = theme.colors.onDisabled || '#a0a0a0';
         borderColor = 'transparent';
+    }
+
+    if (!disabled && textColorProp) {
+        textColor = textColorProp;
     }
 
     return (
