@@ -26,6 +26,7 @@ export const FeedFilterBar = ({ selectedFeed, onSelectFeed }: FeedFilterBarProps
             queryKey: ['list-info', uri],
             queryFn: async () => {
                 if (!agent) return null;
+                if (!uri.startsWith('at://')) return null;
                 const isList = uri.includes('app.bsky.graph.list');
                 try {
                     if (isList) {
