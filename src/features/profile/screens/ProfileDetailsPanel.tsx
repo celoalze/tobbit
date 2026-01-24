@@ -583,8 +583,8 @@ const ProfileDetailsHeader = React.memo(({
                         style={styles.actionButton}
                         onPress={onEditProfile}
                     >
-                        <Icon name="edit" size={24} color={theme.colors.textSecondary} />
-                        <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: theme.colors.textSecondary }}>
+                        <Icon name="edit" size={24} color={theme.colors.textPrimary} />
+                        <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: theme.colors.textPrimary }}>
                             {t('profile.editProfile', 'Edit profile')}
                         </AppText>
                     </TouchableOpacity>
@@ -594,8 +594,8 @@ const ProfileDetailsHeader = React.memo(({
                         disabled={followDisabled}
                         onPress={onFollowToggle}
                     >
-                        <Icon name={isFollowing ? "check" : "add-filled"} size={24} color={isFollowing ? theme.colors.primary : theme.colors.textSecondary} />
-                        <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: isFollowing ? theme.colors.primary : theme.colors.textSecondary }}>
+                        <Icon name={isFollowing ? "check" : "add-filled"} size={24} color={isFollowing ? theme.colors.primary : theme.colors.textPrimary} />
+                        <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: isFollowing ? theme.colors.primary : theme.colors.textPrimary }}>
                             {isFollowing ? t('profile.following', 'Following') : t('profile.follow', 'Follow')}
                         </AppText>
                     </TouchableOpacity>
@@ -608,9 +608,9 @@ const ProfileDetailsHeader = React.memo(({
                     <Icon
                         name={isMuted ? "speaker-mute-filled" : "speaker-mute"}
                         size={24}
-                        color={isMuted ? theme.colors.primary : theme.colors.textSecondary}
+                        color={isMuted ? theme.colors.primary : theme.colors.textPrimary}
                     />
-                    <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: isMuted ? theme.colors.primary : theme.colors.textSecondary }}>
+                    <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: isMuted ? theme.colors.primary : theme.colors.textPrimary }}>
                         {t('profile.muted', 'Muted')}
                     </AppText>
                 </TouchableOpacity>
@@ -619,8 +619,8 @@ const ProfileDetailsHeader = React.memo(({
                     style={styles.actionButton}
                     onPress={onShare}
                 >
-                    <Icon name="arrow-forward" size={24} color={theme.colors.textSecondary} />
-                    <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: theme.colors.textSecondary }}>
+                    <Icon name="arrow-forward" size={24} color={theme.colors.textPrimary} />
+                    <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: theme.colors.textPrimary }}>
                         {t('profile.forward', 'Forward')}
                     </AppText>
                 </TouchableOpacity>
@@ -633,8 +633,8 @@ const ProfileDetailsHeader = React.memo(({
                             style={styles.actionButton}
                             onPress={() => setOptionsVisible(true)}
                         >
-                            <Icon name="more-horizontal" size={24} color={theme.colors.textSecondary} />
-                            <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: theme.colors.textSecondary }}>
+                            <Icon name="more-horizontal" size={24} color={theme.colors.textPrimary} />
+                            <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: theme.colors.textPrimary }}>
                                 {t('common.options', 'Options')}
                             </AppText>
                         </TouchableOpacity>

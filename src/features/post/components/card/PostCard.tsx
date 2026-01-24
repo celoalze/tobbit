@@ -28,7 +28,6 @@ import { Icon } from '@/design/components/icons';
 import { IconName } from '@/design/tokens/iconography';
 import { getPostUrl } from '@/core/config';
 import { useLightbox } from '@/features/lightbox';
-import { PostContextLine } from './PostContextLine';
 
 
 // --- Sub-components for Embeds (Consolidated) ---
@@ -179,7 +178,7 @@ const PostActionButton = ({
     defaultColor,
 }: PostActionButtonProps) => {
     const theme = useTheme();
-    const color = isActive ? (activeColor || theme.colors.primary) : (defaultColor || theme.colors.textSecondary);
+    const color = isActive ? (activeColor || theme.colors.primary) : (defaultColor || theme.colors.textPrimary);
 
     return (
         <TouchableOpacity
@@ -194,7 +193,7 @@ const PostActionButton = ({
         >
             <Icon
                 name={icon}
-                size={20}
+                size={24}
                 color={color}
             />
             {count !== undefined && count > 0 && (
@@ -231,6 +230,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
     const { record, author, likeCount, replyCount, repostCount, bookmarkCount, indexedAt } = post as any;
     const isRepost = AppBskyFeedDefs.isReasonRepost(reason);
     const repostBy = isRepost ? (reason as AppBskyFeedDefs.ReasonRepost).by : null;
+    const effectiveIndexedAt = (isRepost && (reason as any)?.indexedAt) ? (reason as any).indexedAt : indexedAt;
 
     const [isLiked, setIsLiked] = useState(!!post.viewer?.like);
     const [totalLikes, setTotalLikes] = useState(likeCount || 0);
@@ -335,15 +335,23 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
         } as any);
     }, [router, post.uri]);
 
+    const navigateToActivity = useCallback(() => {
+        if (isRepost && repostBy?.handle) {
+            router.push(`/profile/${repostBy.handle}`);
+            return;
+        }
+        navigateToPost();
+    }, [isRepost, repostBy?.handle, router, navigateToPost]);
+
     const timeAgo = useMemo(() => {
-        const date = new Date(indexedAt);
+        const date = new Date(effectiveIndexedAt);
         const now = new Date();
         const diff = (now.getTime() - date.getTime()) / 1000;
         if (diff < 60) return 'Just now';
         if (diff < 3600) return `${Math.floor(diff / 60)}m`;
         if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
         return date.toLocaleDateString();
-    }, [indexedAt]);
+    }, [effectiveIndexedAt]);
 
     const renderEmbed = () => {
         const embed = post.embed;
@@ -371,41 +379,55 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
             );
         }
 
-        // 3. Record (Quote) - TEXT ONLY -> Hidden because it is now in Context Header
-        if (AppBskyEmbedRecord.isView(embed)) {
-            // We return null here because the context line handles the text display.
-            // Unless we want to show it again? The user request implies "visual change".
-            // If we remove this, we just need to ensure the click handler on ContextLine works (it does).
-            return null;
+        // 3. Record (Quote)
+        if (AppBskyEmbedRecord.isView(embed) && AppBskyEmbedRecord.isViewRecord(embed.record)) {
+            const rec = embed.record;
+            const value = rec.value as any;
+            return (
+                <PostEmbed
+                    quote={{
+                        text: value?.text,
+                        author: {
+                            displayName: rec.author.displayName,
+                            handle: rec.author.handle,
+                            avatar: rec.author.avatar,
+                        },
+                        indexedAt: value?.createdAt,
+                    }}
+                    icon="quote"
+                    actionText={t('feed.quoted', 'Quoted')}
+                    onPress={() => router.push(`/post/${encodeURIComponent(rec.uri)}`)}
+                />
+            );
         }
 
         // 4. Record with Media
         if (AppBskyEmbedRecordWithMedia.isView(embed)) {
             const { media, record } = embed;
-            return (
-                <Stack gap="sm">
-                    {AppBskyEmbedImages.isView(media) && <EmbedImages images={media.images} />}
-                    {AppBskyEmbedVideo.isView(media) && <EmbedVideo video={media} isActive={isActive} />}
-                    {AppBskyEmbedExternal.isView(media) && (
-                        <PostEmbed
-                            layout="cover"
-                            content={{
-                                title: media.external.title,
-                                description: new URL(media.external.uri).hostname,
-                                text: media.external.description
-                            }}
-                            image={media.external.thumb}
-                            onPress={() => Linking.openURL(media.external.uri)}
-                        />
-                    )}
-
-                    {/* We hide the text record part because it is in the header now.
-                        BUT if the record itself has media (nested?), we might miss it.
-                        Usually RecordWithMedia.record is just the post text.
-                        So we render nothing here for the record part.
-                    */}
-                </Stack>
-            );
+            if (AppBskyEmbedRecord.isView(record) && AppBskyEmbedRecord.isViewRecord(record.record)) {
+                const rec = record.record;
+                const value = rec.value as any;
+                return (
+                    <PostEmbed
+                        quote={{
+                            text: value?.text,
+                            images: AppBskyEmbedImages.isView(media) ? media.images : undefined,
+                            video: AppBskyEmbedVideo.isView(media) ? media : undefined,
+                            external: AppBskyEmbedExternal.isView(media) ? media : undefined,
+                            author: {
+                                displayName: rec.author.displayName,
+                                handle: rec.author.handle,
+                                avatar: rec.author.avatar,
+                            },
+                            indexedAt: value?.createdAt,
+                        }}
+                        icon="quote"
+                        actionText={t('feed.quoted', 'Quoted')}
+                        onPress={() => router.push(`/post/${encodeURIComponent(rec.uri)}`)}
+                    />
+                );
+            }
+            return null;
         }
 
         // 5. Video (Direct)
@@ -418,52 +440,50 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
 
     const { width } = useWindowDimensions();
     const isDesktop = width > 768;
+    const isQuotePost = AppBskyEmbedRecord.isView(post.embed) || AppBskyEmbedRecordWithMedia.isView(post.embed);
 
     // --- Context Deduction ---
-    const replyContext = useMemo(() => {
-        if (item.reply && AppBskyFeedDefs.isPostView(item.reply.parent)) {
-            const parent = item.reply.parent;
-            return {
-                author: parent.author,
-                text: (parent.record as any).text,
-                uri: parent.uri
-            };
-        }
-        return null;
-    }, [item.reply]);
+    const repostEmbed = useMemo(() => {
+        if (!isRepost) return null;
 
-    const quoteContext = useMemo(() => {
         const embed = post.embed;
-        if (!embed) return null;
+        let images: AppBskyEmbedImages.ViewImage[] | undefined;
+        let video: AppBskyEmbedVideo.View | undefined;
+        let external: AppBskyEmbedExternal.View | undefined;
 
-        if (AppBskyEmbedRecord.isView(embed) && AppBskyEmbedRecord.isViewRecord(embed.record)) {
-            const rec = embed.record;
-            return {
-                author: rec.author,
-                text: (rec.value as any).text,
-                uri: rec.uri
-            };
+        if (AppBskyEmbedImages.isView(embed)) {
+            images = embed.images;
+        } else if (AppBskyEmbedVideo.isView(embed)) {
+            video = embed;
+        } else if (AppBskyEmbedExternal.isView(embed)) {
+            external = embed;
+        } else if (AppBskyEmbedRecordWithMedia.isView(embed)) {
+            const media = embed.media;
+            if (AppBskyEmbedImages.isView(media)) images = media.images;
+            if (AppBskyEmbedVideo.isView(media)) video = media;
+            if (AppBskyEmbedExternal.isView(media)) external = media;
         }
-        if (AppBskyEmbedRecordWithMedia.isView(embed) && AppBskyEmbedRecord.isView(embed.record) && AppBskyEmbedRecord.isViewRecord(embed.record.record)) {
-            const rec = embed.record.record;
-            return {
-                author: rec.author,
-                text: (rec.value as any).text,
-                uri: rec.uri
-            };
-        }
-        return null;
-    }, [post.embed]);
 
-    const repostContext = useMemo(() => {
-        if (isRepost && repostBy) {
-            return {
-                type: 'repost' as const,
-                author: repostBy,
-            };
-        }
-        return null;
-    }, [isRepost, repostBy]);
+        return (
+            <PostEmbed
+                quote={{
+                    text: (record as any)?.text,
+                    images,
+                    video,
+                    external,
+                    author: {
+                        displayName: author.displayName,
+                        handle: author.handle,
+                        avatar: author.avatar,
+                    },
+                    indexedAt,
+                }}
+                icon="repost"
+                actionText={t('feed.reposted', 'Reposted')}
+                onPress={() => router.push(`/post/${encodeURIComponent(post.uri)}`)}
+            />
+        );
+    }, [isRepost, post.embed, record, author, indexedAt, router, post.uri]);
 
 
     return (
@@ -482,7 +502,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                     <View style={{ marginBottom: 0 }}>
                         {(() => {
                             // Effective Actor (Author or Reposter)
-                            const actor = author;
+                            const actor = isRepost && repostBy ? repostBy : author;
                             const displayName = actor.displayName || actor.handle;
                             const avatarUri = actor.avatar || '';
                             const profilePath = `/profile/${actor.handle}`;
@@ -499,16 +519,16 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                                         style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary, flex: 1 }}
                                         numberOfLines={1}
                                     >
-                                        <AppText onPress={onDataPress} style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary }}>
+                                        <AppText onPress={onDataPress} style={{ fontSize: fontSize.smPlus, color: theme.colors.textPrimary, fontWeight: '600' }}>
                                             {displayName}
                                         </AppText>
-                                        <AppText style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary }}>
-                                            {' · '}{timeAgo}
+                                        <AppText style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary, marginLeft: spacing.xxs }}>
+                                            {timeAgo}
                                         </AppText>
                                     </AppText>
 
                                     <TouchableOpacity onPress={() => { }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                                        <Icon name="more-horizontal" size={20} color={theme.colors.textSecondary} />
+                                        <Icon name="more-horizontal" size={24} color={theme.colors.textPrimary} />
                                     </TouchableOpacity>
                                 </Row>
                             );
@@ -519,45 +539,43 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                         overflow: 'hidden',
                     }}>
                         {/* NEW: Context Lines (Replies & Quotes & Reposts) */}
-                        {repostContext && (
-                            <PostContextLine
-                                type="repost"
-                                author={repostContext.author}
-                            />
-                        )}
-                        {replyContext && (
-                            <PostContextLine
-                                type="reply"
-                                author={replyContext.author}
-                                text={replyContext.text}
-                                uri={replyContext.uri}
-                            />
-                        )}
-                        {quoteContext && (
-                            <PostContextLine
-                                type="quote"
-                                author={quoteContext.author}
-                                text={quoteContext.text}
-                                uri={quoteContext.uri}
-                            />
-                        )}
+                        {/* Reposts render as PostEmbed instead of context line */}
 
 
                         {/* Content */}
-                        <TouchableOpacity onPress={navigateToPost} activeOpacity={0.9}>
+                        <TouchableOpacity onPress={navigateToActivity} activeOpacity={0.9}>
                             <View style={{ paddingTop: spacing.xxs }}>
-                                {/* Text */}
-                                {(record as any).text && (
-                                    <RichTextRenderer
-                                        text={(record as any).text}
-                                        facets={(record as any).facets}
-                                        style={{ fontSize: fontSize.md, lineHeight: 20 }}
-                                    />
+                                {isRepost ? (
+                                    <>
+                                        {repostEmbed}
+                                    </>
+                                ) : isQuotePost ? (
+                                    <>
+                                        {/* Media/Quote Embeds first */}
+                                        {renderEmbed()}
+                                        {/* Text */}
+                                        {(record as any).text && (
+                                            <RichTextRenderer
+                                                text={(record as any).text}
+                                                facets={(record as any).facets}
+                                                style={{ fontSize: fontSize.md, lineHeight: 20 }}
+                                            />
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        {/* Text */}
+                                        {(record as any).text && (
+                                            <RichTextRenderer
+                                                text={(record as any).text}
+                                                facets={(record as any).facets}
+                                                style={{ fontSize: fontSize.md, lineHeight: 20 }}
+                                            />
+                                        )}
+                                        {/* Media Embeds */}
+                                        {renderEmbed()}
+                                    </>
                                 )}
-                                {/* Media Embeds */}
-                                {renderEmbed()}
-
-
                             </View>
                         </TouchableOpacity>
 
@@ -591,6 +609,12 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                             />
 
                             <PostActionButton
+                                icon="chat"
+                                count={replyCount}
+                                onPress={navigateToPost}
+                            />
+
+                            <PostActionButton
                                 icon={isBookmarked ? "star-filled" : "star"}
                                 count={totalBookmarks}
                                 onPress={handleBookmark}
@@ -598,15 +622,11 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                                 activeColor={"#F1C40F"}
                             />
 
-                            <PostActionButton
-                                icon="chat"
-                                count={replyCount}
-                                onPress={navigateToPost}
-                            />
+
 
 
                             <PostActionButton
-                                icon="arrow-forward"
+                                icon="share-ios"
                                 onPress={() => {
                                     const postId = post.uri.split('/').pop() || '';
                                     Share.share({ message: `Check out this post: ${getPostUrl(author.handle, postId)}` });

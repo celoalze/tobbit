@@ -17,12 +17,18 @@ export const usePinnedItems = () => {
 
     // savedFeeds from getPreferences is already normalized
     const savedFeeds = preferences?.savedFeeds || [];
-    const pinnedUris: string[] = savedFeeds.filter((f: any) => f.pinned).map((f: any) => f.value);
-    const savedUris: string[] = savedFeeds.map((f: any) => f.value);
+    const listFeeds = savedFeeds.filter((f: any) =>
+        f?.type === 'list' || (typeof f?.value === 'string' && f.value.includes('app.bsky.graph.list'))
+    );
+    const pinnedUris: string[] = listFeeds.filter((f: any) => f.pinned).map((f: any) => f.value);
+    const savedUris: string[] = listFeeds.map((f: any) => f.value);
 
     const togglePin = useMutation({
         mutationFn: async (uri: string) => {
             if (!agent) return;
+            if (!uri.includes('app.bsky.graph.list')) {
+                return;
+            }
 
             // Fetch fresh prefs
             const currentPrefs = await agent.getPreferences();

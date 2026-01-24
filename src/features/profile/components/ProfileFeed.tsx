@@ -328,9 +328,13 @@ export function ProfileFeed({
             // Actually `processed` array elements are passed to renderItem.
             // We can extend the object.
 
+            const effectiveKey = AppBskyFeedDefs.isReasonRepost(currentItem.reason)
+                ? `${currentItem.post.uri}::${currentItem.reason.indexedAt}`
+                : currentItem.post.uri;
+
             processed.push({
                 _type: 'post',
-                id: currentItem.post.uri,
+                id: effectiveKey,
                 item: currentItem,
                 showDivider,
             });

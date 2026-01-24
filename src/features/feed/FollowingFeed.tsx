@@ -21,7 +21,7 @@ import PostCardSkeleton from './PostCardSkeleton';
 
 import { normalizeFeed } from './feedLayout';
 import { Stack, AppText } from '@/design/components';
-import { useFollowingFeedPreferences } from '@/features/feed/hooks/useFollowingFeedPreferences';
+import { DEFAULT_FOLLOWING_FEED_PREFERENCES } from '@/features/feed/hooks/useFollowingFeedPreferences';
 import { filterOutRepliesFromFeed } from '@/core/utils/feedFilters';
 
 type SearchFilter = 'top' | 'new' | 'photo' | 'video' | 'link';
@@ -99,7 +99,6 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
     const { t } = useTranslation();
     const router = useRouter();
     const { width } = useWindowDimensions();
-    const { data: followingFeedPrefs } = useFollowingFeedPreferences();
 
     React.useImperativeHandle(ref, () => ({
         markAllAsRead: () => {
@@ -130,8 +129,8 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                 const filtered = base.filter((item) => {
                     const isQuotePost = hasQuoteEmbed(item?.post?.embed);
                     const isRepost = AppBskyFeedDefs.isReasonRepost(item?.reason);
-                    if (followingFeedPrefs?.hideQuotePosts && isQuotePost) return false;
-                    if (followingFeedPrefs?.hideReposts && isRepost) return false;
+                    if (DEFAULT_FOLLOWING_FEED_PREFERENCES.hideQuotePosts && isQuotePost) return false;
+                    if (DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts && isRepost) return false;
                     return true;
                 });
                 const feed = normalizeFeed(filtered);
@@ -271,9 +270,9 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
             feedUri,
             agent?.session?.did,
             filter,
-            followingFeedPrefs?.hideReplies,
-            followingFeedPrefs?.hideQuotePosts,
-            followingFeedPrefs?.hideReposts,
+            DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReplies,
+            DEFAULT_FOLLOWING_FEED_PREFERENCES.hideQuotePosts,
+            DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts,
         ],
         enabled: type === 'search'
             ? !!searchQuery?.trim() && !!api
@@ -297,38 +296,35 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
 
         const allPosts = data?.pages.flatMap(page => page.feed) || [];
 
-        const getTime = (item: any) => {
-            const t = AppBskyFeedDefs.isReasonRepost(item.reason) ? item.reason.indexedAt : item.post.indexedAt;
-            return new Date(t).getTime();
+        // Following feed should reflect the latest activity per author (posts or reposts).
+        const latestByAuthor = new Map<string, AppBskyFeedDefs.FeedViewPost>();
+
+        const getEffectiveTime = (item: AppBskyFeedDefs.FeedViewPost) => {
+            if (AppBskyFeedDefs.isReasonRepost(item.reason)) {
+                return new Date((item.reason as any).indexedAt).getTime();
+            }
+            return new Date(item.post.indexedAt).getTime();
         };
 
-        let isSorted = true;
-        for (let i = 1; i < allPosts.length; i++) {
-            if (getTime(allPosts[i]) > getTime(allPosts[i - 1])) {
-                isSorted = false;
-                break;
+        for (const item of allPosts) {
+            const isThreadReply = !!item?.reply || !!(item?.post?.record as any)?.reply;
+            const isRepost = AppBskyFeedDefs.isReasonRepost(item.reason) && !isThreadReply;
+            const activityAuthorDid = isRepost ? (item.reason as any).by.did : item.post.author.did;
+            const current = latestByAuthor.get(activityAuthorDid);
+            if (!current) {
+                latestByAuthor.set(activityAuthorDid, item);
+                continue;
+            }
+            const currentTime = getEffectiveTime(current);
+            const nextTime = getEffectiveTime(item);
+            if (nextTime > currentTime) {
+                latestByAuthor.set(activityAuthorDid, item);
             }
         }
 
-        const sortedPosts = isSorted
-            ? allPosts
-            : [...allPosts].sort((a, b) => getTime(b) - getTime(a));
-
-        const seenAuthors = new Set<string>();
-        const uniquePosts: AppBskyFeedDefs.FeedViewPost[] = [];
-
-        for (const item of sortedPosts) {
-            // For reposts, use the reposter's DID, not the original post author's DID
-            const isRepost = AppBskyFeedDefs.isReasonRepost(item.reason);
-            const authorDid = isRepost ? (item.reason as any).by.did : item.post.author.did;
-
-            if (!seenAuthors.has(authorDid)) {
-                seenAuthors.add(authorDid);
-                uniquePosts.push(item);
-            }
-        }
-
-        return uniquePosts;
+        return Array.from(latestByAuthor.values()).sort(
+            (a, b) => getEffectiveTime(b) - getEffectiveTime(a)
+        );
     }, [data?.pages, isLoading]);
 
     // Pre-populate profile and post cache with data from feed
@@ -394,7 +390,10 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
 
         const { post, reason } = item;
         const { author, record } = post;
-        const indexedAt = AppBskyFeedDefs.isReasonRepost(reason) ? reason.indexedAt : post.indexedAt;
+        const isThreadReply = !!item?.reply || !!(record as any)?.reply;
+        const isRepost = AppBskyFeedDefs.isReasonRepost(reason) && !isThreadReply;
+        const activityAuthor = isRepost ? (reason as any).by : author;
+        const indexedAt = isRepost ? reason.indexedAt : post.indexedAt;
 
         // Optimized time calculation (simple heuristic first)
         const date = new Date(indexedAt);
@@ -408,25 +407,31 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         else if (diff < 604800) timeString = `${(diff / 86400) | 0}d`;
         else timeString = date.toLocaleDateString();
 
+        const { embed } = post;
+        const isQuotePost = hasQuoteEmbed(embed);
+
         // Generate snippet
         let snippet = (record as any).text || '';
-
-        const { embed } = post;
-
         let icon: string | undefined;
 
-        if (hasQuoteEmbed(embed)) {
+        if (isQuotePost) {
             icon = 'quote';
-        }
-        if (hasImageEmbed(embed)) icon = 'image';
-        if (hasVideoEmbed(embed)) icon = 'video';
-        if (hasExternalEmbed(embed)) icon = 'link';
+            if (!snippet) {
+                if (hasImageEmbed(embed)) snippet = t('media.photo', 'Photo');
+                else if (hasVideoEmbed(embed)) snippet = t('media.video', 'Video');
+                else if (hasExternalEmbed(embed)) snippet = t('media.link', 'Link');
+                else snippet = t('feed.quoted', 'Quoted');
+            }
+        } else {
+            if (hasImageEmbed(embed)) icon = 'image';
+            if (hasVideoEmbed(embed)) icon = 'video';
+            if (hasExternalEmbed(embed)) icon = 'link';
 
-        if (!snippet) {
-            if (hasQuoteEmbed(embed)) snippet = t('feed.quoted', 'Quoted');
-            else if (hasImageEmbed(embed)) snippet = t('media.image', 'Sent an image');
-            else if (hasVideoEmbed(embed)) snippet = t('media.video', 'Sent a video');
-            else if (hasExternalEmbed(embed)) snippet = t('media.link', 'Shared a link');
+            if (!snippet) {
+                if (hasImageEmbed(embed)) snippet = t('media.image', 'Sent an image');
+                else if (hasVideoEmbed(embed)) snippet = t('media.video', 'Sent a video');
+                else if (hasExternalEmbed(embed)) snippet = t('media.link', 'Shared a link');
+            }
         }
 
         const isReply = (record as any).reply;
@@ -434,7 +439,6 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
             icon = 'reply';
         }
 
-        const isRepost = AppBskyFeedDefs.isReasonRepost(reason);
         if (isRepost) {
             icon = 'repost';
         }
@@ -442,22 +446,22 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
 
         // Correct V2 Accessor
         const isSearch = type === 'search';
-        const lastRead = !isSearch ? (readState.channels?.[author.did]?.lastRead || readState.globalLastRead) : undefined;
+        const lastRead = !isSearch ? (readState.channels?.[activityAuthor.did]?.lastRead || readState.globalLastRead) : undefined;
         // Compare timestamps as numbers to avoid object creation
         const isUnread = !isSearch && (!lastRead || date.getTime() > new Date(lastRead).getTime());
 
         return (
             <ProfileRow
-                profile={author}
+                profile={activityAuthor}
                 subtitle={snippet}
                 subtitleIcon={icon}
                 time={timeString}
                 isUnread={isUnread}
                 onPress={() => {
                     if (isUnread && !isSearch && !isReply && !isRepostOfReply) {
-                        handleReadState(author.did, indexedAt, post.uri);
+                        handleReadState(activityAuthor.did, indexedAt, post.uri);
                     }
-                    handleProfilePress(author.handle);
+                    handleProfilePress(activityAuthor.handle);
                 }}
             />
         );
