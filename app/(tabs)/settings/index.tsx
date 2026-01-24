@@ -29,6 +29,7 @@ const SettingsScreen = () => {
     { id: 'account', title: t('settings.account'), icon: 'PersonIcon', route: '/settings/account' },
     { id: 'privacy', title: t('settings.privacy'), icon: 'ShieldIcon', route: '/settings/privacy' },
     { id: 'moderation', title: t('settings.moderation'), icon: 'GavelIcon', route: '/settings/moderation' },
+    { id: 'followingFeed', title: t('settings.followingFeed', 'Following feed'), icon: 'broad-activity-feed', route: '/settings/following-feed' },
     { id: 'appearance', title: t('settings.appearance'), icon: 'ColorIcon', route: '/settings/appearance' },
     { id: 'accessibility', title: t('settings.accessibility'), icon: 'AccessibilityIcon', route: '/settings/accessibility' },
     { id: 'languages', title: t('settings.languages'), icon: 'GlobeIcon', route: '/settings/languages' },

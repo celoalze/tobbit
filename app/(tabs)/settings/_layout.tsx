@@ -31,6 +31,12 @@ export default function SettingsLayout() {
         }} 
       />
       <Stack.Screen 
+        name="following-feed" 
+        options={{ 
+          title: t('settings.followingFeed', 'Following feed')
+        }} 
+      />
+      <Stack.Screen 
         name="appearance" 
         options={{ 
           title: t('settings.appearance')

@@ -24,6 +24,7 @@ import { useReadTracking } from '@/features/profile/useReadTracking';
 import { normalizeFeed } from '../../feed/feedLayout';
 import { Stack, AppText } from '@/design/components';
 import { formatTimelineMarker, isSameDay } from '@/core/utils/format';
+import { filterOutRepliesFromFeed } from '@/core/utils/feedFilters';
 
 type SearchFilter = 'top' | 'new' | 'photo' | 'video' | 'link';
 
@@ -133,7 +134,7 @@ export function ProfileFeed({
                     cursor: pageParam,
                 });
                 if (!res.success) throw new Error('Failed to fetch timeline');
-                const feed = normalizeFeed(res.data.feed);
+                const feed = normalizeFeed(filterOutRepliesFromFeed(res.data.feed));
                 return { feed, cursor: res.data.cursor };
             } else if (type === 'feed' && feedUri) {
                 const res = await api.app.bsky.feed.getFeed({
@@ -142,14 +143,14 @@ export function ProfileFeed({
                     cursor: pageParam,
                 });
                 if (!res.success) throw new Error('Failed to fetch custom feed');
-                const feed = normalizeFeed(res.data.feed);
+                const feed = normalizeFeed(filterOutRepliesFromFeed(res.data.feed));
                 return { feed, cursor: res.data.cursor };
             } else if (type === 'author' && authorDid) {
                 let apiFilter = filter;
                 if (filter === 'posts' || filter === 'reposts' || filter === 'media') {
                     apiFilter = 'posts_no_replies';
                 } else if (filter === 'replies' || filter === 'all') {
-                    apiFilter = 'posts_with_replies';
+                    apiFilter = 'posts_no_replies';
                 }
 
                 const res = await api.getAuthorFeed({
@@ -176,7 +177,7 @@ export function ProfileFeed({
                     );
                 }
 
-                return { feed: normalizeFeed(feed), cursor: res.data.cursor };
+                return { feed: normalizeFeed(filterOutRepliesFromFeed(feed)), cursor: res.data.cursor };
             } else if (type === 'liked') {
                 if (!agent.session) return { feed: [], cursor: undefined };
                 const likeRes = await agent.com.atproto.repo.listRecords({
@@ -194,7 +195,7 @@ export function ProfileFeed({
                 const feed: AppBskyFeedDefs.FeedViewPost[] = postsRes.data.posts.map((post) => ({
                     post,
                 }));
-                return { feed: normalizeFeed(feed), cursor: likeRes.data.cursor };
+                return { feed: normalizeFeed(filterOutRepliesFromFeed(feed)), cursor: likeRes.data.cursor };
             } else if (type === 'search' && searchQuery) {
                 if (!agent.session) return { feed: [], cursor: undefined };
                 const params: any = {
@@ -220,7 +221,7 @@ export function ProfileFeed({
                 const feed: AppBskyFeedDefs.FeedViewPost[] = posts.map((post) => ({
                     post,
                 }));
-                return { feed: normalizeFeed(feed), cursor: res.data.cursor };
+                return { feed: normalizeFeed(filterOutRepliesFromFeed(feed)), cursor: res.data.cursor };
             } else if (type === 'saved') {
                 if (!agent.session) return { feed: [], cursor: undefined };
                 const res = await agent.app.bsky.bookmark.getBookmarks({
@@ -231,7 +232,7 @@ export function ProfileFeed({
                 const feed: AppBskyFeedDefs.FeedViewPost[] = res.data.bookmarks.map((b: any) => ({
                     post: b.item,
                 }));
-                return { feed: normalizeFeed(feed), cursor: res.data.cursor };
+                return { feed: normalizeFeed(filterOutRepliesFromFeed(feed)), cursor: res.data.cursor };
             }
         } catch (e) {
             console.error('Feed error:', e);

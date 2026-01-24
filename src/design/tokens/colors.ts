@@ -42,9 +42,9 @@ export const grayColors: ColorPalette = {
 
 export const darkColors: ColorPalette = {
     primary: '#006AFF',
-    background: '#0F0F0F',
-    surface: '#2D2D2D',
-    border: '#2D2D2D',
+    background: '#000000',
+    surface: '#222222',
+    border: '#222222',
     textPrimary: '#FFFFFF',
     textSecondary: '#999999',
 };

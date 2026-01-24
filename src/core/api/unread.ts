@@ -1,5 +1,6 @@
 import { BskyAgent } from "@atproto/api";
 import { get, set } from "../utils/cache";
+import { filterOutRepliesFromFeed } from "@/core/utils/feedFilters";
 
 const UNREAD_CACHE_TTL = 15 * 1000; // 15 seconds
 
@@ -20,7 +21,7 @@ export const getUnreadCountForProfile = async (
   // If there's no prior read state, count the first page (up to 100) as unread for speed.
   if (!lastReadIso && !lastReadUri) {
     const feed = await (agent.app.bsky.feed.getAuthorFeed as any)({ actor: did, limit: 100 }, { signal });
-    const count = feed.data.feed.length;
+    const count = filterOutRepliesFromFeed(feed.data.feed).length;
     set(cacheKey, count, UNREAD_CACHE_TTL);
     return count;
   }
@@ -41,7 +42,8 @@ export const getUnreadCountForProfile = async (
     }
 
     let shouldBreak = false;
-    for (const item of feed.data.feed) {
+    const filtered = filterOutRepliesFromFeed(feed.data.feed);
+    for (const item of filtered) {
       const post = item.post;
       // If we reached the last read post by URI, stop here.
       if (lastReadUri && post.uri === lastReadUri) {
