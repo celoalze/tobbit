@@ -10,7 +10,7 @@ import { AppTheme } from '@/design/theme/types';
 import { Row } from '@/design/components/lists';
 import { AppText } from '@/design/components/typography/AppText';
 import { Icon } from '@/design/components/icons';
-import { Searchbar } from '@/design/components/search';
+import { SearchBar } from '@/design/components/search';
 
 export interface HeaderAction {
   icon: IconName;
@@ -191,7 +191,7 @@ export function Header({
                 </AppText>
               </TouchableOpacity>
             ) : (
-              <Searchbar
+              <SearchBar
                 value={searchInput.value || ''}
                 onChangeText={searchInput.onChangeText || (() => { })}
                 placeholder={searchInput.placeholder}

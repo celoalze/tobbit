@@ -170,6 +170,33 @@ export const OAUTH_CLIENT_ID = `${BASE_URL}/client-metadata${Platform.OS === 'we
 // Keep simple for now unless native split is required, sibling had a split but I'll stick to this for now unless errors arise, effectively matching sibling's robustness on BASE_URL
 
 // =============================================================================
+// PUSH NOTIFICATIONS
+// =============================================================================
+
+/**
+ * AppView DIDs used by the push registration endpoint.
+ * Override with env vars if you run a custom AppView.
+ */
+export const APPVIEW_DID: string =
+    process.env.EXPO_PUBLIC_APPVIEW_DID ?? "did:web:api.bsky.app";
+export const STAGING_APPVIEW_DID: string =
+    process.env.EXPO_PUBLIC_STAGING_APPVIEW_DID ?? "did:web:api.staging.bsky.dev";
+
+/**
+ * Push App ID used in registerPush. Should match your app/bundle identifier.
+ */
+export const PUSH_APP_ID: string =
+    process.env.EXPO_PUBLIC_PUSH_APP_ID ?? APP_ID;
+
+export function getAppViewDid(serviceUrl?: string): string {
+    if (!serviceUrl) return APPVIEW_DID;
+    if (serviceUrl.includes('staging')) {
+        return STAGING_APPVIEW_DID;
+    }
+    return APPVIEW_DID;
+}
+
+// =============================================================================
 // LIMITS & CONSTANTS
 // =============================================================================
 

@@ -159,8 +159,7 @@ export const ReplyItem = React.memo(function ReplyItem({
             <TouchableOpacity onPress={onProfilePress} accessibilityRole="button">
                 <Avatar
                     uri={author.avatar}
-                    size={15}
-                    style={{ marginTop: 3 }}
+                    size={24}
                     label={author.displayName?.charAt(0) || author.handle.charAt(0)}
                 />
             </TouchableOpacity>
@@ -292,9 +291,9 @@ const styles = StyleSheet.create({
         marginBottom: 0,
     },
     authorName: {
-        fontSize: fontSize.xsPlus,
+        fontSize: fontSize.md,
         fontWeight: '600',
-        lineHeight: 20,
+        lineHeight: 24,
     },
     replyText: {
         fontSize: fontSize.md,

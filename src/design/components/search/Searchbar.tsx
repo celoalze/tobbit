@@ -1,46 +1,50 @@
-// Searchbar - Cross-platform search input
-// Replaces Paper's Searchbar
-
-import React from 'react';
+import React, { useRef } from 'react';
 import {
     View,
     TextInput as RNTextInput,
-    TextInputProps as RNTextInputProps,
     StyleSheet,
-    Pressable,
-    ViewStyle,
     TextStyle,
+    ViewStyle,
+    ActivityIndicator,
+    TouchableOpacity,
 } from 'react-native';
 import { useTheme } from '@/design/theme';
-import { Icon } from '../icons/Icon';
+import { spacing } from '@/design/tokens/spacing';
+import { radius } from '@/design/tokens/radius';
 import { fontSize } from '@/design/tokens/typography';
+import { SearchIcon, CloseIcon } from '@/design/tokens/iconography';
+import { IconButton } from '@/design/components/buttons';
 
-export interface SearchbarProps extends Omit<RNTextInputProps, 'style'> {
+export interface SearchBarProps {
     value: string;
     onChangeText: (text: string) => void;
     placeholder?: string;
-    onIconPress?: () => void;
-    onClearIconPress?: () => void;
+    onClear?: () => void;
+    loading?: boolean;
+    autoFocus?: boolean;
     style?: ViewStyle;
-    inputStyle?: RNTextInputProps['style'];
+    inputStyle?: TextStyle;
+    editable?: boolean;
 }
 
-export function Searchbar({
+export const SearchBar = ({
     value,
     onChangeText,
-    placeholder = 'Search',
-    onIconPress,
-    onClearIconPress,
+    placeholder = 'Search...',
+    onClear,
+    loading = false,
+    autoFocus = false,
     style,
     inputStyle,
-    ...props
-}: SearchbarProps) {
+    editable = true,
+}: SearchBarProps) => {
     const theme = useTheme();
-    const fontScaleMultiplier = theme.fontScaleMultiplier ?? 1;
+    const inputRef = useRef<RNTextInput>(null);
 
     const handleClear = () => {
         onChangeText('');
-        onClearIconPress?.();
+        onClear?.();
+        inputRef.current?.focus();
     };
 
     return (
@@ -48,73 +52,75 @@ export function Searchbar({
             style={[
                 styles.container,
                 {
-                    backgroundColor: theme.colors.surface,
-                    borderRadius: theme.radius.full,
-                    borderColor: theme.colors.border,
-                    borderWidth: 1,
+                    backgroundColor: theme.colors.surfaceVariant,
+                    borderRadius: radius.full,
                 },
                 style,
             ]}
         >
-            <Pressable onPress={onIconPress} style={styles.iconContainer}>
-                <Icon name="SearchIcon" size={20} color={theme.colors.textSecondary} />
-            </Pressable>
+            <View style={styles.leadingIcon}>
+                <SearchIcon size={24} color={theme.colors.textSecondary} />
+            </View>
+
             <RNTextInput
+                ref={inputRef}
+                style={[
+                    styles.input,
+                    {
+                        color: theme.colors.textPrimary,
+                        fontSize: fontSize.md,
+                    },
+                    inputStyle,
+                ]}
                 value={value}
                 onChangeText={onChangeText}
                 placeholder={placeholder}
-                allowFontScaling={false}
                 placeholderTextColor={theme.colors.textSecondary}
-                style={(() => {
-                    const mergedStyle = StyleSheet.flatten([
-                        styles.input,
-                        {
-                            color: theme.colors.textPrimary,
-                            fontSize: fontSize.md,
-                        },
-                        inputStyle,
-                    ]) as TextStyle;
-
-                    if (mergedStyle?.fontSize) {
-                        const scaledFontSize = Math.round(
-                            mergedStyle.fontSize * fontScaleMultiplier
-                        );
-                        mergedStyle.fontSize = scaledFontSize;
-                        if (mergedStyle.lineHeight) {
-                            mergedStyle.lineHeight = Math.round(
-                                mergedStyle.lineHeight * fontScaleMultiplier
-                            );
-                        } else {
-                            mergedStyle.lineHeight = Math.round(scaledFontSize * 1.4);
-                        }
-                    }
-
-                    return mergedStyle;
-                })()}
-                {...props}
+                autoFocus={autoFocus}
+                editable={editable}
+                selectionColor={theme.colors.primary}
             />
-            {value.length > 0 && (
-                <Pressable onPress={handleClear} style={styles.iconContainer}>
-                    <Icon name="DismissIcon" size={20} color={theme.colors.textSecondary} />
-                </Pressable>
-            )}
+
+            <View style={styles.trailingContainer}>
+                {loading ? (
+                    <ActivityIndicator size="small" color={theme.colors.primary} />
+                ) : value.length > 0 ? (
+                    <IconButton
+                        icon={CloseIcon}
+                        size={20}
+                        onPress={handleClear}
+                        color={theme.colors.textSecondary}
+                        accessibilityLabel="Clear search"
+                        accessibilityRole="button"
+                    />
+                ) : null}
+            </View>
         </View>
     );
-}
+};
 
 const styles = StyleSheet.create({
     container: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingHorizontal: 12,
-        height: 48,
+        height: 56, // M3 standard height for search bar
+        paddingHorizontal: spacing.sm,
     },
-    iconContainer: {
-        padding: 4,
+    leadingIcon: {
+        marginLeft: spacing.xs,
+        marginRight: spacing.sm,
     },
     input: {
         flex: 1,
-        marginHorizontal: 8,
-        paddingVertical: 8,
+        height: '100%',
+        paddingVertical: 0, // Remove default padding to center text vertically
+    },
+    trailingContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginLeft: spacing.xs,
+        marginRight: spacing.xs,
+        minWidth: 40, // Ensure space for icon button
+        justifyContent: 'center',
     },
 });

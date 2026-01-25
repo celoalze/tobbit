@@ -1,7 +1,14 @@
 import { useMemo, useCallback } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
-import { AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedRecordWithMedia, AppBskyEmbedRecord } from '@atproto/api';
+import {
+    AppBskyFeedDefs,
+    AppBskyEmbedExternal,
+    AppBskyEmbedImages,
+    AppBskyEmbedRecordWithMedia,
+    AppBskyEmbedRecord,
+    AppBskyEmbedVideo
+} from '@atproto/api';
 import { extractKeywords, extractHashtags } from '@/core/utils/keyword-extraction';
 
 interface UseRelatedPostsProps {
@@ -88,6 +95,9 @@ const isOriginalPost = (item: AppBskyFeedDefs.FeedViewPost): boolean => {
     if (post.embed) {
         if (AppBskyEmbedRecord.isView(post.embed)) return false;
         if (AppBskyEmbedRecordWithMedia.isView(post.embed)) return false;
+        // 4. Filter out external link previews and any other embeds that are not image/video
+        if (AppBskyEmbedExternal.isView(post.embed)) return false;
+        if (!AppBskyEmbedImages.isView(post.embed) && !AppBskyEmbedVideo.isView(post.embed)) return false;
     }
 
     return true;
@@ -157,7 +167,23 @@ const scorePost = (
         score -= (emojiCount - 8) * 0.5; // -0.5 per excess emoji
     }
 
-    // 7. Freshness decay - favor recent content, but allow highly relevant old posts
+    // 7. Engagement boost (diminishing returns to keep room for less popular posts)
+    const likeCount = item.post.likeCount ?? 0;
+    const repostCount = item.post.repostCount ?? 0;
+    const replyCount = item.post.replyCount ?? 0;
+    const quoteCount = item.post.quoteCount ?? 0;
+    const engagementRaw =
+        likeCount +
+        repostCount * 1.5 +
+        replyCount * 2 +
+        quoteCount * 1.2;
+    const engagementScore = Math.log10(1 + engagementRaw);
+    score += engagementScore * 4;
+    if (engagementRaw > 0) {
+        score += 0.5;
+    }
+
+    // 8. Freshness decay - favor recent content, but allow highly relevant old posts
     const ageHours = (Date.now() - new Date(item.post.indexedAt).getTime()) / 36e5;
     const ageDays = ageHours / 24;
 
@@ -173,7 +199,7 @@ const scorePost = (
         score -= 16.5 + (ageDays - 180) * 0.15; // -16.5 to much more
     }
 
-    // 8. Author saturation penalty (limit same author dominance)
+    // 9. Author saturation penalty (limit same author dominance)
     const authorCount = authorSeen.get(did) ?? 0;
     score -= authorCount * 3; // Increased penalty for repeated authors
     authorSeen.set(did, authorCount + 1);

@@ -512,7 +512,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                             return (
                                 <Row align="center" gap="xxs">
                                     <TouchableOpacity onPress={onDataPress}>
-                                        <Avatar uri={avatarUri} size={15} />
+                                        <Avatar uri={avatarUri} size={24} />
                                     </TouchableOpacity>
 
                                     <AppText

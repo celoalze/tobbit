@@ -7,7 +7,7 @@ import { Header } from '@/design/components/header';
 import { AppText } from '@/design/components/typography/AppText';
 import { Row } from '@/design/components/lists';
 import { Button, IconButton } from '@/design/components/buttons';
-import { Searchbar } from '@/design/components/search';
+import { SearchBar } from '@/design/components/search';
 import { Modal, Portal } from '@/design/components/dialogs';
 import { spacing } from '@/design/tokens/spacing';
 import { ProfileList } from '@/features/user/ProfileList';
@@ -357,7 +357,7 @@ export const StarterPackDetail = ({ starterPackUri }: StarterPackDetailProps) =>
                             <AppText variant="h3" style={{ marginBottom: spacing.sm }}>
                                 {t('starterPack.addPeople', 'Add people')}
                             </AppText>
-                            <Searchbar
+                            <SearchBar
                                 placeholder={t('starterPack.searchPeople', 'Search people...')}
                                 onChangeText={(text) => {
                                     setSearchQuery(text);

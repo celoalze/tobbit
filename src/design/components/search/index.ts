@@ -1,2 +1,2 @@
 // Search
-export { Searchbar } from './Searchbar';
+export { SearchBar } from './Searchbar';
