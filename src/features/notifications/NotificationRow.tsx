@@ -20,6 +20,7 @@ const ACTION_TEXT: Record<string, string> = {
   mention: ' mentioned you',
   reply: ' replied to your post',
   quote: ' quoted your post',
+  'subscribed-post': ' posted',
 };
 
 const NotificationRow = ({ notification }: Props) => {
@@ -62,7 +63,7 @@ const NotificationRow = ({ notification }: Props) => {
     if (!post) return null;
 
     // For replies/mentions/quotes, show the content of the notification itself (which is a post)
-    if (['reply', 'mention', 'quote'].includes(notification.reason)) {
+    if (['reply', 'mention', 'quote', 'subscribed-post'].includes(notification.reason)) {
       const text = (post.record as any).text;
       if (!text) return null;
       return (

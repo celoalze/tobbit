@@ -1,6 +1,5 @@
 import React from 'react';
-import { View, TouchableOpacity, Pressable, ViewStyle } from 'react-native';
-import { useTheme } from '@/design/theme';
+import { View, TouchableOpacity } from 'react-native';
 import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { IconName } from '@/design/tokens/iconography';
 import { useTranslation } from 'react-i18next';
@@ -177,30 +176,37 @@ export function Header({
         {/* Search Input (Optional) - usually below or inside? Current implementation puts it inside the container view but outside the Appbar.Header. 
             So it's a second row effectively.
         */}
-        {searchInput && (
-          <View>
-            {searchInput.onPress ? (
-              <TouchableOpacity
-                style={[styles.searchButton, { backgroundColor: theme.colors.surface, marginHorizontal: theme.spacing.sm }]}
-                onPress={searchInput.onPress}
-                activeOpacity={0.8}
-              >
-                <Icon name="search" size="xl" color={theme.colors.textSecondary} />
-                <AppText variant="body" style={[styles.placeholder, { color: theme.colors.textSecondary }]}>
-                  {searchInput.placeholder}
-                </AppText>
-              </TouchableOpacity>
-            ) : (
-              <SearchBar
-                value={searchInput.value || ''}
-                onChangeText={searchInput.onChangeText || (() => { })}
-                placeholder={searchInput.placeholder}
-                onSubmitEditing={searchInput.onSubmitEditing}
-                style={{ backgroundColor: theme.colors.surface, height: 48 }}
-              />
-            )}
-          </View>
-        )}
+        {searchInput && (() => {
+          const searchBar = (
+            <SearchBar
+              value={searchInput.value || ''}
+              onChangeText={searchInput.onChangeText || (() => { })}
+              placeholder={searchInput.placeholder}
+              onSubmitEditing={searchInput.onSubmitEditing}
+              editable={!searchInput.onPress}
+              style={{
+                backgroundColor: theme.colors.surface,
+                height: 48,
+                marginHorizontal: theme.spacing.sm,
+              }}
+            />
+          );
+
+          if (!searchInput.onPress) {
+            return <View>{searchBar}</View>;
+          }
+
+          return (
+            <TouchableOpacity
+              onPress={searchInput.onPress}
+              activeOpacity={0.8}
+            >
+              <View pointerEvents="none">
+                {searchBar}
+              </View>
+            </TouchableOpacity>
+          );
+        })()}
       </View>
     </View>
   );
@@ -212,15 +218,5 @@ const createStyles = (theme: AppTheme) => ({
   },
   searchContainer: {
     // Padding handled inline for now
-  },
-  searchButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing.sm,
-    height: 48,
-    borderRadius: 24,
-  } as ViewStyle,
-  placeholder: {
-    marginLeft: theme.spacing.xs,
   },
 });

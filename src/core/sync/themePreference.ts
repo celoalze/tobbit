@@ -1,6 +1,6 @@
 import { BskyAgent } from "@atproto/api";
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { APP_ID, DEFAULT_PDS } from "@core/config";
+import { APP_ID, DEFAULT_PDS, PDS_HOST_SUFFIXES } from "@core/config";
 import { type FontScale, isFontScale } from "@/design/tokens/typography";
 
 const PREFERENCE_COLLECTION = `app.${APP_ID}.preferences`;
@@ -46,19 +46,19 @@ type RemoteThemeRecord = {
   updatedAt?: string;
 };
 
-const BLUESKY_PDS_HOST_SUFFIXES = [
-  'bsky.social',
-  'bsky.network',
-  'host.bsky.network',
-];
-
-const isLikelyBlueskyPds = (serviceUrl?: string | null) => {
-  if (!serviceUrl) return true;
+const isLikelyHostedPds = (serviceUrl?: string | null) => {
+  if (!serviceUrl) return false;
   try {
     const hostname = new URL(serviceUrl).hostname.toLowerCase();
-    return BLUESKY_PDS_HOST_SUFFIXES.some(suffix => hostname.endsWith(suffix));
+    if (PDS_HOST_SUFFIXES.length > 0) {
+      return PDS_HOST_SUFFIXES.some(suffix => hostname.endsWith(suffix));
+    }
+    if (DEFAULT_PDS) {
+      return hostname === new URL(DEFAULT_PDS).hostname.toLowerCase();
+    }
+    return false;
   } catch {
-    return true;
+    return false;
   }
 };
 
@@ -67,7 +67,7 @@ const shouldUseRepoPreferences = (agent: BskyAgent) => {
     (agent as any)?.sessionManager?.pdsUrl?.toString?.() ??
     (agent as any)?.service?.toString?.() ??
     DEFAULT_PDS;
-  return !isLikelyBlueskyPds(serviceUrl);
+  return !isLikelyHostedPds(serviceUrl);
 };
 
 /**

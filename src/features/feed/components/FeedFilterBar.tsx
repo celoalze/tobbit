@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useSession } from '@/core/state/session';
+import { DEFAULT_FRIENDS_FEED_URI } from '@/core/config';
 import { usePinnedItems } from '@/features/list/hooks/usePinnedItems';
 import { Chips, ChipItem } from '@/design/components/chips';
 import { useTranslation } from 'react-i18next';
@@ -50,7 +51,9 @@ export const FeedFilterBar = ({ selectedFeed, onSelectFeed }: FeedFilterBarProps
         // Base "All" chip
         const baseItems: ChipItem[] = [
             { id: 'following', label: t('navigation.all', 'All') },
-            { id: 'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/mutuals', label: t('feed.friends', 'Friends') }
+            ...(DEFAULT_FRIENDS_FEED_URI
+                ? [{ id: DEFAULT_FRIENDS_FEED_URI, label: t('feed.friends', 'Friends') }]
+                : []),
         ];
 
         // Map queries to items

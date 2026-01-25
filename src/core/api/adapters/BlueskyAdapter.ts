@@ -1,6 +1,6 @@
 import { BskyAgent, AtpSessionData, AtpSessionEvent } from "@atproto/api";
 import { ISocialAgent } from "@/core/interfaces/ISocialAgent";
-import { DEFAULT_PDS, PLC_URL } from "@/core/config";
+import { DEFAULT_PDS, PLC_URL, PUBLIC_PDS } from "@/core/config";
 import { StorageService } from "@/core/services/StorageService";
 import { APP_ID } from "@core/config";
 import { LoggerService } from "@/core/services/LoggerService";
@@ -28,7 +28,7 @@ export class BlueskyAdapter implements ISocialAgent {
         });
 
         this.publicAgent = new BskyAgent({
-            service: "https://public.api.bsky.app", // Use hardcoded public PDS or import PUBLIC_PDS if available in config
+            service: PUBLIC_PDS || serviceUrl,
             plcUrl: PLC_URL,
         });
 
@@ -123,7 +123,7 @@ export class BlueskyAdapter implements ISocialAgent {
     }
 
     hydrateOAuthSession(session: { accessJwt: string; refreshJwt: string; handle: string; did: string; email?: string; service?: string }): void {
-        const serviceUrl = session.service ?? DEFAULT_PDS;
+        const serviceUrl = session.service ?? DEFAULT_PDS ?? this.agent.service?.toString?.();
         this.agent.sessionManager.session = {
             accessJwt: session.accessJwt,
             refreshJwt: session.refreshJwt || '',

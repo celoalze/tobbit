@@ -21,7 +21,7 @@ const PREFERENCES_KEY = `app.${APP_ID}.readState`;
 export const loadReadState = async (agent: BskyAgent): Promise<ReadState> => {
   try {
     // Attempt to fetch from custom collection in user's repo
-    // Note: bsky.social PDS might reject unknown collections, but self-hosted or relaxed PDSs will accept.
+    // Note: some hosted PDS instances might reject unknown collections, but self-hosted or relaxed PDSs will accept.
     // If this fails, we might need a backup strategy or the user needs a compatible PDS.
     // We use a specific collection name for the app.
     const COLLECTION = `app.${APP_ID}.readstate`;

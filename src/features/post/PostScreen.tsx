@@ -58,7 +58,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
   // Helpers for Web Layout Centering
   // The outer view takes full width to allow scrollbar on the edge.
   // The inner view centers the content to max 600px.
-  const renderWebWrapper = (content: React.ReactNode) => {
+  const renderWebWrapper = useCallback((content: React.ReactNode) => {
     if (Platform.OS !== 'web') return content;
     return (
       <View style={{ width: '100%', alignItems: 'center' }}>
@@ -67,7 +67,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
         </View>
       </View>
     );
-  };
+  }, []);
 
   const cachedPost = queryClient.getQueryData<AppBskyFeedDefs.PostView>(['post', uri]);
 
@@ -186,9 +186,9 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
     router.replace('/(tabs)/feed');
   };
 
-  const handleProfilePress = (handle: string) => {
+  const handleProfilePress = useCallback((handle: string) => {
     router.push(`/profile/${handle}`);
-  };
+  }, [router]);
 
   const handleReplySubmit = async () => {
     if (!replyText.trim() || !postData) return;
@@ -251,7 +251,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
   }
 
   // Components for FlashList
-  const renderHeader = () => {
+  const renderHeader = useCallback(() => {
     // Header Content
     const showEmptyState = !isLoadingReplies && (!replies || replies.length === 0);
 
@@ -302,9 +302,9 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
     );
 
     return renderWebWrapper(mainContent);
-  };
+  }, [isLoadingReplies, replies, postData, thread, t, theme.colors.border, theme.colors.textPrimary, theme.colors.textSecondary, renderWebWrapper]);
 
-  const renderItem = ({ item }: { item: any }) => {
+  const renderItem = useCallback(({ item }: { item: any }) => {
     let content = null;
 
     // Handle specific related posts types
@@ -364,9 +364,19 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
 
     if (!content) return null;
     return renderWebWrapper(content);
-  };
+  }, [
+    handleProfilePress,
+    isFetchingMoreRelated,
+    isLoadingRelated,
+    postData?.author.did,
+    renderWebWrapper,
+    setReplyText,
+    t,
+    theme.colors.surface,
+    threadState,
+  ]);
 
-  const renderFooter = () => {
+  const renderFooter = useCallback(() => {
     let content = null;
     if (isLoadingReplies) {
       // Initial loading is handled by main spinner, but if we wanted inline loading...
@@ -386,7 +396,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
     }
 
     return renderWebWrapper(content);
-  };
+  }, [isLoadingReplies, renderWebWrapper, showRelatedPosts, threadState.isLoadingMore]);
 
   return (
     <KeyboardAvoidingView

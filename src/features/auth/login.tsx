@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { TextInput } from '@/design/components/inputs';
 
 import { useSession } from '@/core/state/session'; // Fix import path alias
-import { APP_NAME } from '@/core/config';
+import { APP_NAME, DEFAULT_PDS } from '@/core/config';
 import { Screen } from '@/design/components/navigation';
 import { Stack } from '@/design/components/lists';
 import { AppText } from '@/design/components/typography/AppText';
@@ -19,7 +19,7 @@ const LoginScreen = () => {
 
   const [handle, setHandle] = useState('');
   const [password, setPassword] = useState('');
-  const [serviceUrl, setServiceUrl] = useState('https://bsky.social');
+  const [serviceUrl, setServiceUrl] = useState(DEFAULT_PDS);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -49,7 +49,7 @@ const LoginScreen = () => {
           {/* Could add Logo here */}
           <AppText variant="h1" align="center" color={theme.colors.primary}>{APP_NAME}</AppText>
           <AppText variant="body" align="center" color={theme.colors.textSecondary}>
-            Sign in to your Bluesky account
+            Sign in to your account
           </AppText>
         </Stack>
 
@@ -85,7 +85,7 @@ const LoginScreen = () => {
               autoCapitalize="none"
               keyboardType="url"
               mode="outlined"
-              placeholder="https://bsky.social"
+              placeholder={DEFAULT_PDS || undefined}
             />
           )}
         </Stack>

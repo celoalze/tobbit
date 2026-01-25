@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { AppBskyActorDefs, AppBskyNotificationDefs } from '@atproto/api';
 
 import { useSession } from '@/core/state/session';
@@ -85,4 +85,93 @@ export function upsertActivitySubscriptionInCache(
       };
     },
   );
+}
+
+export function updateProfileActivitySubscriptionInCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  profileDid: string,
+  activitySubscription: AppBskyNotificationDefs.ActivitySubscription,
+) {
+  const hasAny = activitySubscription.post || activitySubscription.reply;
+
+  queryClient.setQueriesData(
+    {
+      predicate: (query) =>
+        Array.isArray(query.queryKey) && query.queryKey[0] === 'profile',
+    },
+    (oldData: any) => {
+      if (!oldData || oldData.did !== profileDid) return oldData;
+
+      const nextViewer = { ...(oldData.viewer || {}) };
+      if (hasAny) {
+        nextViewer.activitySubscription = activitySubscription;
+      } else {
+        delete nextViewer.activitySubscription;
+      }
+
+      return {
+        ...oldData,
+        viewer: nextViewer,
+      };
+    },
+  );
+}
+
+export function useActivitySubscriptionMutation() {
+  const { agent } = useSession();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      profile,
+      activitySubscription,
+    }: {
+      profile: AppBskyActorDefs.ProfileView;
+      activitySubscription: AppBskyNotificationDefs.ActivitySubscription;
+    }) => {
+      if (!agent?.session) {
+        throw new Error('Not authenticated');
+      }
+      await agent.app.bsky.notification.putActivitySubscription({
+        subject: profile.did,
+        activitySubscription,
+      });
+      return { profile, activitySubscription };
+    },
+    onMutate: ({ profile, activitySubscription }) => {
+      updateProfileActivitySubscriptionInCache(
+        queryClient,
+        profile.did,
+        activitySubscription,
+      );
+      upsertActivitySubscriptionInCache(
+        queryClient,
+        profile,
+        activitySubscription,
+      );
+      return { profileDid: profile.did };
+    },
+    onSuccess: ({ profile, activitySubscription }) => {
+      updateProfileActivitySubscriptionInCache(
+        queryClient,
+        profile.did,
+        activitySubscription,
+      );
+      upsertActivitySubscriptionInCache(
+        queryClient,
+        profile,
+        activitySubscription,
+      );
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.profileDid) {
+        queryClient.invalidateQueries({
+          queryKey: ['profile', context.profileDid],
+        });
+      }
+      queryClient.invalidateQueries({
+        queryKey: RQKEY_ACTIVITY_SUBSCRIPTIONS,
+      });
+    },
+  });
 }

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from "@/core/state/session";
 import { useTheme } from '@/design/theme';
 import { Button } from '@/design/components/buttons';
+import { useAuthModal } from '@/core/state/auth-modal';
 
 import { ProfileFeed, ProfileFeedRef } from "@/features/feed";
 import Composer from "@/features/composer/Composer";
@@ -15,10 +16,9 @@ import Composer from "@/features/composer/Composer";
 import { Header } from '@/design/components/header';
 import { Avatar } from '@/design/components/icons';
 import { formatNumber } from '@/core/utils/format';
-import { AppText } from '@/design/components/typography/AppText';
-import { Row, Stack } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
 import { FollowBar } from '@/features/profile/components/FollowBar';
+import { ActivitySubscriptionModal } from '@/features/notifications/ActivitySubscriptionModal';
 
 export interface ProfileScreenProps {
   actor: string;
@@ -29,6 +29,7 @@ export interface ProfileScreenProps {
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, profileIsLoading, onOpenDetails }) => {
   const { agent, session } = useSession();
+  const { openModal } = useAuthModal();
   const { t } = useTranslation();
   const theme = useTheme();
   const { width } = useWindowDimensions();
@@ -52,14 +53,26 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
     setComposerVisible(true);
   }, []);
 
-  const handleHeaderAction = (action: 'follow' | 'edit' | 'mention' | 'notification' | 'menu') => {
+  const [activityModalVisible, setActivityModalVisible] = useState(false);
+
+  const handleHeaderAction = (action: 'follow' | 'edit' | 'mention' | 'notification' | 'menu' | 'search') => {
     console.log(`Profile action: ${action}`);
     if (action === 'menu' && onOpenDetails) {
       onOpenDetails();
     }
+    if (action === 'notification') {
+      if (!agent?.session) {
+        openModal(t('auth.loginRequiredAction', 'Faca login para continuar.'));
+        return;
+      }
+      setActivityModalVisible(true);
+    }
   };
 
   const isCurrentUser = session?.did === profile?.did;
+  const isSubscribed =
+    !!profile?.viewer?.activitySubscription?.post ||
+    !!profile?.viewer?.activitySubscription?.reply;
 
   if (profileIsLoading) {
     return (
@@ -104,11 +117,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
               ) : undefined
             }
             rightActions={[
-              {
-                icon: 'alert' as any,
+              ...(isCurrentUser ? [] : [{
+                icon: (isSubscribed ? 'alert-filled' : 'alert') as any,
                 onPress: () => handleHeaderAction('notification'),
-                accessibilityLabel: 'Toggle notifications'
-              },
+                accessibilityLabel: isSubscribed
+                  ? t('profile.notificationsOn', 'Notifications on')
+                  : t('profile.notificationsOff', 'Notifications off'),
+              }]),
               {
                 icon: 'search' as any,
                 onPress: () => handleHeaderAction('search'),
@@ -149,6 +164,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
       />
 
       {profile && <FollowBar profile={profile} />}
+
+      {profile && !isCurrentUser && (
+        <ActivitySubscriptionModal
+          visible={activityModalVisible}
+          onDismiss={() => setActivityModalVisible(false)}
+          profile={profile}
+        />
+      )}
 
       {/* FAB removed */}
     </View>

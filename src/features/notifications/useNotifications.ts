@@ -55,12 +55,12 @@ const useNotifications = () => {
     if (!agent) return;
 
     const hydrateCandidates = items.filter(
-      n => ['like', 'repost', 'reply', 'mention', 'quote'].includes(n.reason)
+      n => ['like', 'repost', 'reply', 'mention', 'quote', 'subscribed-post'].includes(n.reason)
     );
 
     const urisToFetch = new Set<string>();
     hydrateCandidates.forEach(n => {
-      if (['reply', 'mention', 'quote'].includes(n.reason)) {
+      if (['reply', 'mention', 'quote', 'subscribed-post'].includes(n.reason)) {
         urisToFetch.add(n.uri);
       } else if (n.reasonSubject) {
         urisToFetch.add(n.reasonSubject);
@@ -70,7 +70,7 @@ const useNotifications = () => {
     const missingUris = Array.from(urisToFetch).filter(u => !hydratedPostsRef.current.has(u));
     if (missingUris.length === 0) {
       hydrateCandidates.forEach(n => {
-        const relevantUri = ['reply', 'mention', 'quote'].includes(n.reason) ? n.uri : (n.reasonSubject || '');
+        const relevantUri = ['reply', 'mention', 'quote', 'subscribed-post'].includes(n.reason) ? n.uri : (n.reasonSubject || '');
         const cached = hydratedPostsRef.current.get(relevantUri);
         if (cached && !n.post) n.post = cached;
       });
@@ -93,7 +93,7 @@ const useNotifications = () => {
     });
 
     hydrateCandidates.forEach(n => {
-      const relevantUri = ['reply', 'mention', 'quote'].includes(n.reason) ? n.uri : (n.reasonSubject || '');
+      const relevantUri = ['reply', 'mention', 'quote', 'subscribed-post'].includes(n.reason) ? n.uri : (n.reasonSubject || '');
       const cached = hydratedPostsRef.current.get(relevantUri);
       if (cached && !n.post) n.post = cached;
     });

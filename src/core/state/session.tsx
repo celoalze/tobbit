@@ -85,7 +85,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
 
 
   if (!adapterRef.current) {
-    adapterRef.current = new BlueskyAdapter(DEFAULT_PDS);
+    adapterRef.current = new BlueskyAdapter(DEFAULT_PDS || PUBLIC_PDS);
     agentRef.current = adapterRef.current.getRawAgent();
   }
 
@@ -103,7 +103,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
           await applyOAuthToAgent(adapter.getRawAgent(), session.dpopJkt);
           adapter.hydrateOAuthSession({
             ...session,
-            service: session.service ?? DEFAULT_PDS,
+            service: session.service ?? DEFAULT_PDS ?? PUBLIC_PDS,
           });
         } catch (e) {
           console.warn('[Session] Failed to rehydrate OAuth session', e);
@@ -372,7 +372,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
     let handle = '';
     const finalHandle = handle || did;
     const resolvedPds = did ? await resolvePdsEndpointForDid(did) : null;
-    const service = resolvedPds ?? DEFAULT_PDS;
+    const service = resolvedPds ?? DEFAULT_PDS ?? PUBLIC_PDS;
 
     // 2. Fetch Profile using PUBLIC agent (No Auth required)
     try {

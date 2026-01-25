@@ -88,13 +88,15 @@ export function isValidVideoUrl(url: string): boolean {
   ];
 
   // Add the configured PDS domain to the allowed list if it's not already covered
-  try {
-    const pdsHostname = new URL(DEFAULT_PDS).hostname;
-    if (!videoDomains.includes(pdsHostname)) {
-      videoDomains.push(pdsHostname);
+  if (DEFAULT_PDS) {
+    try {
+      const pdsHostname = new URL(DEFAULT_PDS).hostname;
+      if (!videoDomains.includes(pdsHostname)) {
+        videoDomains.push(pdsHostname);
+      }
+    } catch (e) {
+      // Ignore invalid PDS URLs
     }
-  } catch (e) {
-    // Ignore invalid PDS URLs
   }
 
   const hasVideoDomain = videoDomains.some(domain =>
