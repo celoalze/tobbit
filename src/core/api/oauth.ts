@@ -3,7 +3,7 @@ import * as AuthSession from 'expo-auth-session';
 import { BskyAgent } from '@atproto/api';
 import { GenerateKeyPairResult, exportJWK, generateKeyPair, importJWK, SignJWT, jwtVerify, calculateJwkThumbprint, decodeJwt } from 'jose';
 import { getPdsEndpoint, isValidDidDoc } from '@atproto/common-web';
-import { OAUTH_CLIENT_ID, APP_SCHEME, PLC_URL } from "@core/config";
+import { OAUTH_CLIENT_ID, APP_SCHEME, PLC_URL, getOAuthEndpoints } from "@core/config";
 import * as WebBrowser from 'expo-web-browser';
 import { StorageService } from "@core/services/StorageService";
 import { Platform } from 'react-native';
@@ -630,10 +630,10 @@ export async function applyOAuthToAgent(agent: BskyAgent, dpopJkt?: string) {
             // In session.tsx we don't store tokenEndpoint explicitly in session... 
             // We'll use the one from config for now or try to infer.
             // NOTE: Proper implementation should store endpoints in session.
-            // Assuming OAUTH_TOKEN_ENDPOINT from config is the one we used for this session
-            const { OAUTH_TOKEN_ENDPOINT } = require("@core/config");
-
-            const newToken = await refreshOAuthToken(session.refreshJwt, OAUTH_TOKEN_ENDPOINT, dpopKey, publicJwk);
+            // Use the token endpoint derived from the current PDS URL
+            const pdsUrl = agent.sessionManager.pdsUrl?.toString?.() ?? '';
+            const endpoints = getOAuthEndpoints(pdsUrl);
+            const newToken = await refreshOAuthToken(session.refreshJwt, endpoints.tokenEndpoint, dpopKey, publicJwk);
 
             console.log('[OAuth] Token refresh successful');
 

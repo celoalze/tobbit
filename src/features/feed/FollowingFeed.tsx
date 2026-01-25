@@ -495,13 +495,23 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         );
     }, [isFetchingNextPage, theme]);
 
+    const getFeedItemKey = useCallback((item: AppBskyFeedDefs.FeedViewPost) => {
+        const reason = item?.reason;
+        if (AppBskyFeedDefs.isReasonRepost(reason)) {
+            const byDid = (reason as any)?.by?.did ?? 'unknown';
+            const repostAt = (reason as any)?.indexedAt ?? 'unknown';
+            return `${item.post?.uri ?? 'unknown'}::repost::${byDid}::${repostAt}`;
+        }
+        return item.post?.uri ?? 'unknown';
+    }, []);
+
     // Use FlashList for performance
     // const { FlashList } = require('@shopify/flash-list'); // Removed, using import
 
     return (
         <FlashList
             data={posts}
-            keyExtractor={(item: any) => item.post.uri}
+            keyExtractor={getFeedItemKey}
             renderItem={renderItem}
             estimatedItemSize={80} // ProfileRow height average
             ListHeaderComponent={ListHeaderComponent}

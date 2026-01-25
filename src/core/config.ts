@@ -6,21 +6,10 @@ import { Platform } from 'react-native';
  * =============================================================================
  * 
  * This file is the SINGLE SOURCE OF TRUTH for all network endpoints.
-
- * To switch to a different PDS (Personal Data Server), modify the values below
- * or set the corresponding environment variables.
- * 
- * Environment Variables:
- *   EXPO_PUBLIC_PDS           - Main PDS URL (authentication & data)
- *   EXPO_PUBLIC_PUBLIC_API    - Public API endpoint (unauthenticated reads)
- *   EXPO_PUBLIC_PLC_URL       - PLC Directory (DID resolution)
- *   EXPO_PUBLIC_RELAY_URL     - Relay/Firehose WebSocket
- *   EXPO_PUBLIC_WEB_BASE      - Web app base URL (for share links)
- *   EXPO_PUBLIC_VIDEO_URL     - Video service URL
- *   EXPO_PUBLIC_VIDEO_CDN     - Video CDN URL
- *   EXPO_PUBLIC_APP_URL       - This app's public URL (for OAuth)
- *   EXPO_PUBLIC_PDS_HOST_SUFFIXES - Comma-separated host suffixes treated as hosted PDS (e.g. "example.com,example.net")
- * 
+ *
+ * To switch to a different PDS (Personal Data Server), modify the DEFAULTS
+ * section below.
+ *
  * =============================================================================
  */
 
@@ -33,53 +22,44 @@ export const APP_ID = APP_NAME.toLowerCase(); // Lower-case identifier for stora
 export const APP_SCHEME = "tobbit"; // Native deep-link scheme
 
 // =============================================================================
-// ENV VALIDATION
+// DEFAULT ENDPOINTS (EDIT THESE IF NOT USING ENV)
 // =============================================================================
 
-const REQUIRED_ENV_VARS = [
-    'EXPO_PUBLIC_PDS',
-    'EXPO_PUBLIC_PLC_URL',
-    'EXPO_PUBLIC_WEB_BASE',
-    'EXPO_PUBLIC_APP_URL',
-];
-
-const warnMissingEnv = () => {
-    const env = (typeof process !== 'undefined' ? process.env : undefined) as
-        | Record<string, string | undefined>
-        | undefined;
-    if (!env) return;
-
-    const missing = REQUIRED_ENV_VARS.filter((key) => !env[key]);
-    if (missing.length === 0) return;
-
-    console.warn(
-        `[config] Missing required env vars: ${missing.join(', ')}. ` +
-        'Set them to avoid runtime issues when switching PDS.',
-    );
+const DEFAULTS = {
+    PDS_URL: "https://bsky.social",
+    PUBLIC_API_URL: "https://public.api.bsky.app",
+    PLC_URL: "https://plc.directory",
+    RELAY_URL: "wss://bsky.network",
+    WEB_BASE_URL: "https://bsky.app",
+    VIDEO_URL: "https://video.bsky.app",
+    VIDEO_CDN_URL: "https://video.cdn.bsky.app",
+    APP_URL: "http://localhost:8081",
+    APPVIEW_DID: "did:web:api.bsky.app",
+    STAGING_APPVIEW_DID: "did:web:api.staging.bsky.dev",
+    FRIENDS_FEED_URI: "",
+    PDS_HOST_SUFFIXES: "bsky.social,bsky.network,host.bsky.network",
 };
-
-warnMissingEnv();
 
 // =============================================================================
 // 🔧 PDS CONFIGURATION - EDIT HERE TO SWITCH NETWORKS
 // =============================================================================
 
 export const DEFAULT_PDS: string =
-    process.env.EXPO_PUBLIC_PDS ?? "";
+    DEFAULTS.PDS_URL;
 
 export const PUBLIC_PDS: string =
-    process.env.EXPO_PUBLIC_PUBLIC_API ?? DEFAULT_PDS;
+    DEFAULTS.PUBLIC_API_URL ?? DEFAULT_PDS;
 
 export const PRIMARY_PDS: string = DEFAULT_PDS || PUBLIC_PDS;
 
 export const PLC_URL: string =
-    process.env.EXPO_PUBLIC_PLC_URL ?? "";
+    DEFAULTS.PLC_URL;
 
 export const RELAY_URL: string =
-    process.env.EXPO_PUBLIC_RELAY_URL ?? "";
+    DEFAULTS.RELAY_URL;
 
 export const WEB_APP_BASE: string =
-    process.env.EXPO_PUBLIC_WEB_BASE ?? "";
+    DEFAULTS.WEB_BASE_URL;
 
 // Legacy alias for backwards compatibility
 export const BSKY_APP_BASE = WEB_APP_BASE;
@@ -93,14 +73,14 @@ export const BSKY_APP_BASE = WEB_APP_BASE;
  * API endpoint for video uploads and processing.
  */
 export const VIDEO_BASE_URL: string =
-    process.env.EXPO_PUBLIC_VIDEO_URL ?? "";
+    DEFAULTS.VIDEO_URL;
 
 /**
  * Video CDN URL
  * CDN endpoint for video playback.
  */
 export const VIDEO_CDN_BASE: string =
-    process.env.EXPO_PUBLIC_VIDEO_CDN ?? "";
+    DEFAULTS.VIDEO_CDN_URL;
 
 /**
  * Whitelisted Video Domains
@@ -119,11 +99,11 @@ export const WHITELISTED_VIDEO_DOMAINS: string[] = (() => {
         if (WEB_APP_BASE) {
             configuredDomains.push(new URL(WEB_APP_BASE).hostname);
         }
-        if (process.env.EXPO_PUBLIC_VIDEO_URL) {
-            configuredDomains.push(new URL(process.env.EXPO_PUBLIC_VIDEO_URL).hostname);
+        if (VIDEO_BASE_URL) {
+            configuredDomains.push(new URL(VIDEO_BASE_URL).hostname);
         }
-        if (process.env.EXPO_PUBLIC_VIDEO_CDN) {
-            configuredDomains.push(new URL(process.env.EXPO_PUBLIC_VIDEO_CDN).hostname);
+        if (VIDEO_CDN_BASE) {
+            configuredDomains.push(new URL(VIDEO_CDN_BASE).hostname);
         }
     } catch (e) {
         // Ignore URL parsing errors
@@ -144,6 +124,15 @@ export const OAUTH_AUTHORIZATION_ENDPOINT = `${PRIMARY_PDS}/oauth/authorize`;
 export const OAUTH_TOKEN_ENDPOINT = `${PRIMARY_PDS}/oauth/token`;
 export const OAUTH_PAR_ENDPOINT = `${PRIMARY_PDS}/oauth/par`;
 
+export function getOAuthEndpoints(pdsUrl?: string) {
+    const base = pdsUrl || PRIMARY_PDS;
+    return {
+        authorizationEndpoint: `${base}/oauth/authorize`,
+        tokenEndpoint: `${base}/oauth/token`,
+        parEndpoint: `${base}/oauth/par`,
+    };
+}
+
 /**
  * App Base URL
  * Your app's public URL, required for OAuth redirect.
@@ -151,7 +140,7 @@ export const OAUTH_PAR_ENDPOINT = `${PRIMARY_PDS}/oauth/par`;
  */
 export const BASE_URL = (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin)
     ? window.location.origin
-    : (process.env.EXPO_PUBLIC_APP_URL ?? "");
+    : DEFAULTS.APP_URL;
 
 export const OAUTH_CLIENT_ID = `${BASE_URL}/client-metadata${Platform.OS === 'web' ? '' : '-native'}.json`;
 // Keep simple for now unless native split is required, sibling had a split but I'll stick to this for now unless errors arise, effectively matching sibling's robustness on BASE_URL
@@ -165,22 +154,22 @@ export const OAUTH_CLIENT_ID = `${BASE_URL}/client-metadata${Platform.OS === 'we
  * Override with env vars if you run a custom AppView.
  */
 export const APPVIEW_DID: string =
-    process.env.EXPO_PUBLIC_APPVIEW_DID ?? "";
+    DEFAULTS.APPVIEW_DID;
 export const STAGING_APPVIEW_DID: string =
-    process.env.EXPO_PUBLIC_STAGING_APPVIEW_DID ?? "";
+    DEFAULTS.STAGING_APPVIEW_DID;
 
 /**
  * Push App ID used in registerPush. Should match your app/bundle identifier.
  */
 export const PUSH_APP_ID: string =
-    process.env.EXPO_PUBLIC_PUSH_APP_ID ?? APP_ID;
+    APP_ID;
 
 // =============================================================================
 // FEED DEFAULTS
 // =============================================================================
 
 export const DEFAULT_FRIENDS_FEED_URI: string =
-    process.env.EXPO_PUBLIC_FRIENDS_FEED_URI ?? "";
+    DEFAULTS.FRIENDS_FEED_URI;
 
 export function getAppViewDid(serviceUrl?: string): string {
     if (!serviceUrl) return APPVIEW_DID;
@@ -262,7 +251,7 @@ export interface NetworkConfig {
     };
 }
 
-export const PDS_HOST_SUFFIXES: string[] = (process.env.EXPO_PUBLIC_PDS_HOST_SUFFIXES ?? "")
+export const PDS_HOST_SUFFIXES: string[] = DEFAULTS.PDS_HOST_SUFFIXES
     .split(',')
     .map((item) => item.trim().toLowerCase())
     .filter(Boolean);

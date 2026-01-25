@@ -7,11 +7,12 @@ import { Spinner } from '@/design/components/progress';
 import { AppText } from '@/design/components/typography';
 import { spacing } from '@/design/tokens/spacing';
 import { resumeOAuthFlow } from '@/core/api/oauth';
-import { OAUTH_TOKEN_ENDPOINT } from "@/core/config";
+import { DEFAULT_PDS, PUBLIC_PDS, getOAuthEndpoints } from "@/core/config";
 import { useSession } from '@/core/state/session';
 
 const OAUTH_CHANNEL = 'tobbit-oauth';
 const OAUTH_STORAGE_KEY = 'tobbit-oauth-result-v1';
+const OAUTH_SERVICE_KEY = 'tobbit-oauth-service-v1';
 
 const styles = StyleSheet.create({
     container: {
@@ -35,14 +36,14 @@ export default function OAuthCallback() {
         WebBrowser.maybeCompleteAuthSession();
 
         // 2. Fallback: Check if we are in a lost popup / redirect context
-        const notifyMainWindow = (url: string) => {
+        const notifyMainWindow = (url: string, serviceUrl?: string | null) => {
             if (typeof window === 'undefined') {
                 return false;
             }
 
             if ('BroadcastChannel' in window) {
                 const channel = new BroadcastChannel(OAUTH_CHANNEL);
-                channel.postMessage({ type: 'oauth', url });
+                channel.postMessage({ type: 'oauth', url, serviceUrl });
                 channel.close();
                 return true;
             }
@@ -50,7 +51,7 @@ export default function OAuthCallback() {
             try {
                 window.localStorage?.setItem(
                     OAUTH_STORAGE_KEY,
-                    JSON.stringify({ url, ts: Date.now() })
+                    JSON.stringify({ url, serviceUrl, ts: Date.now() })
                 );
                 return true;
             } catch (e) {
@@ -74,7 +75,8 @@ export default function OAuthCallback() {
                 } else if (hasCode) {
                     // Redirect flow (Opener lost or blocked). Notify main window and close.
                     const url = window.location.href;
-                    const notified = notifyMainWindow(url);
+                    const storedServiceUrl = window.localStorage?.getItem(OAUTH_SERVICE_KEY);
+                    const notified = notifyMainWindow(url, storedServiceUrl);
                     if (notified) {
                         setStatus("Login complete. Closing...");
                         setTimeout(() => window.close(), 1000);
@@ -83,7 +85,9 @@ export default function OAuthCallback() {
 
                     setStatus("Resuming session locally...");
                     try {
-                        const token = await resumeOAuthFlow(url, OAUTH_TOKEN_ENDPOINT);
+                        const service = storedServiceUrl || DEFAULT_PDS || PUBLIC_PDS;
+                        const endpoints = getOAuthEndpoints(service);
+                        const token = await resumeOAuthFlow(url, endpoints.tokenEndpoint);
                         const did = token.sub;
                         if (!did) {
                             throw new Error("No DID (sub) in token response");

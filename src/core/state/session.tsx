@@ -8,7 +8,7 @@ import { BlueskyAdapter } from "@/core/api/adapters/BlueskyAdapter";
 const SecureStore: any = Platform.OS !== "web" ? require("expo-secure-store") : null;
 
 import { loadReadState, ReadState, saveReadState } from "@core/sync/readState";
-import { DEFAULT_PDS, OAUTH_AUTHORIZATION_ENDPOINT, OAUTH_TOKEN_ENDPOINT, OAUTH_PAR_ENDPOINT, PUBLIC_PDS, PLC_URL } from "@core/config";
+import { DEFAULT_PDS, PUBLIC_PDS, PLC_URL, getOAuthEndpoints } from "@core/config";
 import { useDebouncedCallback } from "use-debounce";
 import { queryClient } from "./queryClient";
 import { authorizeWithPKCE, applyOAuthToAgent, TokenResponse, resolvePdsEndpointForDid } from '@core/api/oauth';
@@ -44,7 +44,7 @@ interface SessionContextType {
   unreadCounts: UnreadCounts;
   loading: boolean;
   login: (handleOrEmail: string, appPasword: string, serviceUrl?: string) => Promise<void>;
-  loginOAuth: () => Promise<void>;
+  loginOAuth: (serviceUrl?: string) => Promise<void>;
   completeOAuth: (token: TokenResponse) => Promise<void>;
   logout: () => Promise<void>;
   setReadState: (did: string, lastRead: string, lastReadUri: string) => void;
@@ -419,11 +419,12 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
   };
 
 
-  const loginOAuth = async () => {
+  const loginOAuth = async (serviceUrl?: string) => {
+    const endpoints = getOAuthEndpoints(serviceUrl || DEFAULT_PDS || PUBLIC_PDS);
     const token = await authorizeWithPKCE({
-      authorizationEndpoint: OAUTH_AUTHORIZATION_ENDPOINT,
-      pushedAuthorizationRequestEndpoint: OAUTH_PAR_ENDPOINT,
-      tokenEndpoint: OAUTH_TOKEN_ENDPOINT,
+      authorizationEndpoint: endpoints.authorizationEndpoint,
+      pushedAuthorizationRequestEndpoint: endpoints.parEndpoint,
+      tokenEndpoint: endpoints.tokenEndpoint,
     });
 
     await completeOAuth(token);

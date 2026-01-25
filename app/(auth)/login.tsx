@@ -8,13 +8,16 @@ import { useSession } from '@/core/state/session';
 import { TextInput } from '@/design/components/inputs';
 import { AppText } from '@/design/components/typography/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StorageService } from '@/core/services/StorageService';
 import { resumeOAuthFlow } from '@/core/api/oauth';
-import { OAUTH_TOKEN_ENDPOINT } from '@/core/config';
+import { DEFAULT_PDS, PUBLIC_PDS, getOAuthEndpoints } from '@/core/config';
 import { fontSize } from '@/design/tokens/typography';
 
 const { width } = Dimensions.get('window');
 const OAUTH_CHANNEL = 'tobbit-oauth';
 const OAUTH_STORAGE_KEY = 'tobbit-oauth-result-v1';
+const OAUTH_SERVICE_KEY = 'tobbit-oauth-service-v1';
+const LAST_SERVICE_URL_KEY = 'tobbit-last-service-url-v1';
 
 const LoginScreen = () => {
   const { login, loginOAuth, completeOAuth } = useSession();
@@ -28,7 +31,7 @@ const LoginScreen = () => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [serviceUrl, setServiceUrl] = useState('https://bsky.social');
+  const [serviceUrl, setServiceUrl] = useState(DEFAULT_PDS);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   useEffect(() => {
@@ -37,7 +40,7 @@ const LoginScreen = () => {
     }
 
     let isActive = true;
-    const handleUrl = async (url: string) => {
+    const handleUrl = async (url: string, oauthServiceUrl?: string | null) => {
       if (!isActive || oauthHandledRef.current) {
         return;
       }
@@ -45,7 +48,9 @@ const LoginScreen = () => {
       setLoading(true);
       setError('');
       try {
-        const token = await resumeOAuthFlow(url, OAUTH_TOKEN_ENDPOINT);
+        const service = oauthServiceUrl || serviceUrl || DEFAULT_PDS || PUBLIC_PDS;
+        const endpoints = getOAuthEndpoints(service);
+        const token = await resumeOAuthFlow(url, endpoints.tokenEndpoint);
         await completeOAuth(token);
         router.replace('/(tabs)/feed');
       } catch (e: any) {
@@ -64,7 +69,7 @@ const LoginScreen = () => {
       channel = new BroadcastChannel(OAUTH_CHANNEL);
       channel.onmessage = (event) => {
         if (event?.data?.type === 'oauth' && event.data.url) {
-          handleUrl(event.data.url);
+          handleUrl(event.data.url, event.data.serviceUrl);
         }
       };
     }
@@ -76,7 +81,7 @@ const LoginScreen = () => {
       try {
         const data = JSON.parse(event.newValue);
         if (data?.url) {
-          handleUrl(data.url);
+          handleUrl(data.url, data.serviceUrl);
         }
       } catch (e) {
         console.warn('Failed to parse OAuth storage payload', e);
@@ -92,7 +97,7 @@ const LoginScreen = () => {
       try {
         const data = JSON.parse(existing);
         if (data?.url) {
-          handleUrl(data.url);
+          handleUrl(data.url, data.serviceUrl);
         }
       } catch (e) {
         console.warn('Failed to parse pending OAuth payload', e);
@@ -108,17 +113,54 @@ const LoginScreen = () => {
       }
       window.removeEventListener('storage', storageHandler);
     };
-  }, [completeOAuth, router]);
+  }, [completeOAuth, router, serviceUrl]);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadLastServiceUrl = async () => {
+      try {
+        const stored = await StorageService.general.getItem(LAST_SERVICE_URL_KEY);
+        if (stored && isMounted) {
+          setServiceUrl(stored);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    };
+    void loadLastServiceUrl();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const validateServiceUrl = (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return t('auth.serviceUrlRequired', 'Service URL is required.');
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (!['http:', 'https:'].includes(parsed.protocol)) {
+        return t('auth.serviceUrlInvalid', 'Service URL must be http or https.');
+      }
+    } catch {
+      return t('auth.serviceUrlInvalid', 'Service URL is invalid.');
+    }
+    return null;
+  };
 
   const handleLogin = async () => {
     setLoading(true);
     setError('');
     try {
-      let finalHandle = handle.trim().toLowerCase();
-      if (!finalHandle.includes('@') && !finalHandle.includes('.')) {
-        finalHandle += '.bsky.social';
+      const finalHandle = handle.trim();
+      const urlError = validateServiceUrl(serviceUrl);
+      if (urlError) {
+        setError(urlError);
+        return;
       }
-      await login(finalHandle, password.trim(), serviceUrl);
+      await StorageService.general.setItem(LAST_SERVICE_URL_KEY, serviceUrl.trim());
+      await login(finalHandle, password.trim(), serviceUrl.trim());
       router.replace('/(tabs)/feed');
     } catch (e: any) {
       console.error(e);
@@ -138,7 +180,7 @@ const LoginScreen = () => {
         <View style={styles.card}>
 
           <AppText variant="h3" style={[styles.headerTitle, { color: theme.colors.textPrimary }]}>
-            {t('auth.enterAccount', 'Log in with your Bluesky account')}
+            {t('auth.enterAccount', 'Log in with your account')}
           </AppText>
 
           <View style={[styles.inputContainer, { backgroundColor: theme.colors.surface }]}>
@@ -215,7 +257,20 @@ const LoginScreen = () => {
               try {
                 setLoading(true);
                 if (Platform.OS === 'web') {
-                  void loginOAuth()
+                  const urlError = validateServiceUrl(serviceUrl);
+                  if (urlError) {
+                    setError(urlError);
+                    setLoading(false);
+                    return;
+                  }
+                  if (typeof window !== 'undefined') {
+                    window.localStorage?.setItem(
+                      OAUTH_SERVICE_KEY,
+                      serviceUrl || DEFAULT_PDS || ''
+                    );
+                    await StorageService.general.setItem(LAST_SERVICE_URL_KEY, serviceUrl.trim());
+                  }
+                  void loginOAuth(serviceUrl)
                     .then(() => {
                       if (!oauthHandledRef.current) {
                         oauthHandledRef.current = true;
@@ -228,7 +283,14 @@ const LoginScreen = () => {
                       setLoading(false);
                     });
                 } else {
-                  await loginOAuth();
+                  const urlError = validateServiceUrl(serviceUrl);
+                  if (urlError) {
+                    setError(urlError);
+                    setLoading(false);
+                    return;
+                  }
+                  await StorageService.general.setItem(LAST_SERVICE_URL_KEY, serviceUrl.trim());
+                  await loginOAuth(serviceUrl);
                   router.replace('/(tabs)/feed');
                   setLoading(false);
                 }
@@ -249,7 +311,7 @@ const LoginScreen = () => {
               contentFit="contain"
             />
             <AppText variant="body" style={[styles.oauthButtonText, { color: theme.colors.textPrimary }]}>
-              {t('auth.loginWithBluesky', 'Continue with Bluesky')}
+              {t('auth.loginWithBluesky', 'Continue with OAuth')}
             </AppText>
             <AppText style={[styles.arrow, { color: theme.colors.textSecondary, fontSize: fontSize.xl }]}>›</AppText>
           </TouchableOpacity>
