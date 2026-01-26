@@ -22,7 +22,7 @@ import PostCardSkeleton from './PostCardSkeleton';
 import { normalizeFeed } from './feedLayout';
 import { Stack, AppText } from '@/design/components';
 import { DEFAULT_FOLLOWING_FEED_PREFERENCES } from '@/features/feed/hooks/useFollowingFeedPreferences';
-import { filterOutRepliesFromFeed } from '@/core/utils/feedFilters';
+import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 
 type SearchFilter = 'top' | 'new' | 'photo' | 'video' | 'link';
 
@@ -125,11 +125,9 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                 });
                 if (!res.success) throw new Error('Failed to fetch timeline');
                 // Following feed: apply global reply filter + user prefs
-                const base = filterOutRepliesFromFeed(res.data.feed);
+                const base = filterFeedItemsForApp(res.data.feed);
                 const filtered = base.filter((item) => {
-                    const isQuotePost = hasQuoteEmbed(item?.post?.embed);
                     const isRepost = AppBskyFeedDefs.isReasonRepost(item?.reason);
-                    if (DEFAULT_FOLLOWING_FEED_PREFERENCES.hideQuotePosts && isQuotePost) return false;
                     if (DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts && isRepost) return false;
                     return true;
                 });
@@ -142,7 +140,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                     cursor: pageParam,
                 });
                 if (!res.success) throw new Error('Failed to fetch custom feed');
-                const feed = normalizeFeed(filterOutRepliesFromFeed(res.data.feed));
+                const feed = normalizeFeed(filterFeedItemsForApp(res.data.feed));
                 return { feed, cursor: res.data.cursor };
             } else if (type === 'author' && authorDid) {
                 let apiFilter = filter;
@@ -178,7 +176,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                 }
                 // filter === 'all' implies no client-side filtering, showing everything returned by posts_with_replies
 
-                return { feed: normalizeFeed(filterOutRepliesFromFeed(feed)), cursor };
+                return { feed: normalizeFeed(filterFeedItemsForApp(feed)), cursor };
             } else if (type === 'liked') {
                 if (!agent.session) return { feed: [], cursor: undefined };
                 const likeRes = await agent.com.atproto.repo.listRecords({
@@ -196,7 +194,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                 const feed: AppBskyFeedDefs.FeedViewPost[] = postsRes.data.posts.map((post) => ({
                     post,
                 }));
-                return { feed: normalizeFeed(filterOutRepliesFromFeed(feed)), cursor: likeRes.data.cursor };
+                return { feed: normalizeFeed(filterFeedItemsForApp(feed)), cursor: likeRes.data.cursor };
             } else if (type === 'search' && searchQuery) {
                 if (!agent.session) return { feed: [], cursor: undefined };
                 const params: any = {
@@ -222,7 +220,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                 const feed: AppBskyFeedDefs.FeedViewPost[] = posts.map((post) => ({
                     post,
                 }));
-                return { feed: normalizeFeed(filterOutRepliesFromFeed(feed)), cursor: res.data.cursor };
+                return { feed: normalizeFeed(filterFeedItemsForApp(feed)), cursor: res.data.cursor };
             } else if (type === 'saved') {
                 if (!agent.session) return { feed: [], cursor: undefined };
                 const res = await agent.app.bsky.bookmark.getBookmarks({
@@ -233,7 +231,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                 const feed: AppBskyFeedDefs.FeedViewPost[] = res.data.bookmarks.map((b: any) => ({
                     post: b.item,
                 }));
-                return { feed: normalizeFeed(filterOutRepliesFromFeed(feed)), cursor: res.data.cursor };
+                return { feed: normalizeFeed(filterFeedItemsForApp(feed)), cursor: res.data.cursor };
             } else if (type === 'list' && feedUri) {
                 const res = await agent.app.bsky.feed.getListFeed({
                     list: feedUri,
@@ -241,7 +239,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                     cursor: pageParam,
                 });
                 if (!res.success) throw new Error('Failed to fetch list feed');
-                const feed = normalizeFeed(filterOutRepliesFromFeed(res.data.feed));
+                const feed = normalizeFeed(filterFeedItemsForApp(res.data.feed));
                 return { feed, cursor: res.data.cursor };
             }
         } catch (e) {

@@ -1,7 +1,7 @@
 import { ISocialAgent } from "@/core/interfaces/ISocialAgent";
 import { AppBskyFeedDefs } from "@atproto/api";
 import { LoggerService } from "@/core/services/LoggerService";
-import { filterOutRepliesFromFeed } from "@/core/utils/feedFilters";
+import { filterFeedItemsForApp } from "@/core/services/ContentFilterService";
 
 export class FeedService {
     constructor(private adapter: ISocialAgent) { }
@@ -16,7 +16,7 @@ export class FeedService {
             }
 
             return {
-                feed: filterOutRepliesFromFeed(data.feed),
+                feed: filterFeedItemsForApp(data.feed),
                 cursor: data.cursor
             };
         } catch (error) {
@@ -30,7 +30,7 @@ export class FeedService {
             const agent = this.adapter.getRawAgent();
             const { data } = await agent.getAuthorFeed(params);
             return {
-                feed: filterOutRepliesFromFeed(data.feed),
+                feed: filterFeedItemsForApp(data.feed),
                 cursor: data.cursor
             };
         } catch (error) {

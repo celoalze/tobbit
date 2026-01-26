@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLightbox, LightboxMediaItem } from './LightboxContext';
 import { Icon } from '@/design/components/icons';
-import { Image } from 'expo-image';
+import { ZoomableImage } from './components/ZoomableImage';
 import { AppText } from '@/design/components';
 import { useTheme } from '@/design/theme';
 import UniversalVideoPlayer from '@/core/utils/VideoPlayer';
@@ -64,27 +64,7 @@ export const LightboxOverlay = () => {
 
     if (!isVisible) return null;
 
-    const renderItem = ({ item }: { item: LightboxMediaItem }) => {
-        return (
-            <View style={{ width, height, justifyContent: 'center', alignItems: 'center', backgroundColor: 'transparent' }}>
-                {item.type === 'video' ? (
-                    <View style={{ width: '100%', height: '100%' }}>
-                        <UniversalVideoPlayer
-                            videoUrl={item.uri}
-                            isActive={true}
-                            showControlsOverlay={true}
-                        />
-                    </View>
-                ) : (
-                    <Image
-                        source={{ uri: item.uri }}
-                        style={{ width: '100%', height: '100%' }}
-                        contentFit="contain"
-                    />
-                )}
-            </View>
-        );
-    };
+
 
     return (
         <Modal
@@ -102,12 +82,32 @@ export const LightboxOverlay = () => {
                 <FlatList
                     ref={flatListRef}
                     data={media}
-                    renderItem={renderItem}
+                    renderItem={({ item }) => (
+                        <View style={{ width, height, justifyContent: 'center', alignItems: 'center', backgroundColor: 'transparent' }}>
+                            {item.type === 'video' ? (
+                                <View style={{ width: '100%', height: '100%' }}>
+                                    <UniversalVideoPlayer
+                                        videoUrl={item.uri}
+                                        isActive={true}
+                                        showControlsOverlay={true}
+                                    />
+                                </View>
+                            ) : (
+                                <ZoomableImage
+                                    uri={item.uri}
+                                    width={width}
+                                    height={height}
+                                    onZoomChange={(isZoomed) => {
+                                        flatListRef.current?.setNativeProps({ scrollEnabled: !isZoomed });
+                                    }}
+                                />
+                            )}
+                        </View>
+                    )}
                     keyExtractor={(_, index) => index.toString()}
                     horizontal
                     pagingEnabled
                     showsHorizontalScrollIndicator={false}
-                    // initialScrollIndex={currentIndex} // Removed to avoid "index out of range" if layout not ready, handled by effect
                     getItemLayout={getItemLayout}
                     onScroll={onScroll}
                     scrollEventThrottle={16}
@@ -130,7 +130,7 @@ export const LightboxOverlay = () => {
                     </TouchableOpacity>
 
                     {/* Placeholder for right side actions (download, share) */}
-                    <View style={{ width: 40 }} />
+                    <View style={{ width: 40 }} pointerEvents="none" />
                 </View>
 
                 {/* Navigation Arrows (Web mainly, or large screens) */}

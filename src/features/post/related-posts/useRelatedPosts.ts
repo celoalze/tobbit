@@ -3,13 +3,11 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
 import {
     AppBskyFeedDefs,
-    AppBskyEmbedExternal,
     AppBskyEmbedImages,
     AppBskyEmbedRecordWithMedia,
-    AppBskyEmbedRecord,
-    AppBskyEmbedVideo
 } from '@atproto/api';
 import { extractKeywords, extractHashtags } from '@/core/utils/keyword-extraction';
+import { isMediaOnlyPostView } from '@/core/services/ContentFilterService';
 
 interface UseRelatedPostsProps {
     post: AppBskyFeedDefs.PostView | undefined;
@@ -91,16 +89,7 @@ const isOriginalPost = (item: AppBskyFeedDefs.FeedViewPost): boolean => {
     // 2. Filter out Replies
     if (record.reply) return false;
 
-    // 3. Filter out Quotes
-    if (post.embed) {
-        if (AppBskyEmbedRecord.isView(post.embed)) return false;
-        if (AppBskyEmbedRecordWithMedia.isView(post.embed)) return false;
-        // 4. Filter out external link previews and any other embeds that are not image/video
-        if (AppBskyEmbedExternal.isView(post.embed)) return false;
-        if (!AppBskyEmbedImages.isView(post.embed) && !AppBskyEmbedVideo.isView(post.embed)) return false;
-    }
-
-    return true;
+    return isMediaOnlyPostView(post);
 };
 
 /**

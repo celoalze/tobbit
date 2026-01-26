@@ -16,6 +16,7 @@ import { formatNumber } from '@/core/utils/format';
 import { useLayoutMode } from '@/core/hooks/useLayoutMode';
 import { Icon } from '@/design/components/icons';
 import { getProfileUrl } from '@/core/config';
+import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import * as Clipboard from 'expo-clipboard';
 import { Grids } from '@/design/components/lists';
 import { useRouter } from 'expo-router';
@@ -33,24 +34,6 @@ interface ProfileDetailsPanelProps {
 }
 
 const PANEL_WIDTH = 380;
-
-const hasImageEmbed = (embed: any): boolean => {
-    if (!embed) return false;
-    if (AppBskyEmbedImages.isView(embed)) return true;
-    if (AppBskyEmbedRecordWithMedia.isView(embed)) {
-        return AppBskyEmbedImages.isView((embed as any).media);
-    }
-    return false;
-};
-
-const hasVideoEmbed = (embed: any): boolean => {
-    if (!embed) return false;
-    if (AppBskyEmbedVideo.isView(embed)) return true;
-    if (AppBskyEmbedRecordWithMedia.isView(embed)) {
-        return AppBskyEmbedVideo.isView((embed as any).media);
-    }
-    return false;
-};
 
 const getEmbedPreview = (embed: any) => {
     if (!embed) return null;
@@ -198,11 +181,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
                 filter: 'posts_no_replies' as any,
             });
             if (!res.success) throw new Error('Failed to fetch author media');
-            const feed = res.data.feed.filter(item =>
-                !item.reason &&
-                !item.reply &&
-                (hasImageEmbed(item.post.embed) || hasVideoEmbed(item.post.embed))
-            );
+            const feed = filterFeedItemsForApp(res.data.feed).filter(item => !item.reason);
             return { items: feed, cursor: res.data.cursor };
         },
         getNextPageParam: (lastPage) => lastPage.cursor,

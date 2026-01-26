@@ -15,7 +15,7 @@ import { List } from '@/design/components/lists/Lists';
 import { Stack, AppText } from '@/design/components';
 import { Grids } from '@/design/components/lists';
 import { getProfilesBatched } from '@/core/utils/getProfilesBatched';
-import { filterOutRepliesFromFeed } from '@/core/utils/feedFilters';
+import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 
 interface SearchResultsProps {
   query: string;
@@ -202,7 +202,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
       const items: AppBskyFeedDefs.FeedViewPost[] = posts.map((post) => ({
         post,
       }));
-      return { items: filterOutRepliesFromFeed(items), cursor };
+      return { items: filterFeedItemsForApp(items), cursor };
     }
   });
 

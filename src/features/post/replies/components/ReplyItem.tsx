@@ -159,7 +159,7 @@ export const ReplyItem = React.memo(function ReplyItem({
             <TouchableOpacity onPress={onProfilePress} accessibilityRole="button">
                 <Avatar
                     uri={author.avatar}
-                    size={24}
+                    size={16}
                     label={author.displayName?.charAt(0) || author.handle.charAt(0)}
                 />
             </TouchableOpacity>

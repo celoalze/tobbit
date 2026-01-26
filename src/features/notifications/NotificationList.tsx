@@ -8,6 +8,7 @@ import useNotifications, { AppNotification } from './useNotifications';
 import NotificationRow from './NotificationRow';
 import { Spinner } from '@/design/components/progress';
 import { AppText } from '@/design/components/typography/AppText';
+import { shouldKeepNotification } from '@/core/services/ContentFilterService';
 
 interface Props {
   selectedFilter: string;
@@ -22,8 +23,9 @@ const NotificationList = ({ selectedFilter, ListHeaderComponent }: Props) => {
   const { notifications, isLoading, error, loadMore, refetch, isRefetching } = useNotifications();
 
   const filteredNotifications = useMemo(() => {
+    const visibleNotifications = notifications.filter(n => shouldKeepNotification(n.reason, n.post));
     if (selectedFilter === 'All') {
-      return notifications;
+      return visibleNotifications;
     }
     let filterKey = selectedFilter.toLowerCase();
     if (filterKey.endsWith('s')) {
@@ -35,7 +37,7 @@ const NotificationList = ({ selectedFilter, ListHeaderComponent }: Props) => {
     if (filterKey === 'follower') {
       filterKey = 'follow';
     }
-    return notifications.filter(n => n.reason === filterKey);
+    return visibleNotifications.filter(n => n.reason === filterKey);
   }, [notifications, selectedFilter]);
 
   const showSidebar = Platform.OS === 'web' && width >= 1280;

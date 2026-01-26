@@ -118,7 +118,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
             }
             rightActions={[
               ...(isCurrentUser ? [] : [{
-                icon: (isSubscribed ? 'alert-filled' : 'alert') as any,
+                icon: (isSubscribed ? 'alert-on-filled' : 'alert') as any,
                 onPress: () => handleHeaderAction('notification'),
                 accessibilityLabel: isSubscribed
                   ? t('profile.notificationsOn', 'Notifications on')

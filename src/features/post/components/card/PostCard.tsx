@@ -80,7 +80,7 @@ const EmbedImages = React.memo(({ images, fullHeight, priority = 'normal' }: { i
         const finalRatio = Math.max(0.4, Math.min(aspectRatio, 2.5));
 
         return (
-            <View style={{ width: '100%', aspectRatio: fullHeight ? undefined : finalRatio, height: fullHeight ? 300 : undefined, borderRadius: radius.md, overflow: 'hidden', marginTop: spacing.xs }}>
+            <View style={{ width: '100%', aspectRatio: fullHeight ? undefined : finalRatio, height: fullHeight ? 300 : undefined, borderRadius: radius.lg, overflow: 'hidden', marginTop: spacing.xs }}>
                 {renderImage(getDisplayUri(images[0]), { width: '100%', height: '100%' }, 0)}
             </View>
         );
@@ -89,10 +89,10 @@ const EmbedImages = React.memo(({ images, fullHeight, priority = 'normal' }: { i
     // Grid Layouts
     if (count === 2) {
         return (
-            <View style={{ flexDirection: 'row', width: '100%', aspectRatio: 2, borderRadius: radius.md, overflow: 'hidden', gap: spacing.xxs, marginTop: spacing.xs }}>
+            <View style={{ flexDirection: 'row', width: '100%', aspectRatio: 2, borderRadius: radius.lg, overflow: 'hidden', gap: spacing.xxs, marginTop: spacing.xs }}>
                 {images.map((img, i) => (
                     <View key={i} style={{ flex: 1 }}>
-                        {renderImage(getDisplayUri(img), { width: '100%', height: '100%', borderRadius: radius.md }, i)}
+                        {renderImage(getDisplayUri(img), { width: '100%', height: '100%', borderRadius: radius.lg }, i)}
                     </View>
                 ))}
             </View>
@@ -101,16 +101,16 @@ const EmbedImages = React.memo(({ images, fullHeight, priority = 'normal' }: { i
 
     if (count === 3) {
         return (
-            <View style={{ flexDirection: 'row', width: '100%', aspectRatio: 2, borderRadius: radius.md, overflow: 'hidden', gap: spacing.xxs, marginTop: spacing.xs }}>
+            <View style={{ flexDirection: 'row', width: '100%', aspectRatio: 2, borderRadius: radius.lg, overflow: 'hidden', gap: spacing.xxs, marginTop: spacing.xs }}>
                 <View style={{ flex: 1 }}>
-                    {renderImage(getDisplayUri(images[0]), { width: '100%', height: '100%', borderRadius: radius.md }, 0)}
+                    {renderImage(getDisplayUri(images[0]), { width: '100%', height: '100%', borderRadius: radius.lg }, 0)}
                 </View>
                 <View style={{ flex: 1, gap: spacing.xxs }}>
                     <View style={{ flex: 1 }}>
-                        {renderImage(getDisplayUri(images[1]), { width: '100%', height: '100%', borderRadius: radius.md }, 1)}
+                        {renderImage(getDisplayUri(images[1]), { width: '100%', height: '100%', borderRadius: radius.lg }, 1)}
                     </View>
                     <View style={{ flex: 1 }}>
-                        {renderImage(getDisplayUri(images[2]), { width: '100%', height: '100%', borderRadius: radius.md }, 2)}
+                        {renderImage(getDisplayUri(images[2]), { width: '100%', height: '100%', borderRadius: radius.lg }, 2)}
                     </View>
                 </View>
             </View>
@@ -121,8 +121,8 @@ const EmbedImages = React.memo(({ images, fullHeight, priority = 'normal' }: { i
     return (
         <View style={{ width: '100%', aspectRatio: 1, borderRadius: radius.md, overflow: 'hidden', gap: spacing.xxs, marginTop: spacing.xs }}>
             <View style={{ flex: 1, flexDirection: 'row', gap: spacing.xxs }}>
-                <View style={{ flex: 1 }}>{renderImage(getDisplayUri(images[0]), { width: '100%', height: '100%', borderRadius: radius.md }, 0)}</View>
-                <View style={{ flex: 1 }}>{renderImage(getDisplayUri(images[1]), { width: '100%', height: '100%', borderRadius: radius.md }, 1)}</View>
+                <View style={{ flex: 1 }}>{renderImage(getDisplayUri(images[0]), { width: '100%', height: '100%', borderRadius: radius.lg }, 0)}</View>
+                <View style={{ flex: 1 }}>{renderImage(getDisplayUri(images[1]), { width: '100%', height: '100%', borderRadius: radius.lg }, 1)}</View>
             </View>
             <View style={{ flex: 1, flexDirection: 'row', gap: spacing.xxs }}>
                 <View style={{ flex: 1 }}>{renderImage(getDisplayUri(images[2]), { width: '100%', height: '100%', borderRadius: radius.md }, 2)}</View>
@@ -230,7 +230,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
     const { record, author, likeCount, replyCount, repostCount, bookmarkCount, indexedAt } = post as any;
     const isRepost = AppBskyFeedDefs.isReasonRepost(reason);
     const repostBy = isRepost ? (reason as AppBskyFeedDefs.ReasonRepost).by : null;
-    const effectiveIndexedAt = (isRepost && (reason as any)?.indexedAt) ? (reason as any).indexedAt : indexedAt;
+    const repostIndexedAt = (isRepost && (reason as any)?.indexedAt) ? (reason as any).indexedAt : indexedAt;
 
     const [isLiked, setIsLiked] = useState(!!post.viewer?.like);
     const [totalLikes, setTotalLikes] = useState(likeCount || 0);
@@ -343,15 +343,22 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
         navigateToPost();
     }, [isRepost, repostBy?.handle, router, navigateToPost]);
 
-    const timeAgo = useMemo(() => {
-        const date = new Date(effectiveIndexedAt);
+    const handleContentPress = useCallback(() => {
+        navigateToPost();
+    }, [navigateToPost]);
+
+    const formatTimeAgo = useCallback((timestamp: string) => {
+        const date = new Date(timestamp);
         const now = new Date();
         const diff = (now.getTime() - date.getTime()) / 1000;
         if (diff < 60) return 'Just now';
         if (diff < 3600) return `${Math.floor(diff / 60)}m`;
         if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
         return date.toLocaleDateString();
-    }, [effectiveIndexedAt]);
+    }, []);
+
+    const postTimeAgo = useMemo(() => formatTimeAgo(indexedAt), [formatTimeAgo, indexedAt]);
+    const repostTimeAgo = useMemo(() => formatTimeAgo(repostIndexedAt), [formatTimeAgo, repostIndexedAt]);
 
     const renderEmbed = () => {
         const embed = post.embed;
@@ -442,50 +449,6 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
     const isDesktop = width > 768;
     const isQuotePost = AppBskyEmbedRecord.isView(post.embed) || AppBskyEmbedRecordWithMedia.isView(post.embed);
 
-    // --- Context Deduction ---
-    const repostEmbed = useMemo(() => {
-        if (!isRepost) return null;
-
-        const embed = post.embed;
-        let images: AppBskyEmbedImages.ViewImage[] | undefined;
-        let video: AppBskyEmbedVideo.View | undefined;
-        let external: AppBskyEmbedExternal.View | undefined;
-
-        if (AppBskyEmbedImages.isView(embed)) {
-            images = embed.images;
-        } else if (AppBskyEmbedVideo.isView(embed)) {
-            video = embed;
-        } else if (AppBskyEmbedExternal.isView(embed)) {
-            external = embed;
-        } else if (AppBskyEmbedRecordWithMedia.isView(embed)) {
-            const media = embed.media;
-            if (AppBskyEmbedImages.isView(media)) images = media.images;
-            if (AppBskyEmbedVideo.isView(media)) video = media;
-            if (AppBskyEmbedExternal.isView(media)) external = media;
-        }
-
-        return (
-            <PostEmbed
-                quote={{
-                    text: (record as any)?.text,
-                    images,
-                    video,
-                    external,
-                    author: {
-                        displayName: author.displayName,
-                        handle: author.handle,
-                        avatar: author.avatar,
-                    },
-                    indexedAt,
-                }}
-                icon="repost"
-                actionText={t('feed.reposted', 'Reposted')}
-                onPress={() => router.push(`/post/${encodeURIComponent(post.uri)}`)}
-            />
-        );
-    }, [isRepost, post.embed, record, author, indexedAt, router, post.uri]);
-
-
     return (
         <View style={[{
             padding: spacing.sm,
@@ -498,32 +461,44 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                 {/* Content Column */}
                 <View style={{ flex: 1 }}>
 
+                    {isRepost && repostBy && (
+                        <TouchableOpacity onPress={navigateToActivity} activeOpacity={0.9}>
+                            <Row align="center" gap="xxs" style={{ marginBottom: spacing.xxs }}>
+                                <Icon name="arrow-repeat-all" size={16} color={theme.colors.textSecondary} />
+                                <AppText style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary }}>
+                                    {t('feed.reposted', 'Reshared')} {t('common.by', 'by')} @{repostBy.handle}
+                                </AppText>
+                                <AppText style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary }}>
+                                    {' · '}{repostTimeAgo}
+                                </AppText>
+                            </Row>
+                        </TouchableOpacity>
+                    )}
+
                     {/* Header: Name & Time & Action */}
                     <View style={{ marginBottom: 0 }}>
                         {(() => {
-                            // Effective Actor (Author or Reposter)
-                            const actor = isRepost && repostBy ? repostBy : author;
-                            const displayName = actor.displayName || actor.handle;
-                            const avatarUri = actor.avatar || '';
-                            const profilePath = `/profile/${actor.handle}`;
+                            const displayName = author.displayName || author.handle;
+                            const avatarUri = author.avatar || '';
+                            const profilePath = `/profile/${author.handle}`;
 
                             const onDataPress = () => router.push(profilePath as any);
 
                             return (
                                 <Row align="center" gap="xxs">
                                     <TouchableOpacity onPress={onDataPress}>
-                                        <Avatar uri={avatarUri} size={24} />
+                                        <Avatar uri={avatarUri} size={16} />
                                     </TouchableOpacity>
 
                                     <AppText
                                         style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary, flex: 1 }}
                                         numberOfLines={1}
                                     >
-                                        <AppText onPress={onDataPress} style={{ fontSize: fontSize.smPlus, color: theme.colors.textPrimary, fontWeight: '600' }}>
+                                        <AppText onPress={onDataPress} style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary, fontWeight: '400' }}>
                                             {displayName}
                                         </AppText>
                                         <AppText style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary, marginLeft: spacing.xxs }}>
-                                            {timeAgo}
+                                            {'· '}{postTimeAgo}
                                         </AppText>
                                     </AppText>
 
@@ -539,17 +514,12 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                         overflow: 'hidden',
                     }}>
                         {/* NEW: Context Lines (Replies & Quotes & Reposts) */}
-                        {/* Reposts render as PostEmbed instead of context line */}
 
 
                         {/* Content */}
-                        <TouchableOpacity onPress={navigateToActivity} activeOpacity={0.9}>
+                        <TouchableOpacity onPress={handleContentPress} activeOpacity={0.9}>
                             <View style={{ paddingTop: spacing.xxs }}>
-                                {isRepost ? (
-                                    <>
-                                        {repostEmbed}
-                                    </>
-                                ) : isQuotePost ? (
+                                {isQuotePost ? (
                                     <>
                                         {/* Media/Quote Embeds first */}
                                         {renderEmbed()}

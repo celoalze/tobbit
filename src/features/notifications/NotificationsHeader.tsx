@@ -13,7 +13,6 @@ const filters = [
   { id: 'Likes', labelKey: 'notifications.filters.likes' },
   { id: 'Replies', labelKey: 'notifications.filters.replies' },
   { id: 'Mentions', labelKey: 'notifications.filters.mentions' },
-  { id: 'Quotes', labelKey: 'notifications.filters.quotes' },
   { id: 'Reposts', labelKey: 'notifications.filters.reposts' },
   { id: 'Followers', labelKey: 'notifications.filters.followers' },
 ];

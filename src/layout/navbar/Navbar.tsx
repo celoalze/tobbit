@@ -10,7 +10,7 @@ import { useComposer } from '@/core/contexts/ComposerContext';
 import { useSession } from '@/core/state/session';
 import { useLayout } from '@/core/contexts/LayoutContext';
 import { normalizeFeed } from '@/features/feed/feedLayout';
-import { filterOutRepliesFromFeed } from '@/core/utils/feedFilters';
+import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 
 import { AppText } from '@/design/components/typography/AppText';
 import { Row } from '@/design/components/lists';
@@ -147,7 +147,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
                         cursor: pageParam as string | undefined,
                     });
                     if (!res.success) throw new Error('Failed to fetch timeline');
-                    return { feed: normalizeFeed(filterOutRepliesFromFeed(res.data.feed)), cursor: res.data.cursor };
+                    return { feed: normalizeFeed(filterFeedItemsForApp(res.data.feed)), cursor: res.data.cursor };
                 },
                 initialPageParam: undefined as string | undefined,
                 staleTime: 1000 * 60,
@@ -234,7 +234,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
                             filter: 'posts_no_replies',
                         });
                         if (!res.success) throw new Error('Failed to fetch author feed');
-                        return { feed: normalizeFeed(filterOutRepliesFromFeed(res.data.feed)), cursor: res.data.cursor };
+                        return { feed: normalizeFeed(filterFeedItemsForApp(res.data.feed)), cursor: res.data.cursor };
                     },
                     initialPageParam: undefined as string | undefined,
                     staleTime: 1000 * 60,
