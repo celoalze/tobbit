@@ -106,7 +106,7 @@ function AuthGuard() {
     const inAuthGroup = segments[0] === "(auth)";
 
     if (session && inAuthGroup) {
-      router.replace("/(tabs)/feed");
+      router.replace("/(tabs)/inbox");
     } else if (!session && !inAuthGroup) {
       // Check if the current route is public
       const isPublicPath = segments.some(segment => PUBLIC_ROUTES.includes(segment));

@@ -54,6 +54,7 @@
   },
   "navigation": {
     "feed": "Feed",
+    "inbox": "Inbox",
     "home": "Página inicial",
     "search": "Pesquisar",
     "create": "Criar",

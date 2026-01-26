@@ -13,7 +13,7 @@ export default function ProfileAlias() {
     const { handle } = useLocalSearchParams<{ handle: string }>();
 
     if (!handle) {
-        return <Redirect href="/feed" />;
+        return <Redirect href="/inbox" />;
     }
 
     return <Redirect href={`/profile/${handle}`} />;

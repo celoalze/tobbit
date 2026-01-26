@@ -10,7 +10,7 @@ export default function PostAlias() {
     const { handle, uri } = useLocalSearchParams<{ handle: string; uri: string }>();
 
     if (!handle || !uri) {
-        return <Redirect href="/feed" />;
+        return <Redirect href="/inbox" />;
     }
 
     return <Redirect href={`/profile/${handle}/post/${uri}`} />;

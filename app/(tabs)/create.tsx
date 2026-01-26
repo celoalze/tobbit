@@ -23,7 +23,7 @@ export default function CreatePostScreen() {
         if (router.canGoBack()) {
             router.back();
         } else {
-            router.push('/(tabs)/feed');
+            router.push('/(tabs)/inbox');
         }
     };
 

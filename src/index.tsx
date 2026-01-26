@@ -1,6 +1,6 @@
-// Redirect root path to the main Feed route to avoid "Unmatched Route" on "/".
+// Redirect root path to the main Inbox route to avoid "Unmatched Route" on "/".
 import { Redirect } from 'expo-router';
 
 export default function Index() {
-  return <Redirect href="/(tabs)/feed" />;
+  return <Redirect href="/(tabs)/inbox" />;
 }

@@ -183,7 +183,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
       return;
     }
 
-    router.replace('/(tabs)/feed');
+    router.replace('/(tabs)/inbox');
   };
 
   const handleProfilePress = useCallback((handle: string) => {

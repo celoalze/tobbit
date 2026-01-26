@@ -3,7 +3,7 @@ export type RouteLoader = { loader: () => Promise<{ default: any }> } | null;
 type ExactMap = Record<string, () => Promise<{ default: any }>>;
 
 export const exactRouteLoaders: ExactMap = {
-  '/feed': () => import('../../app/(tabs)/feed'),
+  '/inbox': () => import('../../app/(tabs)/inbox'),
   '/search': () => import('../../app/(tabs)/search'),
   '/notifications': () => import('../../app/(tabs)/notifications'),
   '/more': () => import('../../app/(tabs)/more'),

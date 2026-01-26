@@ -15,14 +15,14 @@ import { FeedFilterBar } from '@/features/feed/components/FeedFilterBar';
 
 import { useSelectedFeed } from '@/features/feed/hooks/useSelectedFeed';
 
-interface FeedScreenProps {
+interface InboxScreenProps {
     /**
      * When true, skips the Screen wrapper (used when embedded in SectionPane desktop layout)
      */
     embedded?: boolean;
 }
 
-export default function FeedScreen({ embedded = false }: FeedScreenProps = {}) {
+export default function InboxScreen({ embedded = false }: InboxScreenProps = {}) {
     const { t } = useTranslation();
     const router = useRouter();
     const theme = useTheme();
@@ -85,13 +85,13 @@ export default function FeedScreen({ embedded = false }: FeedScreenProps = {}) {
     const feedContent = (
         <>
             <SeoHead
-                title={`${t('navigation.feed')} - ${APP_NAME}`}
+                title={`${t('navigation.inbox', 'Inbox')} - ${APP_NAME}`}
                 description={t('feed.seoDescription', `Latest posts from people you follow on ${APP_NAME}.`)}
             />
 
             <View>
                 <Header
-                    title={t('navigation.feed')}
+                    title={t('navigation.inbox', 'Inbox')}
                     showSearch
                     searchInput={{
                         placeholder: t('common.search'),

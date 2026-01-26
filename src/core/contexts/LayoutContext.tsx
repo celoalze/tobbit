@@ -6,7 +6,7 @@ const MOBILE_BREAKPOINT = 768;
 const TABLET_BREAKPOINT = 1024;
 
 type LayoutMode = 'mobile' | 'tablet' | 'desktop';
-type SectionType = 'feed' | 'search' | 'notifications' | 'saved' | 'lists' | 'settings';
+type SectionType = 'inbox' | 'search' | 'notifications' | 'saved' | 'lists' | 'settings';
 
 interface LayoutContextType {
     layoutMode: LayoutMode;
@@ -27,7 +27,7 @@ const LayoutContext = createContext<LayoutContextType | undefined>(undefined);
 export const LayoutProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const { width, height } = useWindowDimensions();
     const [showDetailsPanel, setShowDetailsPanel] = useState(false);
-    const [activeSection, setActiveSection] = useState<SectionType>('feed');
+    const [activeSection, setActiveSection] = useState<SectionType>('inbox');
 
     const layoutMode: LayoutMode =
         width < MOBILE_BREAKPOINT ? 'mobile' :

@@ -1,8 +1,8 @@
 import { Redirect } from "expo-router";
 
 /**
- * Tabs index redirects to /feed to avoid duplicate feed pages
+ * Tabs index redirects to /inbox to avoid duplicate inbox pages
  */
 export default function TabsIndexRedirect() {
-  return <Redirect href="/(tabs)/feed" />;
+  return <Redirect href="/(tabs)/inbox" />;
 }

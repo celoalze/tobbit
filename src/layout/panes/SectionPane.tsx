@@ -7,7 +7,7 @@ import { useLayout } from '@/core/contexts/LayoutContext';
 // Import Screen Components to render manually
 // Note: Relative imports are used to reach into the app directory.
 // Ideally these screens should be in src/features for clearer architecture.
-import FeedScreen from '../../../app/(tabs)/feed/index';
+import InboxScreen from '../../../app/(tabs)/inbox/index';
 import SearchScreen from '../../../app/(tabs)/search';
 import NotificationsScreen from '../../../app/(tabs)/notifications';
 import SavedScreen from '../../../app/(tabs)/saved';
@@ -20,7 +20,7 @@ interface SectionPaneProps {
     width?: number;
     /** Whether the Slot is being rendered inside this pane (for Section Routes) */
     renderSlot?: boolean;
-    /** whether to show feed (legacy prop, now handled via activeSection logic if needed) */
+    /** whether to show inbox (legacy prop, now handled via activeSection logic if needed) */
     showFeed?: boolean;
     /** Children (typically the Slot component when renderSlot is true) */
     children?: React.ReactNode;
@@ -33,7 +33,7 @@ interface SectionPaneProps {
  * 1. If `renderSlot` is true (URL is exactly a section route), render `children` (Slot).
  * 2. If `renderSlot` is false (URL is a Page/Detail route), we are in "Persistent Mode".
  *    - We use `activeSection` from LayoutContext to decide what to show in Column 1.
- *    - Default is 'feed'.
+ *    - Default is 'inbox'.
  * 
  * Note: Screen components are imported and rendered directly to ensure a single source
  * of truth for each section's header and content (avoids duplication).
@@ -58,11 +58,11 @@ export const SectionPane = React.memo<SectionPaneProps>(({
                 return <ListsScreen />;
             case 'settings':
                 return <SettingsScreen />;
-            case 'feed':
+            case 'inbox':
             default:
-                // Use FeedScreen directly - single source of truth for the feed header
+                // Use InboxScreen directly - single source of truth for the inbox header
                 // Pass embedded=true to skip the Screen wrapper on desktop
-                return <FeedScreen embedded />;
+                return <InboxScreen embedded />;
         }
     };
 

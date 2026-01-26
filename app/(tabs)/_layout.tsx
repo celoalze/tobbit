@@ -4,7 +4,7 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ headerShown: false, tabBarStyle: { display: 'none' } }}>
       <Tabs.Screen name="index" />
-      <Tabs.Screen name="feed" />
+      <Tabs.Screen name="inbox" />
       <Tabs.Screen name="search" />
 
       <Tabs.Screen name="create" />

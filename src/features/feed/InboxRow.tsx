@@ -104,8 +104,8 @@ export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle
                                             style={{
                                                 width: Math.round(MEDIA_HEIGHT * MEDIA_ASPECT),
                                                 height: MEDIA_HEIGHT,
-                                                borderRadius: roundness.md,
-                                                backgroundColor: theme.colors.surfaceVariant,
+                                                borderRadius: roundness.lg,
+                                                backgroundColor: theme.colors.surface,
                                             }}
                                             contentFit="cover"
                                             transition={150}
@@ -121,10 +121,10 @@ export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle
                                                 bottom: 0,
                                                 justifyContent: 'center',
                                                 alignItems: 'center',
-                                                backgroundColor: 'rgba(0,0,0,0.25)',
-                                                borderRadius: roundness.md,
+                                                backgroundColor: 'theme.colors.surface',
+                                                borderRadius: roundness.lg,
                                             }}>
-                                                <Icon name="play" size={22} color="#FFFFFF" />
+                                                <Icon name="play-filled" size={20} color="#FFFFFF" />
                                             </View>
                                         )}
                                         {isLast && (

@@ -59,6 +59,7 @@
   },
   "navigation": {
     "feed": "Feed",
+    "inbox": "Inbox",
     "home": "Home",
     "search": "Search",
     "create": "Create",

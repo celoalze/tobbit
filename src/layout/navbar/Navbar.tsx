@@ -137,7 +137,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
             });
         }
 
-        if (key === 'feed') {
+        if (key === 'inbox') {
             if (!agent?.session) return;
             queryClient.prefetchInfiniteQuery({
                 queryKey: ['feed', 'timeline', undefined, undefined, undefined, undefined, agent?.session?.did, undefined],
@@ -246,7 +246,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
 
 
     const fullMenu: NavItem[] = [
-        { key: 'feed', filledIcon: 'home-filled', outlineIcon: 'home', label: t('navigation.home', 'Home'), route: '/feed' },
+        { key: 'inbox', filledIcon: 'mail-inbox-filled', outlineIcon: 'mail-inbox', label: t('navigation.inbox', 'Inbox'), route: '/inbox' },
         { key: 'search', filledIcon: 'search-filled', outlineIcon: 'search', label: t('navigation.search', 'Search'), route: '/search' },
         { key: 'create', filledIcon: 'plus-filled', outlineIcon: 'plus', label: t('navigation.create', 'Create'), isAction: true },
         { key: 'notifications', filledIcon: 'alert-filled', outlineIcon: 'alert', label: t('navigation.notifications', 'Notifications'), route: '/notifications' },
@@ -304,12 +304,11 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
     const isActive = (item: NavItem) => {
         // Special Handling for Single Highlight Logic
 
-        // 1. Is this the Feed (Home) icon?
-        // Home is active IF activeSection is 'feed' AND we are NOT on a persistent persistent Detail route that has its own tab (Profile).
-        // If we are on Profile, we want Profile to be blue, Home to be gray (even though Home is technically the sidebar).
-        // 1. Is this the Feed (Home) icon?
-        if (item.key === 'feed') {
-            return activeSection === 'feed';
+        // 1. Is this the Inbox (Home) icon?
+        // Inbox is active IF activeSection is 'inbox' AND we are NOT on a persistent persistent Detail route that has its own tab (Profile).
+        // If we are on Profile, we want Profile to be blue, Inbox to be gray (even though Inbox is technically the sidebar).
+        if (item.key === 'inbox') {
+            return activeSection === 'inbox';
         }
 
         // 2. Is this the active Sidebar Section? (Lists, Search, Saved, Notifications)
@@ -319,14 +318,14 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         }
 
         // 3. Fallback for Route-based items (Profile)
-        // Only active if the URL matches AND we are in the default 'feed' sidebar context.
+        // Only active if the URL matches AND we are in the default 'inbox' sidebar context.
         // If I am in 'lists' sidebar, I don't want Profile to be blue (Lists should be blue).
         if (!item.route) return false;
 
         const isRouteMatch = pathname === item.route || pathname.startsWith(`${item.route}/`);
 
         if (isRouteMatch) {
-            if (activeSection === 'feed') return true;
+            if (activeSection === 'inbox') return true;
             // If activeSection is something else (e.g. lists), we return false to let Lists be the only active item.
             return false;
         }
@@ -364,7 +363,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
             <View style={{ paddingTop: 12, paddingBottom: 12 }}>
                 <TouchableRipple
                     accessibilityRole="button"
-                    onPress={() => router.push('/feed')}
+                    onPress={() => router.push('/inbox')}
                     style={[styles.sidebarButton, { alignSelf: isSlim ? 'center' : 'flex-start' }]}
                 >
                     <Row align="center">

@@ -43,7 +43,7 @@ const PAGE_ROUTES = [
  * Structure:
  * [Navbar fixed] | [Section ~380px] | [Page/Content flex]
  * 
- * - Feed routes: Feed in Column 1, placeholder in Column 2
+ * - Inbox routes: Inbox in Column 1, placeholder in Column 2
  * - Section routes (search, notifications): Slot in Column 1, placeholder in Column 2
  * - Page routes (profile, post): Feed in Column 1, Slot in Column 2
  */
@@ -64,16 +64,16 @@ const DesktopLayoutWithSlot = () => {
     pathname.startsWith(route)
   );
 
-  const isFeedRoute = pathname === '/' ||
-    pathname === '/feed' ||
+  const isInboxRoute = pathname === '/' ||
+    pathname === '/inbox' ||
     pathname === '/(tabs)' ||
-    pathname === '/(tabs)/feed';
+    pathname === '/(tabs)/inbox';
 
   // Determine where Slot should render
   // Section routes: Slot in Column 1
   // Page routes: Slot in Column 2 (feed stays in Column 1)
-  // Feed routes: Slot in Column 1 (shows feed screen)
-  const slotInColumn1 = (isSectionRoute || isFeedRoute) && showSectionPane;
+  // Inbox routes: Slot in Column 1 (shows inbox screen)
+  const slotInColumn1 = (isSectionRoute || isInboxRoute) && showSectionPane;
   const slotInColumn2 = isPageRoute || !showSectionPane;
 
   return (
@@ -86,7 +86,7 @@ const DesktopLayoutWithSlot = () => {
       {/* Column 1: Section Pane - Desktop only */}
       {/* CRITICAL: renderSlot MUST be passed when children contain <Slot />
           Without it, SectionPane ignores children and renders manual section,
-          breaking navigation from / and /feed routes. See: LayoutContext.SECTION_ROUTES */}
+          breaking navigation from / and /inbox routes. See: LayoutContext.SECTION_ROUTES */}
       {showSectionPane && (
         <SectionPane
           width={500}
@@ -114,7 +114,7 @@ const MobileLayoutWithSlot = () => {
   const { theme } = useAppTheme();
   const pathname = usePathname();
 
-  const tabPaths = ['/feed', '/search', '/create', '/notifications', '/more'];
+  const tabPaths = ['/inbox', '/search', '/create', '/notifications', '/more'];
   const isTabsRoute = pathname === '/' ||
     (pathname.includes('/(tabs)') && !pathname.includes('/settings')) ||
     (tabPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`)) &&
