@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
 import { useTheme } from '@/design/theme';
 import { AppBskyActorDefs } from '@atproto/api';
 
@@ -7,6 +8,11 @@ import { Avatar, Icon } from '@/design/components/icons';
 import { Row, Stack, AppText } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
+import { roundness } from '@/design/tokens/layout';
+
+const MEDIA_HEIGHT = 100;
+const MEDIA_ASPECT = 1.5;
+const MEDIA_MAX_ITEMS = 4;
 
 interface ProfileRowProps {
     profile: AppBskyActorDefs.ProfileViewBasic | AppBskyActorDefs.ProfileView;
@@ -17,10 +23,16 @@ interface ProfileRowProps {
     time?: string;
     style?: ViewStyle;
     isUnread?: boolean;
+    mediaPreview?: {
+        type: 'images' | 'video';
+        thumbs: string[];
+    };
 }
 
-export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle, subtitleIcon, time, style, isUnread }: ProfileRowProps) => {
+export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle, subtitleIcon, time, style, isUnread, mediaPreview }: ProfileRowProps) => {
     const theme = useTheme();
+    const mediaThumbs = mediaPreview?.thumbs?.filter(Boolean) ?? [];
+    const showMedia = mediaThumbs.length > 0;
 
     return (
         <TouchableOpacity
@@ -36,7 +48,7 @@ export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle
             ]}
         >
             <Row align="start" gap="sm">
-                <Avatar uri={profile.avatar} size={48} />
+                <Avatar uri={profile.avatar} size={40} />
 
                 <Stack style={{ flex: 1, justifyContent: 'center' }} gap="xxs">
                     <Row justify="space-between" align="center">
@@ -80,6 +92,63 @@ export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle
                             }} />
                         )}
                     </Row>
+
+                    {showMedia && (
+                        <Row align="center" gap="xxs" style={{ marginTop: spacing.xxs }}>
+                            {mediaThumbs.slice(0, MEDIA_MAX_ITEMS).map((uri, index) => {
+                                const isLast = index === MEDIA_MAX_ITEMS - 1 && mediaThumbs.length > MEDIA_MAX_ITEMS;
+                                return (
+                                    <View key={`${uri}-${index}`} style={{ position: 'relative' }}>
+                                        <Image
+                                            source={{ uri }}
+                                            style={{
+                                                width: Math.round(MEDIA_HEIGHT * MEDIA_ASPECT),
+                                                height: MEDIA_HEIGHT,
+                                                borderRadius: roundness.md,
+                                                backgroundColor: theme.colors.surfaceVariant,
+                                            }}
+                                            contentFit="cover"
+                                            transition={150}
+                                            cachePolicy="memory-disk"
+                                            recyclingKey={uri}
+                                        />
+                                        {mediaPreview?.type === 'video' && index === 0 && (
+                                            <View style={{
+                                                position: 'absolute',
+                                                top: 0,
+                                                left: 0,
+                                                right: 0,
+                                                bottom: 0,
+                                                justifyContent: 'center',
+                                                alignItems: 'center',
+                                                backgroundColor: 'rgba(0,0,0,0.25)',
+                                                borderRadius: roundness.md,
+                                            }}>
+                                                <Icon name="play" size={22} color="#FFFFFF" />
+                                            </View>
+                                        )}
+                                        {isLast && (
+                                            <View style={{
+                                                position: 'absolute',
+                                                top: 0,
+                                                left: 0,
+                                                right: 0,
+                                                bottom: 0,
+                                                justifyContent: 'center',
+                                                alignItems: 'center',
+                                                backgroundColor: 'rgba(0,0,0,0.45)',
+                                                borderRadius: roundness.md,
+                                            }}>
+                                                <AppText style={{ color: '#fff', fontSize: fontSize.xxs, fontWeight: '600' }}>
+                                                    +{mediaThumbs.length - MEDIA_MAX_ITEMS}
+                                                </AppText>
+                                            </View>
+                                        )}
+                                    </View>
+                                );
+                            })}
+                        </Row>
+                    )}
                 </Stack>
             </Row>
         </TouchableOpacity>
@@ -93,6 +162,11 @@ export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle
         prev.subtitle === next.subtitle &&
         prev.time === next.time &&
         prev.isUnread === next.isUnread &&
-        prev.subtitleIcon === next.subtitleIcon
+        prev.subtitleIcon === next.subtitleIcon &&
+        prev.mediaPreview?.type === next.mediaPreview?.type &&
+        (prev.mediaPreview?.thumbs?.length ?? 0) === (next.mediaPreview?.thumbs?.length ?? 0) &&
+        (prev.mediaPreview?.thumbs?.[0] ?? '') === (next.mediaPreview?.thumbs?.[0] ?? '') &&
+        (prev.mediaPreview?.thumbs?.[1] ?? '') === (next.mediaPreview?.thumbs?.[1] ?? '') &&
+        (prev.mediaPreview?.thumbs?.[2] ?? '') === (next.mediaPreview?.thumbs?.[2] ?? '')
     );
 });

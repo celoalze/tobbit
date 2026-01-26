@@ -16,7 +16,7 @@ import { formatNumber } from '@/core/utils/format';
 import { useLayoutMode } from '@/core/hooks/useLayoutMode';
 import { Icon } from '@/design/components/icons';
 import { getProfileUrl } from '@/core/config';
-import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
+import { filterFeedItemsForApp, isMediaOnlyPostView } from '@/core/services/ContentFilterService';
 import * as Clipboard from 'expo-clipboard';
 import { Grids } from '@/design/components/lists';
 import { useRouter } from 'expo-router';
@@ -181,7 +181,9 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
                 filter: 'posts_no_replies' as any,
             });
             if (!res.success) throw new Error('Failed to fetch author media');
-            const feed = filterFeedItemsForApp(res.data.feed).filter(item => !item.reason);
+            const feed = filterFeedItemsForApp(res.data.feed)
+                .filter(item => !item.reason)
+                .filter(item => isMediaOnlyPostView(item.post));
             return { items: feed, cursor: res.data.cursor };
         },
         getNextPageParam: (lastPage) => lastPage.cursor,

@@ -7,11 +7,6 @@ import {
     AppBskyFeedDefs,
 } from '@atproto/api';
 
-const getEmbed = (item: AppBskyFeedDefs.FeedViewPost) => {
-    const record = item?.post?.record as any;
-    return item?.post?.embed ?? record?.embed;
-};
-
 export const isMediaOnlyPostView = (post: AppBskyFeedDefs.PostView): boolean => {
     const record = post?.record as any;
     const embed = post?.embed ?? record?.embed;
@@ -24,6 +19,18 @@ export const isMediaOnlyPostView = (post: AppBskyFeedDefs.PostView): boolean => 
     return false;
 };
 
+export const isSupportedPostView = (post: AppBskyFeedDefs.PostView): boolean => {
+    const record = post?.record as any;
+    const embed = post?.embed ?? record?.embed;
+
+    if (!embed) return true;
+    if (AppBskyEmbedRecord.isView(embed) || AppBskyEmbedRecordWithMedia.isView(embed)) return false;
+    if (AppBskyEmbedExternal.isView(embed)) return true;
+    if (AppBskyEmbedImages.isView(embed)) return true;
+    if (AppBskyEmbedVideo.isView(embed)) return true;
+    return false;
+};
+
 export const isSupportedFeedItem = (item: AppBskyFeedDefs.FeedViewPost): boolean => {
     const record = item?.post?.record as any;
     const isReply = !!item?.reply || !!record?.reply;
@@ -31,13 +38,7 @@ export const isSupportedFeedItem = (item: AppBskyFeedDefs.FeedViewPost): boolean
     const isRepostOfReply = isRepost && !!record?.reply;
     if (isReply || isRepostOfReply) return false;
 
-    const embed = getEmbed(item);
-    if (!embed) return false;
-    if (AppBskyEmbedRecord.isView(embed) || AppBskyEmbedRecordWithMedia.isView(embed)) return false;
-    if (AppBskyEmbedExternal.isView(embed)) return false;
-    if (AppBskyEmbedImages.isView(embed)) return true;
-    if (AppBskyEmbedVideo.isView(embed)) return true;
-    return false;
+    return isSupportedPostView(item.post);
 };
 
 export const filterFeedItemsForApp = (
@@ -57,5 +58,5 @@ export const shouldKeepNotification = (
         return reason === 'like' || reason === 'repost';
     }
 
-    return isMediaOnlyPostView(post);
+    return isSupportedPostView(post);
 };

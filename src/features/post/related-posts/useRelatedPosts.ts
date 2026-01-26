@@ -7,7 +7,7 @@ import {
     AppBskyEmbedRecordWithMedia,
 } from '@atproto/api';
 import { extractKeywords, extractHashtags } from '@/core/utils/keyword-extraction';
-import { isMediaOnlyPostView } from '@/core/services/ContentFilterService';
+import { isSupportedPostView } from '@/core/services/ContentFilterService';
 
 interface UseRelatedPostsProps {
     post: AppBskyFeedDefs.PostView | undefined;
@@ -89,7 +89,7 @@ const isOriginalPost = (item: AppBskyFeedDefs.FeedViewPost): boolean => {
     // 2. Filter out Replies
     if (record.reply) return false;
 
-    return isMediaOnlyPostView(post);
+    return isSupportedPostView(post);
 };
 
 /**

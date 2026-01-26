@@ -492,7 +492,6 @@ export function ProfileFeed({
                 }}
                 style={{ marginBottom: 0 }}
                 showBottomDivider={item.showDivider}
-            // PostCard handles its own navigation usually? Or we need to check onPress
             />
         );
     }, [router, theme, activePostUri, variant, t, width]);

@@ -78,6 +78,36 @@ const hasQuoteEmbed = (embed: any): boolean => {
     return false;
 };
 
+const getMediaPreview = (embed: any) => {
+    if (!embed) return null;
+
+    const hasImage = (e: any) => AppBskyEmbedImages.isView(e) || (e?.$type === 'app.bsky.embed.images#view');
+    const hasVideo = (e: any) => AppBskyEmbedVideo.isView(e) || (e?.$type === 'app.bsky.embed.video#view');
+    const hasRecordWithMedia = (e: any) => AppBskyEmbedRecordWithMedia.isView(e) || (e?.$type === 'app.bsky.embed.recordWithMedia#view');
+
+    if (hasImage(embed)) {
+        const thumbs = (embed.images ?? []).map((img: any) => img?.thumb || img?.fullsize).filter(Boolean);
+        return thumbs.length ? { type: 'images' as const, thumbs } : null;
+    }
+
+    if (hasVideo(embed)) {
+        return embed.thumbnail ? { type: 'video' as const, thumbs: [embed.thumbnail] } : null;
+    }
+
+    if (hasRecordWithMedia(embed)) {
+        const media = embed.media;
+        if (hasImage(media)) {
+            const thumbs = (media.images ?? []).map((img: any) => img?.thumb || img?.fullsize).filter(Boolean);
+            return thumbs.length ? { type: 'images' as const, thumbs } : null;
+        }
+        if (hasVideo(media)) {
+            return media.thumbnail ? { type: 'video' as const, thumbs: [media.thumbnail] } : null;
+        }
+    }
+
+    return null;
+};
+
 export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
     const {
         type,
@@ -407,6 +437,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
 
         const { embed } = post;
         const isQuotePost = hasQuoteEmbed(embed);
+        const mediaPreview = getMediaPreview(embed);
 
         // Generate snippet
         let snippet = (record as any).text || '';
@@ -455,6 +486,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                 subtitleIcon={icon}
                 time={timeString}
                 isUnread={isUnread}
+                mediaPreview={mediaPreview}
                 onPress={() => {
                     if (isUnread && !isSearch && !isReply && !isRepostOfReply) {
                         handleReadState(activityAuthor.did, indexedAt, post.uri);
@@ -511,7 +543,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
             data={posts}
             keyExtractor={getFeedItemKey}
             renderItem={renderItem}
-            estimatedItemSize={80} // ProfileRow height average
+            estimatedItemSize={110} // ProfileRow height average with media previews
             ListHeaderComponent={ListHeaderComponent}
             ListFooterComponent={renderFooter}
             ListEmptyComponent={renderEmptyComponent}
