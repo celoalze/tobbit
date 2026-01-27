@@ -38,6 +38,7 @@ const DEFAULTS = {
     STAGING_APPVIEW_DID: "did:web:api.staging.bsky.dev",
     FRIENDS_FEED_URI: "",
     PDS_HOST_SUFFIXES: "bsky.social,bsky.network,host.bsky.network",
+    INBOX_API_URL: "",
 };
 
 // =============================================================================
@@ -144,6 +145,11 @@ export const BASE_URL = (Platform.OS === 'web' && typeof window !== 'undefined' 
 
 export const OAUTH_CLIENT_ID = `${BASE_URL}/client-metadata${Platform.OS === 'web' ? '' : '-native'}.json`;
 // Keep simple for now unless native split is required, sibling had a split but I'll stick to this for now unless errors arise, effectively matching sibling's robustness on BASE_URL
+
+// Inbox aggregation API (web-only by default). Override with EXPO_PUBLIC_INBOX_API_URL.
+export const INBOX_API_URL: string = (typeof process !== 'undefined' && (process as any)?.env?.EXPO_PUBLIC_INBOX_API_URL)
+    ? (process as any).env.EXPO_PUBLIC_INBOX_API_URL
+    : (Platform.OS === 'web' ? `${BASE_URL}/api/inbox` : DEFAULTS.INBOX_API_URL);
 
 // =============================================================================
 // PUSH NOTIFICATIONS
