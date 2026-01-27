@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -121,19 +121,54 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         onProfilePress,
     } = props;
 
-    const { agent, api, session, readState, readStateVersion, setReadState, markAllAsRead } = useSession();
+    const { agent, api, session, readState, readStateVersion, setReadState, markAllAsRead, markReadForAuthors } = useSession();
     const theme = useTheme();
     const { t } = useTranslation();
     const router = useRouter();
     const latestByAuthorRef = useRef(new Map<string, AppBskyFeedDefs.FeedViewPost>());
+    const readStateTimestamps = useMemo(() => {
+        const channels = new Map<string, number>();
+        const global = readState?.globalLastRead ? Date.parse(readState.globalLastRead) : 0;
+        const entries = readState?.channels ? Object.entries(readState.channels) : [];
+        for (const [did, value] of entries) {
+            if (value?.lastRead) {
+                const ts = Date.parse(value.lastRead);
+                if (!Number.isNaN(ts)) channels.set(did, ts);
+            }
+        }
+        return { global, channels };
+    }, [readState, readStateVersion]);
+    const mediaPreviewCacheRef = useRef(new Map<string, { type: 'images' | 'video'; thumbs: string[] } | null>());
     const INBOX_TARGET_UNIQUE = 40;
     const INBOX_SEEN_AUTHORS_LIMIT = 1500;
+    const isLocalhost = typeof window !== 'undefined'
+        && /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(window.location.hostname);
 
     React.useImperativeHandle(ref, () => ({
         markAllAsRead: () => {
             markAllAsRead();
+        },
+        markAllAsReadInFeed: () => {
+            const items = Array.from(latestByAuthorRef.current.values()).map((item) => {
+                const isThreadReply = !!item?.reply || !!(item?.post?.record as any)?.reply;
+                const isRepost = AppBskyFeedDefs.isReasonRepost(item.reason) && !isThreadReply;
+                const activityAuthor = isRepost ? (item.reason as any).by : item.post.author;
+                const indexedAt = isRepost ? (item.reason as any).indexedAt : item.post.indexedAt;
+                return {
+                    did: activityAuthor.did,
+                    lastRead: indexedAt,
+                    lastReadUri: item.post.uri,
+                };
+            }).filter((item) => !!item.did && !!item.lastRead && !!item.lastReadUri);
+
+            markReadForAuthors(items);
         }
     }));
+
+    useEffect(() => {
+        mediaPreviewCacheRef.current.clear();
+    }, [type, authorDid, searchQuery, searchFilter, feedUri, filter, agent?.session?.did]);
+
     const fetchFeed = async ({ pageParam }: { pageParam?: string }) => {
         if (!api) return { feed: [], cursor: undefined };
 
@@ -143,38 +178,42 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         try {
             if (type === 'timeline') {
                 if (!agent.session) return { feed: [], cursor: undefined };
-                const canUseInboxApi = !!INBOX_API_URL && !!session?.accessJwt;
+                const canUseInboxApi = !!INBOX_API_URL && !!session?.accessJwt && !isLocalhost;
                 if (canUseInboxApi) {
-                    const seenAuthors = Array.from(latestByAuthorRef.current.keys()).slice(-INBOX_SEEN_AUTHORS_LIMIT);
-                    const pdsUrl = session?.service ?? (agent as any)?.sessionManager?.pdsUrl?.toString?.() ?? DEFAULT_PDS;
-                    const response = await fetch(INBOX_API_URL, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({
-                            cursor: pageParam,
-                            seenAuthors,
-                            targetUnique: INBOX_TARGET_UNIQUE,
-                            accessJwt: session?.accessJwt,
-                            pdsUrl,
-                            hideReposts: DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts,
-                        }),
-                    });
+                    try {
+                        const seenAuthors = Array.from(latestByAuthorRef.current.keys()).slice(-INBOX_SEEN_AUTHORS_LIMIT);
+                        const pdsUrl = session?.service ?? (agent as any)?.sessionManager?.pdsUrl?.toString?.() ?? DEFAULT_PDS;
+                        const response = await fetch(INBOX_API_URL, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                cursor: pageParam,
+                                seenAuthors,
+                                targetUnique: INBOX_TARGET_UNIQUE,
+                                accessJwt: session?.accessJwt,
+                                pdsUrl,
+                                hideReposts: DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts,
+                            }),
+                        });
 
-                    if (!response.ok) {
-                        throw new Error(`Inbox API error: ${response.status}`);
+                        if (!response.ok) {
+                            throw new Error(`Inbox API error: ${response.status}`);
+                        }
+
+                        const data = await response.json();
+                        const base = filterFeedItemsForApp(data.feed ?? [], { cacheKey: readStateVersion });
+                        const filtered = base.filter((item) => {
+                            const isRepost = AppBskyFeedDefs.isReasonRepost(item?.reason);
+                            if (DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts && isRepost) return false;
+                            return true;
+                        });
+                        const feed = normalizeFeed(filtered);
+                        return { feed, cursor: data.cursor };
+                    } catch (err) {
+                        console.warn('[FollowingFeed] Inbox API failed, falling back to direct timeline.', err);
                     }
-
-                    const data = await response.json();
-                    const base = filterFeedItemsForApp(data.feed ?? [], { cacheKey: readStateVersion });
-                    const filtered = base.filter((item) => {
-                        const isRepost = AppBskyFeedDefs.isReasonRepost(item?.reason);
-                        if (DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts && isRepost) return false;
-                        return true;
-                    });
-                    const feed = normalizeFeed(filtered);
-                    return { feed, cursor: data.cursor };
                 }
 
                 let cursor = pageParam;
@@ -482,9 +521,10 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         const indexedAt = isRepost ? reason.indexedAt : post.indexedAt;
 
         // Optimized time calculation (simple heuristic first)
-        const date = new Date(indexedAt);
+        const indexedAtTs = Date.parse(indexedAt);
+        const date = new Date(indexedAtTs);
         const now = Date.now();
-        const diff = (now - date.getTime()) / 1000;
+        const diff = (now - indexedAtTs) / 1000;
 
         let timeString;
         if (diff < 60) timeString = 'Now';
@@ -495,7 +535,16 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
 
         const { embed } = post;
         const isQuotePost = hasQuoteEmbed(embed);
-        const mediaPreview = getMediaPreview(embed);
+        const mediaPreview = (() => {
+            const key = post?.uri;
+            if (!key) return getMediaPreview(embed);
+            if (mediaPreviewCacheRef.current.has(key)) {
+                return mediaPreviewCacheRef.current.get(key) ?? null;
+            }
+            const computed = getMediaPreview(embed);
+            mediaPreviewCacheRef.current.set(key, computed);
+            return computed;
+        })();
 
         // Generate snippet
         let snippet = (record as any).text || '';
@@ -533,9 +582,10 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
 
         // Correct V2 Accessor
         const isSearch = type === 'search';
-        const lastRead = !isSearch ? (readState.channels?.[activityAuthor.did]?.lastRead || readState.globalLastRead) : undefined;
-        // Compare timestamps as numbers to avoid object creation
-        const isUnread = !isSearch && (!lastRead || date.getTime() > new Date(lastRead).getTime());
+        const lastReadTs = !isSearch
+            ? (readStateTimestamps.channels.get(activityAuthor.did) ?? readStateTimestamps.global)
+            : undefined;
+        const isUnread = !isSearch && (!lastReadTs || indexedAtTs > lastReadTs);
 
         return (
             <ProfileRow
@@ -553,7 +603,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                 }}
             />
         );
-    }, [type, readState, t, handleProfilePress, handleReadState]);
+    }, [type, readStateTimestamps, t, handleProfilePress, handleReadState]);
 
     const renderEmptyComponent = useCallback(() => {
         if (isLoading) return null;

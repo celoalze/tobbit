@@ -1,6 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useTheme } from '@/design/theme';
 import { Menu, MenuItem } from '@/design/components/menus';
 import { TouchableOpacity, View } from 'react-native';
@@ -14,6 +14,8 @@ import { APP_NAME } from '@/core/config';
 import { FeedFilterBar } from '@/features/feed/components/FeedFilterBar';
 
 import { useSelectedFeed } from '@/features/feed/hooks/useSelectedFeed';
+import { useSession } from '@/core/state/session';
+import { useSnackbar } from '@/design/components/snackbar';
 
 interface InboxScreenProps {
     /**
@@ -29,14 +31,29 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
     const [menuVisible, setMenuVisible] = useState(false);
     const feedRef = useRef<any>(null);
     const { selectedFeed, setSelectedFeed, isLoaded } = useSelectedFeed();
+    const { refreshReadStateNow } = useSession();
+    const { showSnackbar } = useSnackbar();
 
     const openMenu = () => setMenuVisible(true);
     const closeMenu = () => setMenuVisible(false);
 
     const handleMarkAllRead = () => {
-        feedRef.current?.markAllAsRead();
+        if (feedRef.current?.markAllAsReadInFeed) {
+            feedRef.current.markAllAsReadInFeed();
+        } else {
+            feedRef.current?.markAllAsRead();
+        }
+        showSnackbar({
+            message: t('feed.markAllAsReadSuccess', 'Marked all as read'),
+        });
         closeMenu();
     };
+
+    useFocusEffect(
+        useCallback(() => {
+            refreshReadStateNow?.();
+        }, [refreshReadStateNow])
+    );
 
     const renderFeed = () => {
         if (selectedFeed === 'following') {

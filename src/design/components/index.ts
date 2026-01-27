@@ -39,6 +39,9 @@ export * from './progress';
 // Search
 export * from './search';
 
+// Snackbar
+export * from './snackbar';
+
 // Switches
 export * from './switches';
 

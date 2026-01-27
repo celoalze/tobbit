@@ -19,6 +19,7 @@ import { PUBLIC_ROUTES } from '@/core/config';
 import { AuthModalProvider } from '@/core/state/auth-modal';
 import { LoginModal } from '@/features/auth/LoginModal';
 import { SplashScreen } from "@/design/components/feedback/SplashScreen";
+import { SnackbarProvider } from "@/design/components/snackbar";
 import { LightboxProvider, LightboxOverlay } from "@/features/lightbox";
 import { BiometricGuard } from "@/features/auth/BiometricGuard";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -63,25 +64,27 @@ export default function RootLayout() {
           <I18nextProvider i18n={i18n}>
             <ThemeProvider>
               <SafeAreaProvider>
-                <LightboxProvider>
-                  <LayoutProvider>
-                    <ComposerProvider>
-                      <AuthModalProvider>
-                        <ErrorBoundary>
-                          <BiometricGuard>
-                            {/* Custom Splash Screen */}
-                            {showSplash && <SplashScreen onFinish={handleSplashFinish} />}
-                            {/* ResponsiveLayout now renders Slot directly */}
-                            <ResponsiveLayout />
-                            <LoginModal />
-                            <AuthGuard />
-                            <LightboxOverlay />
-                          </BiometricGuard>
-                        </ErrorBoundary>
-                      </AuthModalProvider>
-                    </ComposerProvider>
-                  </LayoutProvider>
-                </LightboxProvider>
+                <SnackbarProvider>
+                  <LightboxProvider>
+                    <LayoutProvider>
+                      <ComposerProvider>
+                        <AuthModalProvider>
+                          <ErrorBoundary>
+                            <BiometricGuard>
+                              {/* Custom Splash Screen */}
+                              {showSplash && <SplashScreen onFinish={handleSplashFinish} />}
+                              {/* ResponsiveLayout now renders Slot directly */}
+                              <ResponsiveLayout />
+                              <LoginModal />
+                              <AuthGuard />
+                              <LightboxOverlay />
+                            </BiometricGuard>
+                          </ErrorBoundary>
+                        </AuthModalProvider>
+                      </ComposerProvider>
+                    </LayoutProvider>
+                  </LightboxProvider>
+                </SnackbarProvider>
               </SafeAreaProvider>
             </ThemeProvider>
           </I18nextProvider>

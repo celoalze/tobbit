@@ -55,6 +55,30 @@ export const loadReadState = async (agent: BskyAgent): Promise<ReadState> => {
   }
 };
 
+export const loadReadStateRecord = async (
+  agent: BskyAgent
+): Promise<{ state: ReadState; updatedAt?: string }> => {
+  try {
+    const COLLECTION = `app.${APP_ID}.readstate`;
+    const RKEY = 'self';
+    const { data } = await agent.com.atproto.repo.getRecord({
+      repo: agent.session?.did || '',
+      collection: COLLECTION,
+      rkey: RKEY,
+    });
+    const raw = data.value as any;
+    if (raw && typeof raw === 'object' && 'state' in raw) {
+      return { state: raw.state as ReadState, updatedAt: raw.updatedAt };
+    }
+    return { state: {} };
+  } catch (e: any) {
+    if (e.status !== 404) {
+      console.warn('Error loading read state record from repo:', e);
+    }
+    return { state: {} };
+  }
+};
+
 export const saveReadState = async (
   agent: BskyAgent,
   readState: ReadState

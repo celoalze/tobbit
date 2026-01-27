@@ -7,7 +7,7 @@ import { BlueskyAdapter } from "@/core/api/adapters/BlueskyAdapter";
 // Defer loading SecureStore to avoid touching `window` on web/SSR
 const SecureStore: any = Platform.OS !== "web" ? require("expo-secure-store") : null;
 
-import { loadReadState, ReadState, saveReadState } from "@core/sync/readState";
+import { loadReadState, loadReadStateRecord, ReadState, saveReadState } from "@core/sync/readState";
 import { DEFAULT_PDS, PUBLIC_PDS, PLC_URL, getOAuthEndpoints } from "@core/config";
 import { useDebouncedCallback } from "use-debounce";
 import { queryClient } from "./queryClient";
@@ -51,6 +51,8 @@ interface SessionContextType {
   setReadStateBatch: (items: { did: string; lastRead: string; lastReadUri: string }[]) => void;
   markAllAsRead: () => void;
   setUnreadCount: (did: string, count: number) => void;
+  refreshReadStateNow: () => Promise<void>;
+  markReadForAuthors: (items: { did: string; lastRead: string; lastReadUri: string }[]) => void;
 }
 
 // Create the context
@@ -65,6 +67,10 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
   const [readStateVersion, setReadStateVersion] = useState(0);
   const [unreadCounts, setUnreadCounts] = useState<UnreadCounts>({});
   const [loading, setLoading] = useState(true);
+  const lastLocalReadStateChangeRef = React.useRef(0);
+  const lastRemoteReadStateAtRef = React.useRef(0);
+  const syncInFlightRef = React.useRef(false);
+  const refreshReadStateNowRef = React.useRef<() => Promise<void>>(async () => {});
 
   const persistSessionHandler = (evt: string, session?: any) => {
     // This handler is no longer directly used by SessionProvider for instantiation logic,
@@ -138,6 +144,52 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
     2000
   );
 
+  const persistReadStateNow = useCallback(async (newReadState: ReadState) => {
+    await StorageService.general.setItem(READ_STATE_STORAGE_KEY, JSON.stringify(newReadState));
+    if (agent.session) {
+      try {
+        await saveReadState(agent, newReadState);
+        await StorageService.general.removeItem(READ_STATE_PENDING_KEY);
+      } catch {
+        await StorageService.general.setItem(READ_STATE_PENDING_KEY, JSON.stringify(newReadState));
+      }
+    }
+  }, [agent]);
+
+  const markReadForAuthors = useCallback((items: { did: string; lastRead: string; lastReadUri: string }[]) => {
+    if (!items.length) return;
+    setReadStateInternal((prevState) => {
+      const currentChannels = prevState.channels || {};
+      const nextChannels = { ...currentChannels };
+      let hasChanges = false;
+
+      for (const { did, lastRead, lastReadUri } of items) {
+        const prevDate = currentChannels[did]?.lastRead || prevState.globalLastRead || 0;
+        if (new Date(lastRead) > new Date(prevDate)) {
+          nextChannels[did] = { lastRead, lastReadUri };
+          hasChanges = true;
+        }
+      }
+
+      if (!hasChanges) return prevState;
+
+      // Set unread counts to zero for the updated channels.
+      setUnreadCounts((prev) => {
+        const next = { ...prev };
+        for (const { did } of items) {
+          next[did] = 0;
+        }
+        return next;
+      });
+
+      const newState = { ...prevState, channels: nextChannels };
+      lastLocalReadStateChangeRef.current = Date.now();
+      persistReadStateNow(newState);
+      setReadStateVersion((v) => v + 1);
+      return newState;
+    });
+  }, [persistReadStateNow]);
+
   const flushPendingReadState = useCallback(async () => {
     if (!agent.session) return;
     const pendingRaw = await StorageService.general.getItem(READ_STATE_PENDING_KEY);
@@ -189,6 +241,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
             [did]: { lastRead, lastReadUri }
           }
         };
+        lastLocalReadStateChangeRef.current = Date.now();
         saveReadStateDebounced(newState);
         setReadStateVersion((v) => v + 1);
         return newState;
@@ -208,11 +261,12 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
       // Reset all unread counts
       setUnreadCounts({});
 
-      saveReadStateDebounced(newState);
+      lastLocalReadStateChangeRef.current = Date.now();
+      persistReadStateNow(newState);
       setReadStateVersion((v) => v + 1);
       return newState;
     });
-  }, [saveReadStateDebounced]);
+  }, [persistReadStateNow]);
 
   // Deprecated/kept for compatibility if needed, but mapped to individual updates
   const setReadStateBatch = useCallback((items: { did: string; lastRead: string; lastReadUri: string }[]) => {
@@ -230,6 +284,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
       });
 
       if (hasChanges) {
+        lastLocalReadStateChangeRef.current = Date.now();
         saveReadStateDebounced(newState);
         setReadStateVersion((v) => v + 1);
         return newState;
@@ -344,6 +399,74 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
     };
   }, [agent]);
 
+  useEffect(() => {
+    if (!agent.session) return;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+
+    const syncReadState = async () => {
+      if (syncInFlightRef.current) return;
+      syncInFlightRef.current = true;
+      try {
+        const { state, updatedAt } = await loadReadStateRecord(agent);
+        const remoteTs = updatedAt ? Date.parse(updatedAt) : 0;
+        if (!remoteTs || Number.isNaN(remoteTs)) {
+          syncInFlightRef.current = false;
+          return;
+        }
+        if (remoteTs <= lastRemoteReadStateAtRef.current) {
+          syncInFlightRef.current = false;
+          return;
+        }
+        // Avoid overwriting recent local changes.
+        if (remoteTs <= lastLocalReadStateChangeRef.current) {
+          syncInFlightRef.current = false;
+          return;
+        }
+
+        lastRemoteReadStateAtRef.current = remoteTs;
+        setReadStateInternal((prev) => ({ ...prev, ...state }));
+        setReadStateVersion((v) => v + 1);
+        queryClient.invalidateQueries({ queryKey: ['feed'] });
+      } catch (e) {
+        console.warn('[ReadState] Periodic sync failed', e);
+      } finally {
+        syncInFlightRef.current = false;
+      }
+    };
+
+    refreshReadStateNowRef.current = syncReadState;
+
+    const start = () => {
+      if (intervalId) return;
+      intervalId = setInterval(syncReadState, 20000);
+      syncReadState();
+    };
+
+    const stop = () => {
+      if (!intervalId) return;
+      clearInterval(intervalId);
+      intervalId = null;
+    };
+
+    if (Platform.OS === 'web') {
+      const onVisibility = () => {
+        if (document.visibilityState === 'visible') start();
+        else stop();
+      };
+      document.addEventListener('visibilitychange', onVisibility);
+      start();
+      return () => {
+        document.removeEventListener('visibilitychange', onVisibility);
+        stop();
+      };
+    }
+
+    start();
+    return () => {
+      stop();
+    };
+  }, [agent]);
+
   const login = async (handleOrEmail: string, appPasword: string, serviceUrl?: string) => {
     try {
       const sessionData = await adapter.login(handleOrEmail, appPasword, serviceUrl);
@@ -455,6 +578,10 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
     setReadStateBatch,
     markAllAsRead,
     setUnreadCount,
+    refreshReadStateNow: async () => {
+      await refreshReadStateNowRef.current();
+    },
+    markReadForAuthors,
     // Unified API client that falls back to publicAgent if session is null
     get api() {
       return agent.session ? agent : publicAgent;
