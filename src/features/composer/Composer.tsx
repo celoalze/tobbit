@@ -32,6 +32,8 @@ import { Button } from '@/design/components/buttons';
 import { Icon } from '@/design/components/icons';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
+import { queryClient } from '@/core/state/queryClient';
+import { upsertProfileCache } from '@/core/state/profileCache';
 
 interface ComposerProps {
   visible: boolean;
@@ -125,6 +127,12 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
       return data;
     },
     enabled: !!agent && !!session?.handle,
+    placeholderData: () => {
+      if (!session?.handle) return undefined;
+      return queryClient.getQueryData(['profile', session.handle]);
+    },
+    keepPreviousData: true,
+    onSuccess: (data) => upsertProfileCache(data),
   });
   const [isPosting, setIsPosting] = useState(false);
   const { width } = useWindowDimensions();
@@ -197,6 +205,8 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
       }
 
       await agent.post(post);
+      // Ensure feeds (including inbox/following) reflect the new post order.
+      queryClient.invalidateQueries({ queryKey: ['feed'] });
       onPost();
       onClose();
     } catch (error) {

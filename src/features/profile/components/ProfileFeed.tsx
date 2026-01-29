@@ -5,6 +5,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
 import { queryClient } from '@/core/state/queryClient';
+import { upsertProfileCache } from '@/core/state/profileCache';
 
 
 import { AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedRecordWithMedia, AppBskyEmbedRecord } from '@atproto/api';
@@ -155,7 +156,7 @@ export function ProfileFeed({
 
                 const res = await api.getAuthorFeed({
                     actor: authorDid,
-                    limit: FETCH_LIMIT,
+                    limit: pageParam ? FETCH_LIMIT : 20,
                     cursor: pageParam,
                     filter: apiFilter as any,
                 });
@@ -265,7 +266,7 @@ export function ProfileFeed({
     const posts = useMemo(() => {
         if (isLoading && !data) {
             // Return skeletons
-            return Array.from({ length: 10 }).map((_, i) => ({
+            return Array.from({ length: 6 }).map((_, i) => ({
                 _type: 'skeleton',
                 id: `skeleton-${i}`,
             })) as ProfileFeedItem[];
@@ -354,12 +355,7 @@ export function ProfileFeed({
                 const author = post?.author;
 
                 // Pre-populate profile cache
-                if (author?.handle) {
-                    queryClient.setQueryData(['profile', author.handle], (existing: any) => {
-                        if (existing && existing.postsCount !== undefined) return existing;
-                        return author;
-                    });
-                }
+                upsertProfileCache(author);
 
                 // Pre-populate post cache for instant post viewing
                 if (post?.uri) {

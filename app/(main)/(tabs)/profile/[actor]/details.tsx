@@ -11,6 +11,8 @@ import { Screen } from '@/design/components/navigation';
 import { Stack, Row } from '@/design/components/lists';
 import { AppText } from '@/design/components/typography';
 import { useSession } from '@/core/state/session';
+import { queryClient } from '@/core/state/queryClient';
+import { upsertProfileCache } from '@/core/state/profileCache';
 import { Spinner } from '@/design/components/progress';
 import { AppBskyActorDefs } from '@atproto/api';
 import { SeoHead } from '@/core/utils/SeoHead';
@@ -46,6 +48,8 @@ export default function ProfileDetailsPage() {
     const {
         data: profile,
         isLoading,
+        isFetching,
+        refetch,
         error,
     } = useQuery({
         queryKey: ['profile', actor],
@@ -55,7 +59,22 @@ export default function ProfileDetailsPage() {
             return data as AppBskyActorDefs.ProfileViewDetailed;
         },
         enabled: !!actor && !!api,
+        placeholderData: () => queryClient.getQueryData(['profile', actor]) as AppBskyActorDefs.ProfileViewDetailed | undefined,
+        keepPreviousData: true,
+        onSuccess: (data) => upsertProfileCache(data),
     });
+
+    const profileIsPartial = !!profile && (
+        profile.followersCount === undefined ||
+        profile.followsCount === undefined ||
+        profile.postsCount === undefined
+    );
+
+    React.useEffect(() => {
+        if (profileIsPartial && !isFetching) {
+            refetch();
+        }
+    }, [profileIsPartial, isFetching, refetch]);
 
     const handleClose = () => {
         // Navigate back to profile without details

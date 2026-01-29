@@ -1,6 +1,7 @@
 import { ISocialAgent } from "@/core/interfaces/ISocialAgent";
 import { AppBskyActorDefs } from "@atproto/api";
 import { LoggerService } from "@/core/services/LoggerService";
+import { upsertProfileCache } from "@/core/state/profileCache";
 
 export class ProfileService {
     constructor(private adapter: ISocialAgent) { }
@@ -9,6 +10,7 @@ export class ProfileService {
         try {
             const agent = this.adapter.getRawAgent();
             const { data } = await agent.getProfile({ actor });
+            upsertProfileCache(data);
             return data;
         } catch (error) {
             LoggerService.error(`Failed to fetch profile for ${actor}`, error);
@@ -20,6 +22,8 @@ export class ProfileService {
         try {
             const agent = this.adapter.getRawAgent();
             const { data } = await agent.getFollows(params);
+            upsertProfileCache(data.subject);
+            data.follows?.forEach((profile) => upsertProfileCache(profile));
             return data;
         } catch (error) {
             LoggerService.error(`Failed to fetch follows for ${params.actor}`, error);
@@ -31,6 +35,8 @@ export class ProfileService {
         try {
             const agent = this.adapter.getRawAgent();
             const { data } = await agent.getFollowers(params);
+            upsertProfileCache(data.subject);
+            data.followers?.forEach((profile) => upsertProfileCache(profile));
             return data;
         } catch (error) {
              LoggerService.error(`Failed to fetch followers for ${params.actor}`, error);

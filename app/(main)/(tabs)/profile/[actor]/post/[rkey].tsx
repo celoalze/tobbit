@@ -7,6 +7,8 @@ import { SeoHead } from '@/core/utils/SeoHead';
 import { APP_NAME } from '@core/config';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
+import { queryClient } from '@/core/state/queryClient';
+import { upsertProfileCache } from '@/core/state/profileCache';
 import { AppBskyFeedDefs, AppBskyFeedPost } from '@atproto/api';
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@/design/components/progress';
@@ -30,10 +32,16 @@ export default function ProfilePostPage() {
             return data;
         },
         enabled: !!actor && !!api,
+        placeholderData: () => queryClient.getQueryData(['profile', actor]) as AppBskyFeedDefs.ProfileView | undefined,
+        keepPreviousData: true,
+        onSuccess: (data) => upsertProfileCache(data),
     });
 
     // Construct AT URI from resolved DID and rkey
     const uri = profile?.did ? `at://${profile.did}/app.bsky.feed.post/${rkey}` : null;
+
+    // Try to use cached post while profile resolves.
+    const cachedPost = queryClient.getQueryData(['post', uri ?? '']) as AppBskyFeedDefs.PostView | undefined;
 
     console.log('[ProfilePostPage] State:', {
         actor,
@@ -78,10 +86,16 @@ export default function ProfilePostPage() {
                 justifyContent: 'center',
                 alignItems: 'center'
             }}>
-                <Spinner />
-                <AppText style={{ color: theme.colors.textSecondary, marginTop: 16 }}>
-                    Loading post...
-                </AppText>
+                {!cachedPost ? (
+                    <>
+                        <Spinner />
+                        <AppText style={{ color: theme.colors.textSecondary, marginTop: 16 }}>
+                            Loading post...
+                        </AppText>
+                    </>
+                ) : (
+                    <PostScreen uri={uri ?? `at://unknown/app.bsky.feed.post/${rkey}`} initialPost={cachedPost} />
+                )}
             </View>
         );
     }
@@ -89,7 +103,7 @@ export default function ProfilePostPage() {
     return (
         <>
             <SeoHead title={seoTitle} description={seoDescription} />
-            <PostScreen uri={uri} />
+            <PostScreen uri={uri} initialPost={cachedPost} />
         </>
     );
 }

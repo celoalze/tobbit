@@ -19,6 +19,7 @@ import { formatNumber } from '@/core/utils/format';
 import { spacing } from '@/design/tokens/spacing';
 import { FollowBar } from '@/features/profile/components/FollowBar';
 import { ActivitySubscriptionModal } from '@/features/notifications/ActivitySubscriptionModal';
+import { Skeleton } from '@/design/components/progress';
 
 export interface ProfileScreenProps {
   actor: string;
@@ -74,21 +75,25 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
     !!profile?.viewer?.activitySubscription?.post ||
     !!profile?.viewer?.activitySubscription?.reply;
 
-  if (profileIsLoading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.background, justifyContent: 'center', alignItems: 'center' }}>
-        {/* Loading handled by parent */}
-      </View>
-    );
-  }
-
   return (
     <View style={{ flex: isDesktop ? 0 : 1, backgroundColor: theme.colors.background, minHeight: isDesktop ? '100%' : undefined, paddingTop: insets.top }}>
       {/* New Profile Navbar */}
       {/* Replaced ProfileNavbar with Shared Header */}
       {/* Header */}
       {
-        profile && (
+        profileIsLoading ? (
+          <Header
+            showBackButton
+            borderBottom
+            leftContent={<Skeleton width={30} height={30} borderRadius={15} />}
+            centerContent={(
+              <View style={{ width: '100%', alignItems: 'flex-start' }}>
+                <Skeleton width={140} height={16} style={{ marginBottom: spacing.xs }} />
+                <Skeleton width={100} height={12} />
+              </View>
+            )}
+          />
+        ) : profile ? (
           <Header
             showBackButton
             variant="default"
@@ -136,7 +141,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
               }
             ]}
           />
-        )
+        ) : null
       }
 
       <Composer
@@ -156,7 +161,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
       <ProfileFeed
         feedRef={feedRef}
         type="author"
-        authorDid={profile?.did || actor}
+        authorDid={actor}
         filter="all"
         onReply={handleReply}
         onQuote={handleQuote}

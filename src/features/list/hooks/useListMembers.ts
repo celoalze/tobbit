@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
+import { upsertProfileCache } from '@/core/state/profileCache';
 
 export const useListMembers = (listUri: string) => {
     const { agent, session } = useSession();
@@ -13,7 +14,16 @@ export const useListMembers = (listUri: string) => {
                 list: listUri,
                 limit: 100,
             });
-            return response.data;
+            const data = response.data;
+            if (data?.list?.creator) {
+                upsertProfileCache(data.list.creator);
+            }
+            data?.items?.forEach((item: any) => {
+                if (item?.subject) {
+                    upsertProfileCache(item.subject);
+                }
+            });
+            return data;
         },
         enabled: !!agent && !!listUri,
     });

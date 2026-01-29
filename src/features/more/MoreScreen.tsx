@@ -5,6 +5,8 @@ import { List } from '@/design/components';
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
+import { queryClient } from '@/core/state/queryClient';
+import { upsertProfileCache } from '@/core/state/profileCache';
 
 import { useSession } from '@/core/state/session';
 import { Header } from '@/design/components/header';
@@ -32,6 +34,12 @@ export const MoreScreen: React.FC = () => {
       return data;
     },
     enabled: !!agent && !!session?.handle,
+    placeholderData: () => {
+      if (!session?.handle) return undefined;
+      return queryClient.getQueryData(['profile', session.handle]);
+    },
+    keepPreviousData: true,
+    onSuccess: (data) => upsertProfileCache(data),
   });
 
   const gotoProfile = () => {

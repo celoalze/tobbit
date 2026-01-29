@@ -11,6 +11,7 @@ import { useSession } from '@/core/state/session';
 import { useLayout } from '@/core/contexts/LayoutContext';
 import { normalizeFeed } from '@/features/feed/feedLayout';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
+import { upsertProfileCache } from '@/core/state/profileCache';
 
 import { AppText } from '@/design/components/typography/AppText';
 import { Row } from '@/design/components/lists';
@@ -219,6 +220,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
                 queryKey: ['profile', session.handle],
                 queryFn: async () => {
                     const { data } = await api.getProfile({ actor: session.handle });
+                    upsertProfileCache(data);
                     return data;
                 },
                 staleTime: 1000 * 60,

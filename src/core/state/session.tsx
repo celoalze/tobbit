@@ -11,6 +11,7 @@ import { loadReadState, loadReadStateRecord, ReadState, saveReadState } from "@c
 import { DEFAULT_PDS, PUBLIC_PDS, PLC_URL, getOAuthEndpoints } from "@core/config";
 import { useDebouncedCallback } from "use-debounce";
 import { queryClient } from "./queryClient";
+import { upsertProfileCache } from "./profileCache";
 import { authorizeWithPKCE, applyOAuthToAgent, TokenResponse, resolvePdsEndpointForDid } from '@core/api/oauth';
 
 import { APP_ID } from "@core/config";
@@ -500,6 +501,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
     // 2. Fetch Profile using PUBLIC agent (No Auth required)
     try {
       const { data } = await adapter.publicAgent.getProfile({ actor: did });
+      upsertProfileCache(data);
       handle = data.handle;
     } catch (e) {
       console.warn('Failed to fetch public profile for OAuth user', e);

@@ -1,5 +1,6 @@
 import type { BskyAgent } from '@atproto/api';
 import { PriorityLimiter } from '@/core/utils/concurrency';
+import { upsertProfileCache } from '@/core/state/profileCache';
 
 const limiter = new PriorityLimiter();
 
@@ -34,9 +35,9 @@ export async function getProfilesBatched(
   const map: Record<string, any> = {};
   for (const profiles of results) {
     for (const profile of profiles) {
+      upsertProfileCache(profile);
       if (profile?.did) map[profile.did] = profile;
     }
   }
   return map;
 }
-

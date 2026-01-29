@@ -8,6 +8,7 @@ import { SeoHead } from '@/core/utils/SeoHead';
 import { APP_NAME } from '@core/config';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
+import { queryClient } from '@/core/state/queryClient';
 import { AppBskyFeedDefs, AppBskyFeedPost } from '@atproto/api';
 import { useTranslation } from 'react-i18next';
 import PostCardSkeleton from '@/features/feed/PostCardSkeleton';
@@ -53,6 +54,8 @@ export default function PostPage() {
       }
     },
     enabled: !!uri && !!api && !isDebugMode,
+    placeholderData: () => queryClient.getQueryData(["post", uri]) as AppBskyFeedDefs.PostView | undefined,
+    keepPreviousData: true,
   });
 
   const record = post?.record as AppBskyFeedPost.Record | undefined;

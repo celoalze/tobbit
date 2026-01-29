@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
 import { AppBskyActorDefs } from '@atproto/api';
+import { upsertProfileCache } from '@/core/state/profileCache';
 
 export function useSuggestedFollows(limit = 5) {
     const { agent, api, session } = useSession();
@@ -8,6 +9,10 @@ export function useSuggestedFollows(limit = 5) {
     return useQuery({
         queryKey: ['suggested-follows', limit, !!session],
         queryFn: async () => {
+            const cacheProfiles = (profiles: AppBskyActorDefs.ProfileView[]) => {
+                profiles.forEach((profile) => upsertProfileCache(profile));
+                return profiles;
+            };
             // If no session, go straight to generic suggestions
             if (!session) {
                 if (!api) return [];
@@ -20,10 +25,10 @@ export function useSuggestedFollows(limit = 5) {
                     try {
                         const dids = candidates.map(p => p.did);
                         const { data: { profiles } } = await api.app.bsky.actor.getProfiles({ actors: dids });
-                        return profiles.slice(0, limit);
+                        return cacheProfiles(profiles.slice(0, limit));
                     } catch (e) {
                         console.error('Failed to enrich profiles', e);
-                        return candidates.slice(0, limit);
+                        return cacheProfiles(candidates.slice(0, limit));
                     }
                 } catch (e) {
                     console.warn('Failed to fetch public suggestions', e);
@@ -66,10 +71,10 @@ export function useSuggestedFollows(limit = 5) {
             try {
                 const dids = filtered.map(p => p.did);
                 const { data: { profiles } } = await agent.app.bsky.actor.getProfiles({ actors: dids });
-                return profiles;
+                return cacheProfiles(profiles);
             } catch (e) {
                 console.error('Failed to enrich profiles', e);
-                return filtered;
+                return cacheProfiles(filtered);
             }
         },
         enabled: !!session,

@@ -4,6 +4,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
 import { queryClient } from '@/core/state/queryClient';
+import { upsertProfileCache } from '@/core/state/profileCache';
 
 
 import { AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedRecordWithMedia, AppBskyEmbedRecord } from '@atproto/api';
@@ -471,8 +472,6 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
 
     // Pre-populate profile and post cache with data from feed
     // This enables instant navigation without loading spinners
-    // Pre-populate post cache with data from feed
-    // Profile caching disabled to prevent missing follower counts
     useEffect(() => {
         if (!posts || posts.length === 0) return;
 
@@ -480,6 +479,12 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
             if (item._isSkeleton) return;
 
             const post = item.post;
+            const isThreadReply = !!item?.reply || !!(item?.post?.record as any)?.reply;
+            const isRepost = AppBskyFeedDefs.isReasonRepost(item.reason) && !isThreadReply;
+            const activityAuthor = isRepost ? (item.reason as any).by : post.author;
+
+            // Pre-populate profile cache for instant profile rendering (partial data is OK)
+            upsertProfileCache(activityAuthor);
 
             // Pre-populate post cache for instant post viewing
             if (post?.uri) {

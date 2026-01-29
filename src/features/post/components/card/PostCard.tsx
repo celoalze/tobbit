@@ -534,16 +534,17 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                                     </>
                                 ) : (
                                     <>
-                                        {/* Text */}
+                                    {/* Text */}
                                         {(record as any).text && (
                                             <RichTextRenderer
                                                 text={(record as any).text}
                                                 facets={(record as any).facets}
                                                 style={{ fontSize: fontSize.md, lineHeight: 20 }}
                                             />
-                                        )}
+                                        )} 
                                         {/* Media Embeds */}
                                         {renderEmbed()}
+                                          
                                     </>
                                 )}
                             </View>

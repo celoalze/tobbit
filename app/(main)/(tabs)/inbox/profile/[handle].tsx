@@ -1,17 +1,17 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Stack } from '@/design/components/lists';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/design/theme';
 import { useSession } from '@/core/state/session';
+import { queryClient } from '@/core/state/queryClient';
+import { upsertProfileCache } from '@/core/state/profileCache';
 import { ProfileScreen } from '@/features/profile/screens/ProfileScreen';
 import { ProfileDetailsPanel } from '@/features/profile/screens/ProfileDetailsPanel';
-import { Spinner } from '@/design/components/progress';
 import { AppBskyActorDefs } from '@atproto/api';
 import { SeoHead } from '@/core/utils/SeoHead';
 import { APP_NAME } from '@core/config';
-import { useLayoutMode } from '@/core/hooks/useLayoutMode';
 import { useTranslation } from 'react-i18next';
 
 export default function ProfilePage() {
@@ -20,8 +20,6 @@ export default function ProfilePage() {
     const theme = useTheme();
     const { api } = useSession();
     const { t } = useTranslation();
-    const layoutMode = useLayoutMode();
-
     // State to control details panel visibility
     const [showDetailsPanel, setShowDetailsPanel] = React.useState(false);
 
@@ -29,6 +27,8 @@ export default function ProfilePage() {
     const {
         data: profile,
         isLoading: profileIsLoading,
+        isFetching: profileIsFetching,
+        refetch: refetchProfile,
         error: profileError,
     } = useQuery({
         queryKey: ["profile", handle],
@@ -38,8 +38,22 @@ export default function ProfilePage() {
             return data as AppBskyActorDefs.ProfileViewDetailed;
         },
         enabled: !!handle && !!api,
-        enabled: !!handle && !!api,
+        placeholderData: () => queryClient.getQueryData(["profile", handle]) as AppBskyActorDefs.ProfileViewDetailed | undefined,
+        keepPreviousData: true,
+        onSuccess: (data) => upsertProfileCache(data),
     });
+
+    const profileIsPartial = !!profile && (
+        profile.followersCount === undefined ||
+        profile.followsCount === undefined ||
+        profile.postsCount === undefined
+    );
+
+    React.useEffect(() => {
+        if (profileIsPartial && !profileIsFetching) {
+            refetchProfile();
+        }
+    }, [profileIsPartial, profileIsFetching, refetchProfile]);
 
     const seoTitle = profile?.displayName ? `${profile.displayName} (@${profile.handle}) - ${APP_NAME}` : `@${handle} - ${APP_NAME}`;
     const seoDescription = profile?.description || t('profile.seoDescription', { actor: handle, defaultValue: `View profile of @${handle} on ${APP_NAME}.` });
@@ -52,15 +66,7 @@ export default function ProfilePage() {
         setShowDetailsPanel(false);
     };
 
-    if (profileIsLoading) {
-        return (
-            <Stack flex={1} justify="center" align="center" style={{ backgroundColor: theme.colors.background }}>
-                <Spinner />
-            </Stack>
-        );
-    }
-
-    if (profileError || !profile) {
+    if (profileError || (!profile && !profileIsLoading)) {
         return (
             <Stack flex={1} justify="center" align="center" style={{ backgroundColor: theme.colors.background }}>
                 {/* TODO: Add error component */}

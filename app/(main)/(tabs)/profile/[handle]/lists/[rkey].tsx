@@ -4,6 +4,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/design/theme';
 import { useQuery } from '@tanstack/react-query';
+import { queryClient } from '@/core/state/queryClient';
+import { upsertProfileCache } from '@/core/state/profileCache';
 
 import { Screen } from '@/design/components/navigation';
 import { Header } from '@/design/components/header';
@@ -47,7 +49,10 @@ export default function ListDetailsScreen() {
             const res = await agent.getProfile({ actor: handle });
             return res.data;
         },
-        enabled: !!agent && !!handle
+        enabled: !!agent && !!handle,
+        placeholderData: () => queryClient.getQueryData(['profile', handle]),
+        keepPreviousData: true,
+        onSuccess: (data) => upsertProfileCache(data),
     });
 
     useEffect(() => {
