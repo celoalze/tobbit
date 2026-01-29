@@ -1,3 +1,3 @@
 // Progress Components
 export { Spinner } from './Spinner';
-export { Skeleton } from './Skeleton';
+export { default as Skeleton } from './Skeleton';

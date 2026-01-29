@@ -19,12 +19,12 @@ interface ResponsiveLayoutProps {
  * To add a new section, just add the route here!
  */
 const SECTION_PANE_ROUTES = [
-  '/search', '/(tabs)/search',
-  '/notifications', '/(tabs)/notifications',
-  '/saved', '/(tabs)/saved',
-  '/lists',
-  '/more', '/(tabs)/more',
-  '/settings', '/(tabs)/settings',
+  '/search', '/(tabs)/search', '/(main)/(tabs)/search',
+  '/notifications', '/(tabs)/notifications', '/(main)/(tabs)/notifications',
+  '/saved', '/(tabs)/saved', '/(main)/(tabs)/saved',
+  '/lists', '/(main)/lists',
+  '/more', '/(tabs)/more', '/(main)/(tabs)/more',
+  '/settings', '/(tabs)/settings', '/(main)/(tabs)/settings',
 ];
 
 /**
@@ -32,9 +32,9 @@ const SECTION_PANE_ROUTES = [
  * These are "page" routes that open alongside the feed.
  */
 const PAGE_ROUTES = [
-  '/profile',
-  '/post',
-  '/starter-pack',
+  '/profile', '/(tabs)/profile', '/(main)/profile', '/(main)/(tabs)/profile',
+  '/post', '/(tabs)/post', '/(main)/post', '/(main)/(tabs)/post',
+  '/starter-pack', '/(main)/starter-pack',
 ];
 
 /**
@@ -67,7 +67,9 @@ const DesktopLayoutWithSlot = () => {
   const isInboxRoute = pathname === '/' ||
     pathname === '/inbox' ||
     pathname === '/(tabs)' ||
-    pathname === '/(tabs)/inbox';
+    pathname === '/(tabs)/inbox' ||
+    pathname === '/(main)/(tabs)' ||
+    pathname === '/(main)/(tabs)/inbox';
 
   // Determine where Slot should render
   // Section routes: Slot in Column 1
@@ -113,27 +115,20 @@ DesktopLayoutWithSlot.displayName = 'DesktopLayoutWithSlot';
 const MobileLayoutWithSlot = () => {
   const { theme } = useAppTheme();
   const pathname = usePathname();
+  const normalizedPathname = React.useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
 
-  const tabPaths = ['/inbox', '/search', '/create', '/notifications', '/more'];
-  const isTabsRoute = pathname === '/' ||
-    (pathname.includes('/(tabs)') && !pathname.includes('/settings')) ||
-    (tabPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`)) &&
-      !pathname.startsWith('/post/'));
-
-  if (isTabsRoute) {
-    return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-        <View style={{ flex: 1 }}>
-          <Slot />
-        </View>
-        <Navbar variant="bottom" />
-      </View>
-    );
-  }
+  const tabPaths = ['/inbox', '/search', '/create', '/notifications', '/more', '/profile'];
+  const isTabsRoute = normalizedPathname === '/' ||
+    (tabPaths.some((p) => normalizedPathname === p || normalizedPathname.startsWith(`${p}/`)) &&
+      !normalizedPathname.startsWith('/post') &&
+      !normalizedPathname.startsWith('/settings'));
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <Slot />
+      <View style={{ flex: 1 }}>
+        <Slot />
+      </View>
+      {isTabsRoute && <Navbar variant="bottom" />}
     </View>
   );
 };

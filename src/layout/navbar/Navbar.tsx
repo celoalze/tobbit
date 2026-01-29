@@ -108,6 +108,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
     const { openComposer } = useComposer();
     const router = useRouter();
     const pathname = usePathname();
+    const normalizedPathname = useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
     const { width } = useWindowDimensions();
     const insets = useSafeAreaInsets();
     const { setActiveSection, activeSection, sectionHistory } = useLayout();
@@ -267,7 +268,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         // Desktop Detail View Logic:
         // If we represent a section (search, feed, etc) and we are currently viewing a detail page (profile/post)
         // on desktop, we want to JUST switch the active section in Column 1, keeping the detail in Column 2.
-        const isDesktopDetail = isDesktop && (pathname.startsWith('/profile') || pathname.startsWith('/post'));
+        const isDesktopDetail = isDesktop && (normalizedPathname.startsWith('/profile') || normalizedPathname.startsWith('/post'));
 
         // Only intercept if we are SWITCHING sections.
         // If clicking the ALREADY ACTIVE section (e.g. clicking Home while on Home),
@@ -322,7 +323,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         // If I am in 'lists' sidebar, I don't want Profile to be blue (Lists should be blue).
         if (!item.route) return false;
 
-        const isRouteMatch = pathname === item.route || pathname.startsWith(`${item.route}/`);
+        const isRouteMatch = normalizedPathname === item.route || normalizedPathname.startsWith(`${item.route}/`);
 
         if (isRouteMatch) {
             if (activeSection === 'inbox') return true;

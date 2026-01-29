@@ -1,4 +1,5 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import React from 'react';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 
 /**
  * Route Alias: /@[handle] -> /profile/[handle]
@@ -11,10 +12,18 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
  */
 export default function ProfileAlias() {
     const { handle } = useLocalSearchParams<{ handle: string }>();
+    const router = useRouter();
 
-    if (!handle) {
-        return <Redirect href="/inbox" />;
-    }
+    useFocusEffect(
+        React.useCallback(() => {
+            if (!handle) {
+                router.replace('/inbox');
+                return;
+            }
 
-    return <Redirect href={`/profile/${handle}`} />;
+            router.replace(`/profile/${handle}`);
+        }, [handle, router])
+    );
+
+    return null;
 }

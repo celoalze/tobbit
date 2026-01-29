@@ -29,7 +29,7 @@ const LoginScreen = () => {
     setError('');
     try {
       await login(handle, password, serviceUrl);
-      router.replace('/(tabs)/inbox');
+      router.replace('/(main)/(tabs)/inbox');
     } catch (e) {
       setError('Invalid credentials. Please try again.');
       console.error(e);

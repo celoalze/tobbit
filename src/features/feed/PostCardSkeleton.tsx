@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Skeleton } from '@/design/components/progress/Skeleton';
+import { Skeleton } from '@/design/components/progress';
 import { spacing } from '@/design/tokens/spacing';
 import { Stack, Row } from '@/design/components/lists';
 import { useTheme } from '@/design/theme';

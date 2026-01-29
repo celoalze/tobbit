@@ -109,15 +109,16 @@ function AuthGuard() {
     const inAuthGroup = segments[0] === "(auth)";
 
     if (session && inAuthGroup) {
-      router.replace("/(tabs)/inbox");
+      router.replace("/(main)/(tabs)/inbox");
     } else if (!session && !inAuthGroup) {
       // Check if the current route is public
       const isPublicPath = segments.some(segment => PUBLIC_ROUTES.includes(segment));
 
-      // Permitir acesso à raiz das tabs também para redirecionar corretamente
-      const isTabsRoot = segments.length === 1 && segments[0] === "(tabs)";
+      // Permitir acesso à raiz do main/tabs também para redirecionar corretamente
+      const isMainRoot = segments.length === 1 && segments[0] === "(main)";
+      const isTabsRoot = segments.length === 2 && segments[0] === "(main)" && segments[1] === "(tabs)";
 
-      if (!isPublicPath && !isTabsRoot) {
+      if (!isPublicPath && !isMainRoot && !isTabsRoot) {
         router.replace("/(auth)/login");
       }
     }

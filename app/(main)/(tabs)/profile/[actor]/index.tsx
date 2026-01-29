@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Stack } from '@/design/components/lists';
 import { useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -8,14 +8,13 @@ import { useSession } from '@/core/state/session';
 import { ProfileScreen } from '@/features/profile/screens/ProfileScreen';
 import { ProfileDetailsPanel } from '@/features/profile/screens/ProfileDetailsPanel';
 
-import { Spinner } from '@/design/components/progress';
+import { Skeleton } from '@/design/components/progress';
 import { AppBskyActorDefs } from '@atproto/api';
 import { SeoHead } from '@/core/utils/SeoHead';
 import { APP_NAME } from '@core/config';
 
-
-import { useRouter } from 'expo-router';
-import { useLayoutMode } from '@/core/hooks/useLayoutMode';
+import { spacing } from '@/design/tokens/spacing';
+import PostCardSkeleton from '@/features/feed/PostCardSkeleton';
 
 import { useTranslation } from 'react-i18next';
 
@@ -23,9 +22,7 @@ export default function ProfilePage() {
   const { actor } = useLocalSearchParams<{ actor: string }>();
   const theme = useTheme();
   const { api } = useSession();
-  const router = useRouter();
   const { t } = useTranslation();
-  const layoutMode = useLayoutMode();
 
   // State to control details panel visibility
   const [showDetailsPanel, setShowDetailsPanel] = React.useState(false);
@@ -59,13 +56,30 @@ export default function ProfilePage() {
     setShowDetailsPanel(false);
   };
 
-  const isDesktop = layoutMode === 'desktop' || layoutMode === 'tablet';
-
   if (profileIsLoading) {
     return (
-      <Stack flex={1} justify="center" align="center" style={{ backgroundColor: theme.colors.background }}>
-        <Spinner />
-      </Stack>
+      <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        <View style={{ padding: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Skeleton width={64} height={64} borderRadius={32} />
+            <View style={{ flex: 1, marginLeft: spacing.md }}>
+              <Skeleton width="60%" height={16} style={{ marginBottom: spacing.xs }} />
+              <Skeleton width="40%" height={14} />
+            </View>
+          </View>
+          <View style={{ marginTop: spacing.md }}>
+            <Skeleton width="90%" height={14} style={{ marginBottom: spacing.xs }} />
+            <Skeleton width="70%" height={14} />
+          </View>
+        </View>
+        <View style={{ paddingHorizontal: spacing.md }}>
+          <PostCardSkeleton />
+          <View style={{ height: spacing.md }} />
+          <PostCardSkeleton />
+          <View style={{ height: spacing.md }} />
+          <PostCardSkeleton />
+        </View>
+      </View>
     );
   }
 

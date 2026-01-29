@@ -23,6 +23,7 @@ bluesky-source-code
 *.p12
 *.key
 *.rar
+*.zip
 *.mobileprovision
 
 # Metro

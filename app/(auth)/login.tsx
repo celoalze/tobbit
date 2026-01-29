@@ -52,7 +52,7 @@ const LoginScreen = () => {
         const endpoints = getOAuthEndpoints(service);
         const token = await resumeOAuthFlow(url, endpoints.tokenEndpoint);
         await completeOAuth(token);
-        router.replace('/(tabs)/inbox');
+        router.replace('/(main)/(tabs)/inbox');
       } catch (e: any) {
         console.error('OAuth resume failed:', e);
         const msg = e.message || e.toString();
@@ -161,7 +161,7 @@ const LoginScreen = () => {
       }
       await StorageService.general.setItem(LAST_SERVICE_URL_KEY, serviceUrl.trim());
       await login(finalHandle, password.trim(), serviceUrl.trim());
-      router.replace('/(tabs)/inbox');
+      router.replace('/(main)/(tabs)/inbox');
     } catch (e: any) {
       console.error(e);
       const msg = e.message || e.toString();
@@ -274,7 +274,7 @@ const LoginScreen = () => {
                     .then(() => {
                       if (!oauthHandledRef.current) {
                         oauthHandledRef.current = true;
-                        router.replace('/(tabs)/inbox');
+                        router.replace('/(main)/(tabs)/inbox');
                       }
                     })
                     .catch((e: any) => {
@@ -291,7 +291,7 @@ const LoginScreen = () => {
                   }
                   await StorageService.general.setItem(LAST_SERVICE_URL_KEY, serviceUrl.trim());
                   await loginOAuth(serviceUrl);
-                  router.replace('/(tabs)/inbox');
+                  router.replace('/(main)/(tabs)/inbox');
                   setLoading(false);
                 }
               } catch (e: any) {

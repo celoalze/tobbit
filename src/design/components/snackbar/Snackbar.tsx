@@ -37,11 +37,16 @@ export const SnackbarProvider = ({ children }: { children: React.ReactNode }) =>
         Animated.timing(anim, {
             toValue: 0,
             duration: 180,
-            useNativeDriver: true,
+            useNativeDriver: false,
         }).start(() => {
             setVisible(false);
             setOptions(null);
         });
+        // Fallback in case the animation callback doesn't fire (web edge cases).
+        setTimeout(() => {
+            setVisible(false);
+            setOptions(null);
+        }, 220);
     }, [anim, visible]);
 
     const showSnackbar = useCallback((next: SnackbarOptions) => {
@@ -51,10 +56,11 @@ export const SnackbarProvider = ({ children }: { children: React.ReactNode }) =>
         }
         setOptions(next);
         setVisible(true);
+        anim.setValue(0);
         Animated.timing(anim, {
             toValue: 1,
             duration: 220,
-            useNativeDriver: true,
+            useNativeDriver: false,
         }).start();
         const duration = next.durationMs ?? 4000;
         hideTimerRef.current = setTimeout(hideSnackbar, duration);

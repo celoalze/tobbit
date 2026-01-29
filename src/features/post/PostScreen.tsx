@@ -164,7 +164,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
       const filter = filterParam as string | undefined;
 
       router.replace({
-        pathname: '/(tabs)/search',
+        pathname: '/(main)/(tabs)/search',
         params: {
           q: q || '',
           filter: filter
@@ -183,7 +183,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
       return;
     }
 
-    router.replace('/(tabs)/inbox');
+    router.replace('/(main)/(tabs)/inbox');
   };
 
   const handleProfilePress = useCallback((handle: string) => {
@@ -209,7 +209,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
 
   // --- Loading & Error States with Memoized Structure ---
 
-  // 1. Initial Loading State (Show Header + Spinner)
+  // 1. Initial Loading State (Show Header + Skeletons)
   if (isLoadingPost) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
@@ -220,8 +220,12 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
           onBackPress={handleBackPress}
         />
         {renderWebWrapper(
-          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', height: '100%' }}>
-            <Spinner />
+          <View style={{ padding: spacing.md }}>
+            <PostCardSkeleton />
+            <View style={{ height: spacing.md }} />
+            <PostCardSkeleton />
+            <View style={{ height: spacing.md }} />
+            <PostCardSkeleton />
           </View>
         )}
       </View>

@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useTheme } from '@/design/theme';
+import { spacing } from '@/design/tokens/spacing';
 import { PostScreen } from '@/features/post/PostScreen';
 import { SeoHead } from '@/core/utils/SeoHead';
 import { APP_NAME } from '@core/config';
@@ -9,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
 import { AppBskyFeedDefs, AppBskyFeedPost } from '@atproto/api';
 import { useTranslation } from 'react-i18next';
+import PostCardSkeleton from '@/features/feed/PostCardSkeleton';
 
 export default function PostPage() {
   const { uri: rawUri } = useLocalSearchParams<{ uri: string }>();
@@ -102,10 +104,11 @@ export default function PostPage() {
       <View style={{
         flex: 1,
         backgroundColor: theme.colors.background,
-        justifyContent: 'center',
-        alignItems: 'center'
+        padding: spacing.md,
       }}>
-        {/* TODO: Adicionar componente de erro */}
+        <PostCardSkeleton />
+        <View style={{ height: spacing.md }} />
+        <PostCardSkeleton />
       </View>
     );
   }

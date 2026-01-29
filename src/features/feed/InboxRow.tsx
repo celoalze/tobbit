@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, TouchableOpacity, ViewStyle } from 'react-native';
+import { View, TouchableOpacity, ViewStyle, ScrollView, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { useTheme } from '@/design/theme';
 import { AppBskyActorDefs } from '@atproto/api';
@@ -9,10 +9,10 @@ import { Row, Stack, AppText } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
 import { roundness } from '@/design/tokens/layout';
+import { borderWidth } from '@/design/tokens/borders';
 
 const MEDIA_HEIGHT = 100;
 const MEDIA_ASPECT = 1.5;
-const MEDIA_MAX_ITEMS = 4;
 
 interface ProfileRowProps {
     profile: AppBskyActorDefs.ProfileViewBasic | AppBskyActorDefs.ProfileView;
@@ -33,6 +33,61 @@ export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle
     const theme = useTheme();
     const mediaThumbs = mediaPreview?.thumbs?.filter(Boolean) ?? [];
     const showMedia = mediaThumbs.length > 0;
+    const scrollRef = React.useRef<ScrollView | null>(null);
+    const dragState = React.useRef<{ x: number; y: number; scrollX: number; dragging: boolean } | null>(null);
+    const touchStart = React.useRef<{ x: number; y: number } | null>(null);
+    const resetScrollLock = React.useCallback(() => {
+        touchStart.current = null;
+    }, []);
+    const handleTouchStart = React.useCallback((event: any) => {
+        const { pageX, pageY } = event.nativeEvent;
+        touchStart.current = { x: pageX, y: pageY };
+    }, []);
+    const shouldCaptureHorizontalMove = React.useCallback((event: any) => {
+        if (!touchStart.current) {
+            return false;
+        }
+        const { pageX, pageY } = event.nativeEvent;
+        const dx = Math.abs(pageX - touchStart.current.x);
+        const dy = Math.abs(pageY - touchStart.current.y);
+        return dx > 8 && dx > dy;
+    }, []);
+    const handleMouseDown = React.useCallback((event: any) => {
+        if (Platform.OS !== 'web') {
+            return;
+        }
+        const { pageX, pageY } = event.nativeEvent;
+        dragState.current = {
+            x: pageX,
+            y: pageY,
+            scrollX: 0,
+            dragging: true,
+        };
+    }, []);
+    const handleScrollBeginDrag = React.useCallback((event: any) => {
+        if (Platform.OS === 'web' && dragState.current) {
+            dragState.current.scrollX = event.nativeEvent.contentOffset?.x ?? 0;
+        }
+    }, []);
+    const handleMouseMove = React.useCallback((event: any) => {
+        if (Platform.OS !== 'web' || !dragState.current?.dragging || !scrollRef.current) {
+            return;
+        }
+        const { pageX, pageY } = event.nativeEvent;
+        const dx = pageX - dragState.current.x;
+        const dy = Math.abs(pageY - dragState.current.y);
+        if (dy > 6 && dy > Math.abs(dx)) {
+            return;
+        }
+        const nextX = Math.max(0, dragState.current.scrollX - dx);
+        scrollRef.current.scrollTo({ x: nextX, animated: false });
+    }, []);
+    const handleMouseUp = React.useCallback(() => {
+        if (Platform.OS !== 'web') {
+            return;
+        }
+        dragState.current = null;
+    }, []);
 
     return (
         <TouchableOpacity
@@ -41,8 +96,11 @@ export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle
             disabled={!onPress}
             style={[
                 {
-                    padding: spacing.sm,
-                    backgroundColor: 'transparent'
+                    paddingHorizontal: spacing.sm,
+                    paddingTop: spacing.sm,
+                    paddingBottom: 0,
+                    backgroundColor: 'transparent',
+                    position: 'relative',
                 },
                 style
             ]}
@@ -50,7 +108,14 @@ export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle
             <Row align="start" gap="sm">
                 <Avatar uri={profile.avatar} size={40} />
 
-                <Stack style={{ flex: 1, justifyContent: 'center' }} gap="xxs">
+                <Stack
+                    style={{
+                        flex: 1,
+                        justifyContent: 'center',
+                        paddingBottom: spacing.sm,
+                    }}
+                    gap="xxs"
+                >
                     <Row justify="space-between" align="center">
                         <AppText variant="body" weight={isUnread ? "bold" : "regular"} numberOfLines={1} style={{ flex: 1, marginRight: spacing.xs, lineHeight: 24 }}>
                             {profile.displayName || profile.handle}
@@ -94,11 +159,31 @@ export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle
                     </Row>
 
                     {showMedia && (
-                        <Row align="center" gap="xxs" style={{ marginTop: spacing.xxs }}>
-                            {mediaThumbs.slice(0, MEDIA_MAX_ITEMS).map((uri, index) => {
-                                const isLast = index === MEDIA_MAX_ITEMS - 1 && mediaThumbs.length > MEDIA_MAX_ITEMS;
+                        <ScrollView
+                            ref={scrollRef}
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            scrollEnabled={mediaThumbs.length > 1}
+                            directionalLockEnabled
+                            nestedScrollEnabled
+                            contentContainerStyle={{ alignItems: 'center', marginTop: spacing.xxs }}
+                            onTouchStart={handleTouchStart}
+                            onTouchEnd={resetScrollLock}
+                            onTouchCancel={resetScrollLock}
+                            onMoveShouldSetResponderCapture={shouldCaptureHorizontalMove}
+                            onScrollBeginDrag={handleScrollBeginDrag}
+                            onMouseDown={handleMouseDown}
+                            onMouseMove={handleMouseMove}
+                            onMouseUp={handleMouseUp}
+                            onMouseLeave={handleMouseUp}
+                        >
+                            {mediaThumbs.map((uri, index) => {
+                                const isLastItem = index === mediaThumbs.length - 1;
                                 return (
-                                    <View key={`${uri}-${index}`} style={{ position: 'relative' }}>
+                                    <View
+                                        key={`${uri}-${index}`}
+                                        style={{ position: 'relative', marginRight: isLastItem ? 0 : spacing.xxs }}
+                                    >
                                         <Image
                                             source={{ uri }}
                                             style={{
@@ -127,30 +212,24 @@ export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle
                                                 <Icon name="play-filled" size={20} color="#FFFFFF" />
                                             </View>
                                         )}
-                                        {isLast && (
-                                            <View style={{
-                                                position: 'absolute',
-                                                top: 0,
-                                                left: 0,
-                                                right: 0,
-                                                bottom: 0,
-                                                justifyContent: 'center',
-                                                alignItems: 'center',
-                                                backgroundColor: 'rgba(0,0,0,0.45)',
-                                                borderRadius: roundness.md,
-                                            }}>
-                                                <AppText style={{ color: '#fff', fontSize: fontSize.xxs, fontWeight: '600' }}>
-                                                    +{mediaThumbs.length - MEDIA_MAX_ITEMS}
-                                                </AppText>
-                                            </View>
-                                        )}
                                     </View>
                                 );
                             })}
-                        </Row>
+                        </ScrollView>
                     )}
                 </Stack>
             </Row>
+            <View
+                pointerEvents="none"
+                style={{
+                    position: 'absolute',
+                    left: spacing.sm + 40 + spacing.sm,
+                    right: spacing.sm,
+                    bottom: 0,
+                    borderBottomWidth: borderWidth.thin,
+                    borderBottomColor: theme.colors.border,
+                }}
+            />
         </TouchableOpacity>
     );
 }, (prev, next) => {

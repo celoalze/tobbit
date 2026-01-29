@@ -3,19 +3,19 @@ export type RouteLoader = { loader: () => Promise<{ default: any }> } | null;
 type ExactMap = Record<string, () => Promise<{ default: any }>>;
 
 export const exactRouteLoaders: ExactMap = {
-  '/inbox': () => import('../../app/(tabs)/inbox'),
-  '/search': () => import('../../app/(tabs)/search'),
-  '/notifications': () => import('../../app/(tabs)/notifications'),
-  '/more': () => import('../../app/(tabs)/more'),
-  '/settings': () => import('../../app/(tabs)/settings/index'),
-  '/settings/account': () => import('../../app/(tabs)/settings/account'),
-  '/settings/privacy': () => import('../../app/(tabs)/settings/privacy'),
-  '/settings/moderation': () => import('../../app/(tabs)/settings/moderation'),
-  '/settings/appearance': () => import('../../app/(tabs)/settings/appearance'),
-  '/settings/accessibility': () => import('../../app/(tabs)/settings/accessibility'),
-  '/settings/languages': () => import('../../app/(tabs)/settings/languages'),
-  '/settings/help': () => import('../../app/(tabs)/settings/help'),
-  '/settings/about': () => import('../../app/(tabs)/settings/about'),
+  '/inbox': () => import('../../app/(main)/(tabs)/inbox'),
+  '/search': () => import('../../app/(main)/(tabs)/search'),
+  '/notifications': () => import('../../app/(main)/(tabs)/notifications'),
+  '/more': () => import('../../app/(main)/(tabs)/more'),
+  '/settings': () => import('../../app/(main)/(tabs)/settings/index'),
+  '/settings/account': () => import('../../app/(main)/(tabs)/settings/account'),
+  '/settings/privacy': () => import('../../app/(main)/(tabs)/settings/privacy'),
+  '/settings/moderation': () => import('../../app/(main)/(tabs)/settings/moderation'),
+  '/settings/appearance': () => import('../../app/(main)/(tabs)/settings/appearance'),
+  '/settings/accessibility': () => import('../../app/(main)/(tabs)/settings/accessibility'),
+  '/settings/languages': () => import('../../app/(main)/(tabs)/settings/languages'),
+  '/settings/help': () => import('../../app/(main)/(tabs)/settings/help'),
+  '/settings/about': () => import('../../app/(main)/(tabs)/settings/about'),
 };
 
 export function matchExactRoute(path: string) {
@@ -26,14 +26,14 @@ export function matchExactRoute(path: string) {
 
   // Match para rotas de perfil dinâmicas
   if (path.startsWith('/profile/') && path.split('/').length === 3) {
-    return () => import('../../app/profile/[actor]/index');
+    return () => import('../../app/(main)/(tabs)/profile/[actor]/index');
   }
 
 
 
   // Match para rotas de post dinâmicas
   if (path.startsWith('/post/') && path.split('/').length === 3) {
-    return () => import('../../app/post/[uri]/index');
+    return () => import('../../app/(main)/(tabs)/post/[uri]/index');
   }
 
   // Match for dynamic settings routes

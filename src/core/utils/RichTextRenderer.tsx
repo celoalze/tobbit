@@ -68,7 +68,7 @@ export const RichTextRenderer = ({ text, facets, style, numberOfLines }: RichTex
                             onPress={() => {
                                 if (segment.tag?.tag) {
                                     router.push({
-                                        pathname: '/(tabs)/search',
+                                        pathname: '/(main)/(tabs)/search',
                                         params: { q: `#${segment.tag.tag}` }
                                     });
                                 }

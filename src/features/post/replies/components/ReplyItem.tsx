@@ -1,6 +1,6 @@
 ﻿import React, { useMemo, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TouchableOpacity, View, StyleSheet } from 'react-native';
+import { TouchableOpacity, View, StyleSheet, Platform } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { formatRelativeTime } from '@/core/utils/format';
 import { formatNumber } from '@/core/utils';
@@ -8,7 +8,6 @@ import { useSession } from '@/core/state/session';
 import { Stack, Row, AppText, Avatar } from '@/design/components';
 import { Icon } from '@/design/components/icons/Icon';
 import { spacing } from '@/design/tokens/spacing';
-import { fontSize } from '@/design/tokens/typography';
 import { useModeration } from '@/core/hooks/useModeration';
 import { moderatePost } from '@atproto/api';
 import { ContentOverlay } from '@/design/components/moderation/ContentOverlay';
@@ -59,6 +58,8 @@ export const ReplyItem = React.memo(function ReplyItem({
 
     const [liked, setLiked] = useState<boolean>(!!replyData.viewer?.like);
     const [likeCount, setLikeCount] = useState<number>(replyData.likeCount || 0);
+    const [isHovered, setIsHovered] = useState(false);
+    const isWeb = Platform.OS === 'web';
 
     const moderationOpts = useModeration();
     const moderation = useMemo(() => {
@@ -154,37 +155,67 @@ export const ReplyItem = React.memo(function ReplyItem({
     }, [media, openLightbox]);
 
     return (
-        <Row align="flex-start" style={[styles.container, { paddingLeft: depth > 0 ? 0 : spacing.xs }]}>
+        <Row
+            align="flex-start"
+            style={[styles.container, { paddingLeft: depth > 0 ? 0 : spacing.xs }]}
+            onMouseEnter={() => {
+                if (isWeb) setIsHovered(true);
+            }}
+            onMouseLeave={() => {
+                if (isWeb) setIsHovered(false);
+            }}
+        >
             {/* Avatar - Top Aligned */}
             <TouchableOpacity onPress={onProfilePress} accessibilityRole="button">
                 <Avatar
                     uri={author.avatar}
-                    size={16}
+                    size={32}
+                    style={{ marginTop: spacing.xxs }}
                     label={author.displayName?.charAt(0) || author.handle.charAt(0)}
                 />
             </TouchableOpacity>
 
-            {/* Content & Like Wrapper - Stretches height to match longest column */}
+            {/* Content Wrapper */}
             <Row style={{ flex: 1, alignItems: 'stretch' }}>
-                {/* Content Column */}
                 <Stack flex={1} style={styles.content}>
                     {/* Header: Name */}
                     <Row align="center" gap="xxs" style={styles.headerRow}>
-                        <AppText
-                            variant="caption"
-                            color={isCreator ? theme.colors.primary : theme.colors.textSecondary}
-                            style={[styles.authorName, { flexShrink: 1 }]}
-                            numberOfLines={1}
-                        >
-                            {author.displayName || author.handle}
-                        </AppText>
+                        <View style={styles.headerLeft}>
+                            <AppText
+                                variant="subtitle"
+                                color={theme.colors.textPrimary}
+                                style={[styles.authorName, { flexShrink: 1 }]}
+                                numberOfLines={1}
+                            >
+                                {author.displayName || author.handle}
+                            </AppText>
+                            {isCreator && (
+                                <AppText
+                                    variant="caption"
+                                    color={theme.colors.primary}
+                                    style={styles.creatorBadge}
+                                    numberOfLines={1}
+                                >
+                                    {t('post.creator', 'Criador')}
+                                </AppText>
+                            )}
+                        </View>
+                        {isWeb && isHovered && (
+                            <TouchableOpacity
+                                style={styles.moreButton}
+                                accessibilityLabel={t('common.more')}
+                                accessibilityRole="button"
+                            >
+                                <Icon name="more" size={20} color={theme.colors.textPrimary} />
+                            </TouchableOpacity>
+                        )}
                     </Row>
 
                     {/* Reply Text */}
                     <ContentOverlay decision={moderation}>
                         <AppText variant="body" style={styles.replyText}>
                             {replyToAuthor && depth > 0 && (
-                                <AppText color={theme.colors.primary}>@{replyToAuthor} </AppText>
+                                <AppText variant="body" color={theme.colors.primary}>@{replyToAuthor} </AppText>
                             )}
                             {record?.text}
                         </AppText>
@@ -203,79 +234,58 @@ export const ReplyItem = React.memo(function ReplyItem({
                         </View>
                     )}
 
-                    {/* Footer Actions: Time, Reply */}
-                    <Row align="center" gap="sm" style={styles.footerRow}>
-                        <AppText
-                            variant="caption"
-                            color={theme.colors.textSecondary}
-                            style={styles.footerText}
-                        >
-                            {formatRelativeTime(replyData.indexedAt)}
-                        </AppText>
-
-                        <TouchableOpacity
-                            onPress={onReplyPress}
-                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        >
+                    {/* Footer Actions: Time, Reply (Left) + Like (Right) */}
+                    <Row align="center" style={styles.footerRow}>
+                        <Row align="center" gap="sm" style={styles.footerLeft}>
                             <AppText
                                 variant="caption"
-                                color={theme.colors.textPrimary}
-                                style={[styles.footerText, { fontWeight: '500' }]}
+                                color={theme.colors.textSecondary}
+                                style={styles.footerText}
                             >
-                                {t('post.reply')}
+                                {formatRelativeTime(replyData.indexedAt)}
                             </AppText>
-                        </TouchableOpacity>
 
-                        <TouchableOpacity style={{ padding: 2 }} accessibilityLabel={t('common.more', 'More')} accessibilityRole="button">
-                            <Icon name="more" size={16} color={theme.colors.textSecondary} />
+                            <TouchableOpacity
+                                onPress={onReplyPress}
+                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                            >
+                                <AppText
+                                    variant="caption"
+                                    color={theme.colors.textSecondary}
+                                    style={[styles.footerText, { fontWeight: '400' }]}
+                                >
+                                    {t('post.reply')}
+                                </AppText>
+                            </TouchableOpacity>
+
+                        </Row>
+
+                        <TouchableOpacity
+                            onPress={handleLike}
+                            accessibilityRole="button"
+                            accessibilityLabel={liked ? t('post.unlike') : t('post.like')}
+                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                            style={styles.footerLike}
+                        >
+                            <Icon
+                                name={liked ? "heart-filled" : "heart"}
+                                size={18}
+                                color={liked ? theme.colors.primary : theme.colors.textSecondary}
+                            />
+                            {likeCount > 0 && (
+                                <AppText
+                                    variant="caption"
+                                    color={liked ? theme.colors.primary : theme.colors.textSecondary}
+                                    style={styles.footerLikeText}
+                                >
+                                    {formatNumber(likeCount)}
+                                </AppText>
+                            )}
                         </TouchableOpacity>
                     </Row>
                 </Stack>
-
-                {/* Right Column: Like Button */}
-                <Stack style={styles.likeContainer}>
-                    <TouchableOpacity
-                        onPress={handleLike}
-                        accessibilityRole="button"
-                        accessibilityLabel={liked ? t('post.unlike', 'Unlike') : t('post.like', 'Like')}
-                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        style={{ alignItems: 'center' }}
-                    >
-                        <View style={[styles.likeCircle, { borderColor: theme.colors.border }]}>
-                            <Icon
-                                name={liked ? "heart-filled" : "heart"}
-                                size={18} // Slightly smaller icon specifically for this circle
-                                color={liked ? theme.colors.primary : theme.colors.textPrimary}
-                            />
-                        </View>
-                        <AppText
-                            variant="caption"
-                            color={liked ? theme.colors.primary : theme.colors.textPrimary}
-                            style={{ fontSize: fontSize.xxs, marginTop: 4 }}
-                        >
-                            {likeCount > 0 ? formatNumber(likeCount) : ""}
-                        </AppText>
-                    </TouchableOpacity>
-                </Stack>
             </Row>
         </Row>
-    );
-}, (prev, next) => {
-    const prevData = 'post' in prev.reply ? prev.reply.post : prev.reply;
-    const nextData = 'post' in next.reply ? next.reply.post : next.reply;
-
-    return (
-        prevData?.uri === nextData?.uri &&
-        prevData?.cid === nextData?.cid &&
-        prevData?.indexedAt === nextData?.indexedAt &&
-        prevData?.likeCount === nextData?.likeCount &&
-        prevData?.viewer?.like === nextData?.viewer?.like &&
-        prev.postAuthorDid === next.postAuthorDid &&
-        prev.depth === next.depth &&
-        prev.replyToAuthor === next.replyToAuthor &&
-        prev.isExpanded === next.isExpanded &&
-        prev.childCount === next.childCount &&
-        prev.isLoadingChildren === next.isLoadingChildren
     );
 });
 
@@ -289,15 +299,26 @@ const styles = StyleSheet.create({
     },
     headerRow: {
         marginBottom: 0,
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        width: '100%',
+    },
+    headerLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flex: 1,
+        paddingRight: spacing.xs,
     },
     authorName: {
-        fontSize: fontSize.md,
         fontWeight: '600',
-        lineHeight: 24,
+    },
+    creatorBadge: {
+        fontWeight: '600',
+    },
+    moreButton: {
+        padding: 0,
     },
     replyText: {
-        fontSize: fontSize.md,
-        lineHeight: 20,
     },
     mediaContainer: {
         marginBottom: spacing.xs,
@@ -305,25 +326,20 @@ const styles = StyleSheet.create({
     },
     footerRow: {
         marginTop: 4,
+        justifyContent: 'space-between',
+    },
+    footerLeft: {
+        flex: 1,
     },
     footerText: {
-        fontSize: fontSize.xsPlus,
-        lineHeight: 20,
     },
-    likeContainer: {
+    footerLike: {
+        flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center', // Push to bottom
-        paddingLeft: spacing.xs,
-        minWidth: 40,
-
+        paddingLeft: spacing.sm,
     },
-    likeCircle: {
-        width: 30,
-        height: 30,
-        borderRadius: 15,
-        borderWidth: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
+    footerLikeText: {
+        marginLeft: 4,
     },
     actionButton: {
         flexDirection: 'row',

@@ -7,7 +7,7 @@ import { Router } from "expo-router";
  * @param router Expo Router instance returned by `useRouter()`.
  * @param fallback Route to fallback when there is no history entry.
  */
-export function safeGoBack(router: any, fallback: string = "/(tabs)/inbox") {
+export function safeGoBack(router: any, fallback: string = "/(main)/(tabs)/inbox") {
   try {
     if (typeof router?.canGoBack === "function" && router.canGoBack()) {
       router.back();

@@ -3,18 +3,18 @@ export type RouteLoader = { loader: () => Promise<{ default: any }> } | null;
 type ExactMap = Record<string, () => Promise<{ default: any }>>;
 
 export const exactRouteLoaders: ExactMap = {
-  '/inbox': () => import('../../app/(tabs)/inbox'),
-  '/search': () => import('../../app/(tabs)/search'),
-  '/notifications': () => import('../../app/(tabs)/notifications'),
-  '/settings': () => import('../(tabs)/settings/index'),
-  '/settings/account': () => import('../(tabs)/settings/account'),
-  '/settings/privacy': () => import('../(tabs)/settings/privacy'),
-  '/settings/moderation': () => import('../(tabs)/settings/moderation'),
-  '/settings/appearance': () => import('../(tabs)/settings/appearance'),
-  '/settings/accessibility': () => import('../(tabs)/settings/accessibility'),
-  '/settings/languages': () => import('../(tabs)/settings/languages'),
-  '/settings/help': () => import('../(tabs)/settings/help'),
-  '/settings/about': () => import('../(tabs)/settings/about'),
+  '/inbox': () => import('../../app/(main)/(tabs)/inbox'),
+  '/search': () => import('../../app/(main)/(tabs)/search'),
+  '/notifications': () => import('../../app/(main)/(tabs)/notifications'),
+  '/settings': () => import('../(main)/(tabs)/settings/index'),
+  '/settings/account': () => import('../(main)/(tabs)/settings/account'),
+  '/settings/privacy': () => import('../(main)/(tabs)/settings/privacy'),
+  '/settings/moderation': () => import('../(main)/(tabs)/settings/moderation'),
+  '/settings/appearance': () => import('../(main)/(tabs)/settings/appearance'),
+  '/settings/accessibility': () => import('../(main)/(tabs)/settings/accessibility'),
+  '/settings/languages': () => import('../(main)/(tabs)/settings/languages'),
+  '/settings/help': () => import('../(main)/(tabs)/settings/help'),
+  '/settings/about': () => import('../(main)/(tabs)/settings/about'),
 };
 
 export function matchExactRoute(path: string) {
@@ -25,14 +25,14 @@ export function matchExactRoute(path: string) {
 
   // Match para rotas de perfil dinâmicas
   if (path.startsWith('/profile/') && path.split('/').length === 3) {
-    return () => import('../../app/profile/[actor]/index');
+    return () => import('../../app/(main)/(tabs)/profile/[actor]/index');
   }
 
 
 
   // Match para rotas de post dinâmicas
   if (path.startsWith('/post/') && path.split('/').length === 3) {
-    return () => import('../../app/post/[uri]/index');
+    return () => import('../../app/(main)/(tabs)/post/[uri]/index');
   }
 
   // Match dynamic settings routes

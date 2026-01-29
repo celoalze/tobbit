@@ -94,7 +94,7 @@ export default function OAuthCallback() {
                         }
                         await completeOAuth(token);
                         setStatus("Login successful! Redirecting...");
-                        router.replace('/(tabs)/inbox');
+                        router.replace('/(main)/(tabs)/inbox');
                     } catch (e: any) {
                         console.error("Resume failed", e);
                         setStatus(`Login failed: ${e.message}`);
