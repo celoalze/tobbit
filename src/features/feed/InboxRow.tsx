@@ -11,7 +11,7 @@ import { fontSize } from '@/design/tokens/typography';
 import { roundness } from '@/design/tokens/layout';
 import { borderWidth } from '@/design/tokens/borders';
 
-const MEDIA_HEIGHT = 100;
+const MEDIA_HEIGHT = 120;
 const MEDIA_ASPECT = 1.5;
 
 interface ProfileRowProps {
