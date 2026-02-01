@@ -237,7 +237,7 @@ export default function ProfileDetailsPage() {
 
                     <TouchableOpacity
                         style={styles.settingRow}
-                        onPress={() => router.push(`/profile/${actor}/followers`)}
+                        onPress={() => actor && router.push(`${getProfilePath(actor)}/followers` as any)}
                     >
                         <Row align="center" gap="sm" style={{ flex: 1 }}>
                             <Icon name="PeopleIcon" size={24} color={theme.colors.textPrimary} />
@@ -253,7 +253,7 @@ export default function ProfileDetailsPage() {
 
                     <TouchableOpacity
                         style={styles.settingRow}
-                        onPress={() => router.push(`/profile/${actor}/following`)}
+                        onPress={() => actor && router.push(`${getProfilePath(actor)}/following` as any)}
                     >
                         <Row align="center" gap="sm" style={{ flex: 1 }}>
                             <Icon name="PeopleIcon" size={24} color={theme.colors.textPrimary} />

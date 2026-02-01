@@ -18,6 +18,7 @@ import { useLists } from '@/features/list/hooks/useLists';
 import { usePinnedItems } from '@/features/list/hooks/usePinnedItems';
 import { spacing } from '@/design/tokens/spacing';
 import { useSession } from '@/core/state/session';
+import { getProfilePath } from '@/core/config';
 
 import { useLayout } from '@/core/contexts/LayoutContext';
 
@@ -74,7 +75,7 @@ export default function ListsScreen() {
             onPress={() => {
                 const rkey = item.uri.split('/').pop();
                 const handle = item.creator.handle || 'unknown';
-                router.push(`/profile/${handle}/lists/${rkey}`);
+                router.push(`${getProfilePath(handle)}/lists/${rkey}` as any);
             }}
         >
             <Row align="center" style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}>
