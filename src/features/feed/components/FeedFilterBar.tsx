@@ -78,7 +78,7 @@ export const FeedFilterBar = ({ selectedFeed, onSelectFeed }: FeedFilterBarProps
 
     const handleSelect = (id: string) => {
         if (id === 'create-list') {
-            router.push('/lists/create');
+            router.push('/you/lists/create');
             return;
         }
         onSelectFeed(id);

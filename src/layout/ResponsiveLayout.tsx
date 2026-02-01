@@ -22,8 +22,13 @@ const SECTION_PANE_ROUTES = [
   '/search', '/(tabs)/search', '/(main)/(tabs)/search',
   '/notifications', '/(tabs)/notifications', '/(main)/(tabs)/notifications',
   '/saved', '/(tabs)/saved', '/(main)/(tabs)/saved',
+  '/more/saved', '/(tabs)/more/saved', '/(main)/(tabs)/more/saved',
+  '/you/saved', '/(tabs)/you/saved', '/(main)/(tabs)/you/saved',
   '/lists', '/(main)/lists',
+  '/more/lists', '/(tabs)/more/lists', '/(main)/(tabs)/more/lists',
+  '/you/lists', '/(tabs)/you/lists', '/(main)/(tabs)/you/lists',
   '/more', '/(tabs)/more', '/(main)/(tabs)/more',
+  '/you', '/(tabs)/you', '/(main)/(tabs)/you',
   '/settings', '/(tabs)/settings', '/(main)/(tabs)/settings',
 ];
 
@@ -117,7 +122,7 @@ const MobileLayoutWithSlot = () => {
   const pathname = usePathname();
   const normalizedPathname = React.useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
 
-  const tabPaths = ['/inbox', '/search', '/create', '/notifications', '/more', '/profile'];
+  const tabPaths = ['/inbox', '/search', '/create', '/notifications', '/more', '/you', '/profile'];
   const isTabsRoute = normalizedPathname === '/' ||
     (tabPaths.some((p) => normalizedPathname === p || normalizedPathname.startsWith(`${p}/`)) &&
       !normalizedPathname.startsWith('/post') &&

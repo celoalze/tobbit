@@ -8,10 +8,11 @@ import { useLayout } from '@/core/contexts/LayoutContext';
 // Note: Relative imports are used to reach into the app directory.
 // Ideally these screens should be in src/features for clearer architecture.
 import InboxScreen from '../../../app/(main)/(tabs)/inbox/index';
-import SearchScreen from '../../../app/(main)/(tabs)/search';
-import NotificationsScreen from '../../../app/(main)/(tabs)/notifications';
-import SavedScreen from '../../../app/(main)/(tabs)/saved';
-import ListsScreen from '../../../app/(main)/lists/index';
+import SearchScreen from '../../../app/(main)/(tabs)/search/index';
+import NotificationsScreen from '../../../app/(main)/(tabs)/notifications/index';
+import YouScreen from '../../../app/(main)/(tabs)/you/index';
+import SavedScreen from '../../../app/(main)/(tabs)/you/saved';
+import ListsScreen from '../../../app/(main)/(tabs)/you/lists/index';
 // Settings might be complex if it has sub-routes.
 import SettingsScreen from '../../../app/(main)/(tabs)/settings/index';
 
@@ -48,6 +49,8 @@ export const SectionPane = React.memo<SectionPaneProps>(({
 
     const renderManualSection = () => {
         switch (activeSection) {
+            case 'you':
+                return <YouScreen />;
             case 'search':
                 return <SearchScreen />;
             case 'notifications':

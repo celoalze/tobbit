@@ -48,7 +48,7 @@ const SettingsScreen = () => {
       />
 
       {/* Header handles top safe area */}
-      <Header title={t('settings.title')} showBackButton={true} onBackPress={() => safeGoBack(router, '/(main)/(tabs)/more')} />
+      <Header title={t('settings.title')} showBackButton={true} onBackPress={() => safeGoBack(router, '/(main)/(tabs)/you')} />
 
       <ScrollView style={{ flex: 1 }}>
         <Stack gap="xs" style={{ paddingVertical: spacing.sm }}>

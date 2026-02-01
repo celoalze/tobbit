@@ -10,6 +10,7 @@ export default function TabsLayout() {
         tabBarStyle: { display: 'none' },
         unmountOnBlur: false,
         detachInactiveScreens: false,
+        animationEnabled: false,
       }}
     />
   );

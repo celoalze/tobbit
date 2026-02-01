@@ -125,8 +125,8 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
                                 </TouchableOpacity>
                             }
                         >
-                            <MenuItem onPress={() => { router.push('/lists'); closeMenu(); }} title={t('navigation.lists', 'Lists')} leadingIcon="list" />
-                            <MenuItem onPress={() => { router.push('/saved'); closeMenu(); }} title={t('navigation.saved', 'Saved')} leadingIcon="bookmark" />
+                            <MenuItem onPress={() => { router.push('/you/lists'); closeMenu(); }} title={t('navigation.lists', 'Lists')} leadingIcon="list" />
+                            <MenuItem onPress={() => { router.push('/you/saved'); closeMenu(); }} title={t('navigation.saved', 'Saved')} leadingIcon="bookmark" />
                             <MenuItem onPress={() => { router.push('/liked'); closeMenu(); }} title={t('navigation.liked', 'Liked')} leadingIcon="heart" />
                             <MenuItem onPress={() => { router.push('/settings'); closeMenu(); }} title={t('navigation.settings', 'Settings')} leadingIcon="settings" />
                             <MenuItem onPress={handleMarkAllRead} title={t('feed.markAllAsRead', 'Mark all as read')} leadingIcon="checkmark-circle" />

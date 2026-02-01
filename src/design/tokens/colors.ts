@@ -23,7 +23,7 @@ export interface ThemeDefinition {
 }
 
 export const lightColors: ColorPalette = {
-    primary: '#0866FF',
+    primary: '#0077FF',
     background: '#FFFFFF',
     surface: '#f1f1f1',
     border: '#E9E9E7',
@@ -32,19 +32,19 @@ export const lightColors: ColorPalette = {
 };
 
 export const grayColors: ColorPalette = {
-    primary: '#0866FF',
-    background: '#151A28',
-    surface: '#3F4861',
-    border: '#3F4861',
+    primary: '#0077FF',
+    background: '#151D28',
+    surface: '#222E3F',
+    border: '#2C3A4E',
     textPrimary: '#FFFFFF',
-    textSecondary: '#999999',
+    textSecondary: '#6F839F',
 };
 
 export const darkColors: ColorPalette = {
-    primary: '#0866FF',
+    primary: '#0077FF',
     background: '#0F0F0F',
-    surface: '#272727',
-    border: '#272727',
+    surface: '#222222',
+    border: '#222222',
     textPrimary: '#FFFFFF',
     textSecondary: '#999999',
 };

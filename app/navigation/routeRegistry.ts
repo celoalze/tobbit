@@ -4,8 +4,16 @@ type ExactMap = Record<string, () => Promise<{ default: any }>>;
 
 export const exactRouteLoaders: ExactMap = {
   '/inbox': () => import('../../app/(main)/(tabs)/inbox'),
-  '/search': () => import('../../app/(main)/(tabs)/search'),
-  '/notifications': () => import('../../app/(main)/(tabs)/notifications'),
+  '/search': () => import('../../app/(main)/(tabs)/search/index'),
+  '/notifications': () => import('../../app/(main)/(tabs)/notifications/index'),
+  '/more': () => import('../(main)/(tabs)/more/index'),
+  '/more/saved': () => import('../(main)/(tabs)/more/saved'),
+  '/more/lists': () => import('../(main)/(tabs)/more/lists/index'),
+  '/more/lists/create': () => import('../(main)/(tabs)/more/lists/create'),
+  '/you': () => import('../(main)/(tabs)/you/index'),
+  '/you/saved': () => import('../(main)/(tabs)/you/saved'),
+  '/you/lists': () => import('../(main)/(tabs)/you/lists/index'),
+  '/you/lists/create': () => import('../(main)/(tabs)/you/lists/create'),
   '/settings': () => import('../(main)/(tabs)/settings/index'),
   '/settings/account': () => import('../(main)/(tabs)/settings/account'),
   '/settings/privacy': () => import('../(main)/(tabs)/settings/privacy'),
@@ -40,6 +48,15 @@ export function matchExactRoute(path: string) {
     const settingPath = path.split('/')[2];
     const fullPath = `/settings/${settingPath}`;
     return exactRouteLoaders[fullPath] ?? null;
+  }
+
+  // Match for dynamic lists routes under /more and /you
+  if (path.startsWith('/more/lists/') && path.split('/').length === 3) {
+    return () => import('../(main)/(tabs)/more/lists/[uri]');
+  }
+
+  if (path.startsWith('/you/lists/') && path.split('/').length === 3) {
+    return () => import('../(main)/(tabs)/you/lists/[uri]');
   }
 
   return null;

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { useComposer } from '@/core/contexts/ComposerContext';
 import { useSession } from '@/core/state/session';
-import { useLayout } from '@/core/contexts/LayoutContext';
+import { useLayout, type SectionType } from '@/core/contexts/LayoutContext';
 import { normalizeFeed } from '@/features/feed/feedLayout';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { upsertProfileCache } from '@/core/state/profileCache';
@@ -21,8 +21,10 @@ import { TouchableRipple } from '@/design/components/buttons';
 import { spacing } from '@/design/tokens/spacing';
 import { Icons as NavbarIcons, AppLogoIcon } from '@/design/tokens/iconography';
 
+type NavKey = SectionType | 'create';
+
 interface NavItem {
-    key: string;
+    key: NavKey;
     filledIcon: keyof typeof NavbarIcons;
     outlineIcon: keyof typeof NavbarIcons;
     label: string;
@@ -214,7 +216,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
             }
         }
 
-        if (key === 'profile') {
+        if (key === 'you') {
             if (!session?.handle || !api) return;
             queryClient.prefetchQuery({
                 queryKey: ['profile', session.handle],
@@ -253,7 +255,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         { key: 'search', filledIcon: 'search-filled', outlineIcon: 'search', label: t('navigation.search', 'Search'), route: '/search' },
         { key: 'create', filledIcon: 'plus-filled', outlineIcon: 'plus', label: t('navigation.create', 'Create'), isAction: true },
         { key: 'notifications', filledIcon: 'alert-filled', outlineIcon: 'alert', label: t('navigation.notifications', 'Notifications'), route: '/notifications' },
-        { key: 'profile', filledIcon: 'account-filled', outlineIcon: 'account', label: t('navigation.profile', 'Profile'), route: session?.handle ? `/profile/${session.handle}` : undefined },
+        { key: 'you', filledIcon: 'account-filled', outlineIcon: 'account', label: t('navigation.profile', 'Profile'), route: '/you' },
     ];
 
     const menuItems = useMemo(() => {
@@ -262,7 +264,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
     }, [fullMenu]);
 
     const handlePress = (item: NavItem) => {
-        if (item.isAction && item.key === 'create') {
+        if (item.key === 'create') {
             openComposer();
             return;
         }
@@ -275,7 +277,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         // Only intercept if we are SWITCHING sections.
         // If clicking the ALREADY ACTIVE section (e.g. clicking Home while on Home),
         // we want to fall through to navigation (router.push) to allow "Reset to Root" / "Close Detail" behavior.
-        if (isDesktopDetail && item.key !== 'settings' && item.key !== 'profile' && item.key !== activeSection && item.route) {
+        if (isDesktopDetail && item.key !== 'settings' && item.key !== activeSection && item.route) {
             setActiveSection(item.key);
             return;
         }
@@ -285,12 +287,12 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
 
             // 1. If we are switching to a DIFFERENT section:
             // Check if we have a history for that section. If so, restore it.
-            // Exception: 'profile' key might not have history if treated as a pure route, 
-            // but if we are treating 'profile' as a section now, it will have history.
+            // Exception: 'you' key might not have history if treated as a pure route, 
+            // but if we are treating 'you' as a section now, it will have history.
             if (activeSection !== item.key) {
                 const lastPath = sectionHistory?.[item.key];
                 if (lastPath) {
-                    router.push(lastPath as any);
+                    router.replace(lastPath as any);
                     setActiveSection(item.key); // Ensure context updates immediately
                     return;
                 }
@@ -299,8 +301,8 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
             // 2. Default / Reset behavior:
             // If we are clicking the active section (reset) OR if no history exists,
             // navigate to the root route of the item.
-            setActiveSection(item.key); // Ensure context updates (important for 'profile' acting as section)
-            router.push(item.route as any);
+            setActiveSection(item.key); // Ensure context updates (important for 'you' acting as section)
+            router.replace(item.route as any);
         }
     };
 
@@ -308,8 +310,8 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         // Special Handling for Single Highlight Logic
 
         // 1. Is this the Inbox (Home) icon?
-        // Inbox is active IF activeSection is 'inbox' AND we are NOT on a persistent persistent Detail route that has its own tab (Profile).
-        // If we are on Profile, we want Profile to be blue, Inbox to be gray (even though Inbox is technically the sidebar).
+        // Inbox is active IF activeSection is 'inbox' AND we are NOT on a persistent persistent Detail route that has its own tab (You).
+        // If we are on You, we want You to be blue, Inbox to be gray (even though Inbox is technically the sidebar).
         if (item.key === 'inbox') {
             return activeSection === 'inbox';
         }

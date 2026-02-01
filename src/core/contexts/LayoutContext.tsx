@@ -1,12 +1,13 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, ReactNode, useEffect, useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
+import { usePathname } from 'expo-router';
 
 // Layout breakpoints
 const MOBILE_BREAKPOINT = 768;
 const TABLET_BREAKPOINT = 1024;
 
 type LayoutMode = 'mobile' | 'tablet' | 'desktop';
-type SectionType = 'inbox' | 'search' | 'notifications' | 'saved' | 'lists' | 'settings';
+export type SectionType = 'inbox' | 'search' | 'notifications' | 'saved' | 'lists' | 'settings' | 'you';
 
 interface LayoutContextType {
     layoutMode: LayoutMode;
@@ -20,6 +21,7 @@ interface LayoutContextType {
     toggleDetailsPanel: () => void;
     activeSection: SectionType;
     setActiveSection: (section: SectionType) => void;
+    sectionHistory: Partial<Record<SectionType, string>>;
 }
 
 const LayoutContext = createContext<LayoutContextType | undefined>(undefined);
@@ -28,6 +30,17 @@ export const LayoutProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     const { width, height } = useWindowDimensions();
     const [showDetailsPanel, setShowDetailsPanel] = useState(false);
     const [activeSection, setActiveSection] = useState<SectionType>('inbox');
+    const [sectionHistory, setSectionHistory] = useState<Partial<Record<SectionType, string>>>({
+        inbox: '/inbox',
+        search: '/search',
+        notifications: '/notifications',
+        you: '/you',
+        saved: '/you/saved',
+        lists: '/you/lists',
+        settings: '/settings',
+    });
+    const pathname = usePathname();
+    const normalizedPathname = useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
 
     const layoutMode: LayoutMode =
         width < MOBILE_BREAKPOINT ? 'mobile' :
@@ -36,6 +49,29 @@ export const LayoutProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     const toggleDetailsPanel = useCallback(() => {
         setShowDetailsPanel(prev => !prev);
     }, []);
+
+    const getSectionFromPath = useCallback((path: string): SectionType | null => {
+        if (path === '/' || path.startsWith('/inbox')) return 'inbox';
+        if (path.startsWith('/search')) return 'search';
+        if (path.startsWith('/notifications')) return 'notifications';
+        if (path.startsWith('/you/saved') || path.startsWith('/more/saved') || path.startsWith('/saved')) return 'saved';
+        if (path.startsWith('/you/lists') || path.startsWith('/more/lists') || path.startsWith('/lists')) return 'lists';
+        if (path.startsWith('/you') || path.startsWith('/more')) return 'you';
+        if (path.startsWith('/settings')) return 'settings';
+        return null;
+    }, []);
+
+    useEffect(() => {
+        const section = getSectionFromPath(normalizedPathname);
+        if (!section) return;
+
+        const historyPath = normalizedPathname === '/' ? '/inbox' : normalizedPathname;
+        setActiveSection(section);
+        setSectionHistory(prev => {
+            if (prev[section] === historyPath) return prev;
+            return { ...prev, [section]: historyPath };
+        });
+    }, [getSectionFromPath, normalizedPathname]);
 
     const value: LayoutContextType = {
         layoutMode,
@@ -49,6 +85,7 @@ export const LayoutProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         toggleDetailsPanel,
         activeSection,
         setActiveSection,
+        sectionHistory,
     };
 
     return (

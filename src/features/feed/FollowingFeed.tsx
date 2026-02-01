@@ -11,7 +11,7 @@ import { AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExt
 import { useTheme } from '@/design/theme';
 import { useTranslation } from 'react-i18next';
 import { spacing } from '@/design/tokens/spacing';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { ProfileRow } from '@/features/feed/InboxRow';
 import PostCardSkeleton from './PostCardSkeleton';
 
@@ -76,36 +76,6 @@ const hasQuoteEmbed = (embed: any): boolean => {
     return false;
 };
 
-const getMediaPreview = (embed: any) => {
-    if (!embed) return null;
-
-    const hasImage = (e: any) => AppBskyEmbedImages.isView(e) || (e?.$type === 'app.bsky.embed.images#view');
-    const hasVideo = (e: any) => AppBskyEmbedVideo.isView(e) || (e?.$type === 'app.bsky.embed.video#view');
-    const hasRecordWithMedia = (e: any) => AppBskyEmbedRecordWithMedia.isView(e) || (e?.$type === 'app.bsky.embed.recordWithMedia#view');
-
-    if (hasImage(embed)) {
-        const thumbs = (embed.images ?? []).map((img: any) => img?.thumb || img?.fullsize).filter(Boolean);
-        return thumbs.length ? { type: 'images' as const, thumbs } : null;
-    }
-
-    if (hasVideo(embed)) {
-        return embed.thumbnail ? { type: 'video' as const, thumbs: [embed.thumbnail] } : null;
-    }
-
-    if (hasRecordWithMedia(embed)) {
-        const media = embed.media;
-        if (hasImage(media)) {
-            const thumbs = (media.images ?? []).map((img: any) => img?.thumb || img?.fullsize).filter(Boolean);
-            return thumbs.length ? { type: 'images' as const, thumbs } : null;
-        }
-        if (hasVideo(media)) {
-            return media.thumbnail ? { type: 'video' as const, thumbs: [media.thumbnail] } : null;
-        }
-    }
-
-    return null;
-};
-
 export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
     const {
         type,
@@ -126,6 +96,46 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
     const theme = useTheme();
     const { t } = useTranslation();
     const router = useRouter();
+    const pathname = usePathname();
+    const normalizedPathname = React.useMemo(() => {
+        const rawPath = pathname || (typeof window !== 'undefined' ? window.location.pathname : '');
+        const stripped = rawPath.replace(/\/\([^/]+\)/g, '');
+        const cleaned = stripped.replace(/^\/+/, '/');
+        return cleaned || '/';
+    }, [pathname]);
+    const activeProfileActor = React.useMemo(() => {
+        const match = normalizedPathname.match(/^\/profile\/([^/]+)/);
+        if (!match) return null;
+        try {
+            return decodeURIComponent(match[1]);
+        } catch {
+            return match[1];
+        }
+    }, [normalizedPathname]);
+    const activeProfileActorLower = activeProfileActor?.toLowerCase() ?? null;
+    const activePostUri = React.useMemo(() => {
+        if (!normalizedPathname.startsWith('/post/')) return null;
+        const rawPostPath = normalizedPathname.slice('/post/'.length);
+        if (!rawPostPath) return null;
+        try {
+            return decodeURIComponent(rawPostPath);
+        } catch {
+            return rawPostPath;
+        }
+    }, [normalizedPathname]);
+    const normalizedActivePostUri = React.useMemo(() => {
+        if (!activePostUri) return null;
+        if (activePostUri.startsWith('at:/') && !activePostUri.startsWith('at://')) {
+            return activePostUri.replace(/^at:\//, 'at://');
+        }
+        return activePostUri;
+    }, [activePostUri]);
+    const activePostAuthor = React.useMemo(() => {
+        if (!normalizedActivePostUri) return null;
+        const match = normalizedActivePostUri.match(/^at:\/\/([^/]+)\/app\.bsky\.feed\.post\//);
+        return match ? match[1] : null;
+    }, [normalizedActivePostUri]);
+    const activePostAuthorLower = activePostAuthor?.toLowerCase() ?? null;
     const latestByAuthorRef = useRef(new Map<string, AppBskyFeedDefs.FeedViewPost>());
     const readStateTimestamps = useMemo(() => {
         const channels = new Map<string, number>();
@@ -139,7 +149,6 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         }
         return { global, channels };
     }, [readState, readStateVersion]);
-    const mediaPreviewCacheRef = useRef(new Map<string, { type: 'images' | 'video'; thumbs: string[] } | null>());
     const INBOX_TARGET_UNIQUE = 40;
     const INBOX_SEEN_AUTHORS_LIMIT = 1500;
     const isLocalhost = typeof window !== 'undefined'
@@ -165,10 +174,6 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
             markReadForAuthors(items);
         }
     }));
-
-    useEffect(() => {
-        mediaPreviewCacheRef.current.clear();
-    }, [type, authorDid, searchQuery, searchFilter, feedUri, filter, agent?.session?.did]);
 
     const fetchFeed = async ({ pageParam }: { pageParam?: string }) => {
         if (!api) return { feed: [], cursor: undefined };
@@ -540,16 +545,6 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
 
         const { embed } = post;
         const isQuotePost = hasQuoteEmbed(embed);
-        const mediaPreview = (() => {
-            const key = post?.uri;
-            if (!key) return getMediaPreview(embed);
-            if (mediaPreviewCacheRef.current.has(key)) {
-                return mediaPreviewCacheRef.current.get(key) ?? null;
-            }
-            const computed = getMediaPreview(embed);
-            mediaPreviewCacheRef.current.set(key, computed);
-            return computed;
-        })();
 
         // Generate snippet
         let snippet = (record as any).text || '';
@@ -584,6 +579,16 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
             icon = 'repost';
         }
         const isRepostOfReply = isRepost && !!(record as any)?.reply;
+        const isActive = (!!activeProfileActor && (
+            activityAuthor.did === activeProfileActor ||
+            activityAuthor.handle?.toLowerCase() === activeProfileActorLower
+        )) || (!!normalizedActivePostUri && (
+            post.uri === normalizedActivePostUri ||
+            (!!activePostAuthor && (
+                activityAuthor.did === activePostAuthor ||
+                activityAuthor.handle?.toLowerCase() === activePostAuthorLower
+            ))
+        ));
 
         // Correct V2 Accessor
         const isSearch = type === 'search';
@@ -599,7 +604,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                 subtitleIcon={icon}
                 time={timeString}
                 isUnread={isUnread}
-                mediaPreview={mediaPreview}
+                isActive={isActive}
                 onPress={() => {
                     if (isUnread && !isSearch && !isReply && !isRepostOfReply) {
                         handleReadState(activityAuthor.did, indexedAt, post.uri);
@@ -608,7 +613,18 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                 }}
             />
         );
-    }, [type, readStateTimestamps, t, handleProfilePress, handleReadState]);
+    }, [
+        type,
+        readStateTimestamps,
+        t,
+        handleProfilePress,
+        handleReadState,
+        activeProfileActor,
+        activeProfileActorLower,
+        activePostAuthor,
+        activePostAuthorLower,
+        normalizedActivePostUri,
+    ]);
 
     const renderEmptyComponent = useCallback(() => {
         if (isLoading) return null;
@@ -725,7 +741,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
             data={posts}
             keyExtractor={getFeedItemKey}
             renderItem={renderItem}
-            estimatedItemSize={140} // ProfileRow height average with media previews
+            estimatedItemSize={88} // ProfileRow height average
                 ListHeaderComponent={ListHeaderComponent}
                 ListFooterComponent={renderFooter}
                 ListEmptyComponent={renderEmptyComponent}
@@ -746,7 +762,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                 ...contentContainerStyle
             }}
             showsVerticalScrollIndicator={false}
-            extraData={readStateVersion}
+            extraData={[readStateVersion, activeProfileActor, normalizedActivePostUri, activePostAuthor]}
                 getItemType={(item) => {
                     if (item._isSkeleton) return 'skeleton';
                     return 'post';
