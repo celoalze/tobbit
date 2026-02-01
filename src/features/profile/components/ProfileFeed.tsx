@@ -21,6 +21,7 @@ import PostCardSkeleton from '../../feed/PostCardSkeleton';
 import PostCard from '@/features/post/components/card/PostCard';
 import { PostRow } from '@/features/post/components/PostRow';
 import { useReadTracking } from '@/features/profile/useReadTracking';
+import { extractPostId, getPostPath } from '@/core/config';
 
 import { normalizeFeed } from '../../feed/feedLayout';
 import { Stack, AppText } from '@/design/components';
@@ -472,7 +473,15 @@ export function ProfileFeed({
                     subtitle={snippet}
                     subtitleIcon={icon}
                     time={timeString}
-                    onPress={() => router.push(`/post/${encodeURIComponent(post.uri)}`)}
+                    onPress={() => {
+                        const postId = extractPostId(post.uri);
+                        const handle = post.author?.handle;
+                        if (handle && postId) {
+                            router.push(getPostPath(handle, postId) as any);
+                            return;
+                        }
+                        router.push(`/post/${encodeURIComponent(post.uri)}` as any);
+                    }}
                     embed={embed}
                     style={{ marginBottom: 0 }}
                 />

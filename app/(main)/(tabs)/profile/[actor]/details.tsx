@@ -16,7 +16,7 @@ import { upsertProfileCache } from '@/core/state/profileCache';
 import { Spinner } from '@/design/components/progress';
 import { AppBskyActorDefs } from '@atproto/api';
 import { SeoHead } from '@/core/utils/SeoHead';
-import { APP_NAME } from '@core/config';
+import { APP_NAME, getProfilePath } from '@core/config';
 import { Avatar } from '@/design/components/icons';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
@@ -77,8 +77,9 @@ export default function ProfileDetailsPage() {
     }, [profileIsPartial, isFetching, refetch]);
 
     const handleClose = () => {
+        if (!actor) return;
         // Navigate back to profile without details
-        router.push(`/profile/${actor}`);
+        router.push(getProfilePath(actor) as any);
     };
 
     const handleShare = async () => {

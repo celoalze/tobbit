@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Stack } from '@/design/components/lists';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/design/theme';
 import { useSession } from '@/core/state/session';
@@ -12,17 +12,36 @@ import { ProfileDetailsPanel } from '@/features/profile/screens/ProfileDetailsPa
 import { AppBskyActorDefs } from '@atproto/api';
 import { SeoHead } from '@/core/utils/SeoHead';
 import { APP_NAME } from '@core/config';
+import { getProfilePath } from '@/core/config';
 
 import { useTranslation } from 'react-i18next';
 
-export default function ProfilePage() {
-  const { actor } = useLocalSearchParams<{ actor: string }>();
+interface ProfilePageProps {
+  actorOverride?: string;
+}
+
+export default function ProfilePage({ actorOverride }: ProfilePageProps = {}) {
+  const { actor: actorParam } = useLocalSearchParams<{ actor: string }>();
+  const router = useRouter();
+  const pathname = usePathname();
   const theme = useTheme();
   const { api } = useSession();
   const { t } = useTranslation();
+  const normalizedPathname = React.useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
+  const actor = React.useMemo(() => {
+    const raw = actorOverride ?? actorParam;
+    if (!raw) return null;
+    return Array.isArray(raw) ? raw[0] : raw;
+  }, [actorOverride, actorParam]);
 
   // State to control details panel visibility
   const [showDetailsPanel, setShowDetailsPanel] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!actor || actor.startsWith('did:')) return;
+    if (!normalizedPathname.startsWith('/profile/')) return;
+    router.replace(getProfilePath(actor) as any);
+  }, [actor, normalizedPathname, router]);
 
   // Buscar dados do perfil
   const {

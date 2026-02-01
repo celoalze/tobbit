@@ -18,6 +18,7 @@ import { useStarterPack, useStarterPackMutations } from './useStarterPacks';
 import StarterPackFormModal from './StarterPackFormModal';
 import { useQuery } from '@tanstack/react-query';
 import { Menu, MenuItem } from '@/design/components/menus';
+import { getProfilePath } from '@/core/config';
 import * as Clipboard from 'expo-clipboard';
 import { BASE_URL } from '@/core/config';
 
@@ -291,7 +292,7 @@ export const StarterPackDetail = ({ starterPackUri }: StarterPackDetailProps) =>
                     variant="list"
                     showFollowButton={!isOwner}
                     onRemoveUser={isOwner ? handleRemoveUser : undefined}
-                    onUserPress={(user) => router.push(`/profile/${user.handle}`)}
+                    onUserPress={(user) => router.push(getProfilePath(user.handle) as any)}
                 />
             )}
 

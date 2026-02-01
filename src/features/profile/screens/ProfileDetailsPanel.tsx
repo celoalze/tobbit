@@ -15,7 +15,7 @@ import { spacing } from '@/design/tokens/spacing';
 import { formatNumber } from '@/core/utils/format';
 import { useLayoutMode } from '@/core/hooks/useLayoutMode';
 import { Icon } from '@/design/components/icons';
-import { getProfileUrl } from '@/core/config';
+import { extractPostId, getPostPath, getProfileUrl } from '@/core/config';
 import { filterFeedItemsForApp, isMediaOnlyPostView } from '@/core/services/ContentFilterService';
 import * as Clipboard from 'expo-clipboard';
 import { Grids } from '@/design/components/lists';
@@ -205,7 +205,15 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
                 source={{ uri: preview.thumb }}
                 recyclingKey={item.post.uri}
                 icon={preview.isVideo ? 'play-filled' : (preview.isGallery ? 'image-multiple-filled' : undefined)}
-                onPress={() => router.push(`/post/${encodeURIComponent(item.post.uri)}`)}
+                onPress={() => {
+                    const postId = extractPostId(item.post.uri);
+                    const handle = item.post.author?.handle;
+                    if (handle && postId) {
+                        router.push(getPostPath(handle, postId) as any);
+                        return;
+                    }
+                    router.push(`/post/${encodeURIComponent(item.post.uri)}` as any);
+                }}
             />
         );
     }, [router]);

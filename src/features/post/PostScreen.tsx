@@ -11,6 +11,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@/design/components/progress';
 import { useRouter } from 'expo-router';
+import { getProfilePath } from '@/core/config';
 import { AppBskyFeedDefs } from '@atproto/api';
 import { TopLevelReply, ReplyInput, useReplyThread } from './replies';
 import { useRelatedPosts } from './related-posts/useRelatedPosts';
@@ -187,7 +188,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
   };
 
   const handleProfilePress = useCallback((handle: string) => {
-    router.push(`/profile/${handle}`);
+    router.push(getProfilePath(handle) as any);
   }, [router]);
 
   const handleReplySubmit = async () => {

@@ -11,7 +11,7 @@ import { Feed } from '@/features/feed';
 import type { SearchFilter } from '@/features/search/FilterBar';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SeoHead } from '@/core/utils/SeoHead';
-import { APP_NAME } from '@core/config';
+import { APP_NAME, getProfilePath } from '@core/config';
 import { useSession } from '@/core/state/session';
 import { ActionSheetProvider } from '@expo/react-native-action-sheet';
 import { Screen } from '@/design/components/navigation';
@@ -138,7 +138,7 @@ const SearchScreen = () => {
   }, []);
 
   const handleProfilePress = useCallback((handle: string) => {
-    router.push(`/profile/${handle}`);
+    router.push(getProfilePath(handle) as any);
   }, [router]);
 
   const handleTopicPress = useCallback((topic: string) => {

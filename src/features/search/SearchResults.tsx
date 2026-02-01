@@ -16,6 +16,7 @@ import { Stack, AppText } from '@/design/components';
 import { Grids } from '@/design/components/lists';
 import { getProfilesBatched } from '@/core/utils/getProfilesBatched';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
+import { extractPostId, getPostPath, getProfilePath } from '@/core/config';
 
 interface SearchResultsProps {
   query: string;
@@ -212,7 +213,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
     if (onProfilePress) {
       onProfilePress(handle);
     } else {
-      router.push(`/profile/${handle}`);
+      router.push(getProfilePath(handle) as any);
     }
   };
 
@@ -301,7 +302,15 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
           />
         }
         right={rightNode}
-        onPress={() => router.push(`/post/${encodeURIComponent(post.uri)}`)}
+        onPress={() => {
+          const postId = extractPostId(post.uri);
+          const handle = post.author?.handle;
+          if (handle && postId) {
+            router.push(getPostPath(handle, postId) as any);
+            return;
+          }
+          router.push(`/post/${encodeURIComponent(post.uri)}` as any);
+        }}
         style={{ backgroundColor: 'transparent' }}
         align="center"
       />
@@ -325,7 +334,15 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
         variant="cover"
         source={{ uri: preview.thumb }}
         recyclingKey={post.uri}
-        onPress={() => router.push(`/post/${encodeURIComponent(post.uri)}`)}
+        onPress={() => {
+          const postId = extractPostId(post.uri);
+          const handle = post.author?.handle;
+          if (handle && postId) {
+            router.push(getPostPath(handle, postId) as any);
+            return;
+          }
+          router.push(`/post/${encodeURIComponent(post.uri)}` as any);
+        }}
         icon={preview.isVideo ? "play-circle-filled" : (preview.isGallery ? "copy-filled" : undefined)}
       />
     );

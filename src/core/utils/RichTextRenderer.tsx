@@ -4,6 +4,7 @@ import { RichText as AtProtoRichText, AppBskyRichDefs } from '@atproto/api';
 import { useTheme } from '@/design/theme';
 import { useRouter } from 'expo-router';
 import { AppText } from '@/design/components/typography/AppText';
+import { getProfilePath } from '@/core/config';
 
 interface RichTextRendererProps {
     text: string;
@@ -52,7 +53,7 @@ export const RichTextRenderer = ({ text, facets, style, numberOfLines }: RichTex
                                     // We might need to resolve it or link to profile by DID if supported.
                                     // For now, assuming navigation by handle is preferred but we only get DID here usually.
                                     // Actually, let navigation handle DID if possible, or we just rely on the router supporting /profile/[id]
-                                    router.push(`/profile/${segment.mention.did}`);
+                                    router.push(getProfilePath(segment.mention.did) as any);
                                 }
                             }}
                         >

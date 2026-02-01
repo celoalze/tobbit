@@ -38,6 +38,7 @@ const SECTION_PANE_ROUTES = [
  */
 const PAGE_ROUTES = [
   '/profile', '/(tabs)/profile', '/(main)/profile', '/(main)/(tabs)/profile',
+  '/@',
   '/post', '/(tabs)/post', '/(main)/post', '/(main)/(tabs)/post',
   '/starter-pack', '/(main)/starter-pack',
 ];
@@ -65,9 +66,8 @@ const DesktopLayoutWithSlot = () => {
     pathname === route || pathname.startsWith(`${route}/`)
   );
 
-  const isPageRoute = PAGE_ROUTES.some(route =>
-    pathname.startsWith(route)
-  );
+  const isPageRoute = PAGE_ROUTES.some(route => pathname.startsWith(route))
+    || pathname.startsWith('/@');
 
   const isInboxRoute = pathname === '/' ||
     pathname === '/inbox' ||
@@ -122,7 +122,7 @@ const MobileLayoutWithSlot = () => {
   const pathname = usePathname();
   const normalizedPathname = React.useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
 
-  const tabPaths = ['/inbox', '/search', '/create', '/notifications', '/more', '/you', '/profile'];
+  const tabPaths = ['/inbox', '/search', '/create', '/notifications', '/more', '/you', '/profile', '/@'];
   const isTabsRoute = normalizedPathname === '/' ||
     (tabPaths.some((p) => normalizedPathname === p || normalizedPathname.startsWith(`${p}/`)) &&
       !normalizedPathname.startsWith('/post') &&

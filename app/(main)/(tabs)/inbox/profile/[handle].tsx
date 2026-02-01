@@ -1,5 +1,6 @@
 import React from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { getProfilePath } from '@/core/config';
 
 export default function InboxProfileRedirect() {
   const { handle } = useLocalSearchParams<{ handle: string }>();
@@ -12,7 +13,7 @@ export default function InboxProfileRedirect() {
         return;
       }
 
-      router.replace(`/profile/${handle}`);
+      router.replace(getProfilePath(handle) as any);
     }, [handle, router])
   );
 

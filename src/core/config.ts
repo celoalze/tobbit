@@ -197,6 +197,7 @@ export const PUBLIC_ROUTES = [
     'profile',
     'post',
     'oauth',
+    '@',
 ];
 
 // =============================================================================
@@ -207,8 +208,17 @@ export const PUBLIC_ROUTES = [
  * Generate a shareable profile URL (links to YOUR app, not Bluesky)
  * Uses BASE_URL so shared links open in this app.
  */
-export function getProfileUrl(handle: string): string {
-    return `${BASE_URL}/profile/${handle}`;
+export function getProfilePath(actor: string): string {
+    const safeActor = actor ?? '';
+    const encoded = encodeURIComponent(safeActor);
+    if (safeActor.startsWith('did:')) {
+        return `/profile/${encoded}`;
+    }
+    return `/@${encoded}`;
+}
+
+export function getProfileUrl(actor: string): string {
+    return `${BASE_URL}${getProfilePath(actor)}`;
 }
 
 /**
@@ -216,7 +226,20 @@ export function getProfileUrl(handle: string): string {
  * Uses BASE_URL so shared links open in this app.
  */
 export function getPostUrl(handle: string, postId: string): string {
-    return `${BASE_URL}/profile/${handle}/post/${postId}`;
+    return `${BASE_URL}${getPostPath(handle, postId)}`;
+}
+
+/**
+ * Generate an internal post path for routing (relative URL).
+ */
+export function getPostPath(handle: string, postId: string): string {
+    const safeHandle = handle ?? '';
+    const encodedHandle = encodeURIComponent(safeHandle);
+    const encodedPostId = encodeURIComponent(postId ?? '');
+    if (safeHandle.startsWith('did:')) {
+        return `/profile/${encodedHandle}/post/${encodedPostId}`;
+    }
+    return `/@${encodedHandle}/post/${encodedPostId}`;
 }
 
 /**

@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import { AppNotification } from './useNotifications';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
+import { extractPostId, getPostPath, getProfilePath } from '@/core/config';
 
 interface Props {
   notification: AppNotification;
@@ -33,7 +34,7 @@ const NotificationRow = ({ notification }: Props) => {
 
   const handlePress = () => {
     if (notification.reason === 'follow') {
-      router.push(`/profile/${notification.author.handle}`);
+      router.push(getProfilePath(notification.author.handle) as any);
     } else {
       let targetUri = notification.uri;
       if (['like', 'repost'].includes(notification.reason) && notification.reasonSubject) {
@@ -41,7 +42,14 @@ const NotificationRow = ({ notification }: Props) => {
       }
 
       if (targetUri) {
-        router.push(`/post/${encodeURIComponent(targetUri)}`);
+        const targetPost = notification.post;
+        const handle = targetPost?.author?.handle;
+        const postId = targetPost?.uri ? extractPostId(targetPost.uri) : '';
+        if (handle && postId) {
+          router.push(getPostPath(handle, postId) as any);
+          return;
+        }
+        router.push(`/post/${encodeURIComponent(targetUri)}` as any);
       }
     }
   };

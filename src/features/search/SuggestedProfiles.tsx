@@ -10,6 +10,7 @@ import { spacing } from '@/design/tokens/spacing';
 import { Button } from '@/design/components/buttons';
 import { useTheme } from '@/design/theme';
 import { formatNumber } from '@/core/utils';
+import { getProfilePath } from '@/core/config';
 
 interface SuggestedProfilesProps {
     variant?: 'sidebar' | 'list';
@@ -53,7 +54,7 @@ export const SuggestedProfiles = React.memo(({ variant = 'list', limit = 5, onFo
                             style={{ borderRadius: 20, minWidth: 80 }}
                         />
                     }
-                    onPress={() => router.push(`/profile/${profile.handle}` as any)}
+                    onPress={() => router.push(getProfilePath(profile.handle) as any)}
                 />
             ))}
         </Stack>

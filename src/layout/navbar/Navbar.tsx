@@ -272,7 +272,11 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         // Desktop Detail View Logic:
         // If we represent a section (search, feed, etc) and we are currently viewing a detail page (profile/post)
         // on desktop, we want to JUST switch the active section in Column 1, keeping the detail in Column 2.
-        const isDesktopDetail = isDesktop && (normalizedPathname.startsWith('/profile') || normalizedPathname.startsWith('/post'));
+        const isDesktopDetail = isDesktop && (
+            normalizedPathname.startsWith('/profile') ||
+            normalizedPathname.startsWith('/post') ||
+            normalizedPathname.startsWith('/@')
+        );
 
         // Only intercept if we are SWITCHING sections.
         // If clicking the ALREADY ACTIVE section (e.g. clicking Home while on Home),
@@ -328,8 +332,9 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         if (!item.route) return false;
 
         const isRouteMatch = normalizedPathname === item.route || normalizedPathname.startsWith(`${item.route}/`);
+        const isAtProfileRoute = item.key === 'inbox' && normalizedPathname.startsWith('/@');
 
-        if (isRouteMatch) {
+        if (isRouteMatch || isAtProfileRoute) {
             if (activeSection === 'inbox') return true;
             // If activeSection is something else (e.g. lists), we return false to let Lists be the only active item.
             return false;

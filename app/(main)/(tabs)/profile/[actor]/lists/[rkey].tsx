@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { getProfilePath } from '@/core/config';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/design/theme';
 import { useQuery } from '@tanstack/react-query';
@@ -204,7 +205,7 @@ export default function ListDetailsScreen() {
                             </View>
                         }
                         onUserPress={(user) => {
-                            router.push(`/profile/${user.handle}`);
+                            router.push(getProfilePath(user.handle) as any);
                         }}
                     />
                 </View>

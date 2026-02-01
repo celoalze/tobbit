@@ -12,6 +12,7 @@ import { useSession } from '@/core/state/session';
 import { Header } from '@/design/components/header';
 import { Stack, Icon, Avatar, Screen } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
+import { getProfilePath } from '@/core/config';
 
 /**
  * MoreScreen
@@ -44,9 +45,9 @@ export const MoreScreen: React.FC = () => {
 
   const gotoProfile = () => {
     if (session?.handle) {
-      router.push(`/profile/${session.handle}`);
+      router.push(getProfilePath(session.handle) as any);
     } else if (session?.did) {
-      router.push(`/profile/${session.did}`);
+      router.push(getProfilePath(session.did) as any);
     }
   };
 
@@ -56,17 +57,17 @@ export const MoreScreen: React.FC = () => {
 
   const gotoFollowing = () => {
     if (session?.handle) {
-      router.push(`/profile/${session.handle}/following` as any);
+      router.push(`${getProfilePath(session.handle)}/following` as any);
     } else if (session?.did) {
-      router.push(`/profile/${session.did}/following` as any);
+      router.push(`${getProfilePath(session.did)}/following` as any);
     }
   };
 
   const gotoFollowers = () => {
     if (session?.handle) {
-      router.push(`/profile/${session.handle}/followers` as any);
+      router.push(`${getProfilePath(session.handle)}/followers` as any);
     } else if (session?.did) {
-      router.push(`/profile/${session.did}/followers` as any);
+      router.push(`${getProfilePath(session.did)}/followers` as any);
     }
   };
 

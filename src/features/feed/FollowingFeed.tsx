@@ -20,7 +20,7 @@ import { normalizeFeed } from './feedLayout';
 import { Stack, AppText } from '@/design/components';
 import { DEFAULT_FOLLOWING_FEED_PREFERENCES } from '@/features/feed/hooks/useFollowingFeedPreferences';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
-import { DEFAULT_PDS, INBOX_API_URL } from '@/core/config';
+import { DEFAULT_PDS, INBOX_API_URL, getProfilePath } from '@/core/config';
 
 type SearchFilter = 'top' | 'new' | 'photo' | 'video' | 'link';
 
@@ -104,7 +104,10 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         return cleaned || '/';
     }, [pathname]);
     const activeProfileActor = React.useMemo(() => {
-        const match = normalizedPathname.match(/^\/profile\/([^/]+)/);
+        let match = normalizedPathname.match(/^\/profile\/([^/]+)/);
+        if (!match && normalizedPathname.startsWith('/@')) {
+            match = normalizedPathname.match(/^\/@([^/]+)/);
+        }
         if (!match) return null;
         try {
             return decodeURIComponent(match[1]);
@@ -508,8 +511,8 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         if (onProfilePress) {
             onProfilePress(handle);
         } else {
-            console.log('[FollowingFeed] Pushing route:', `/profile/${handle}`);
-            router.push(`/profile/${handle}`);
+            console.log('[FollowingFeed] Pushing route:', getProfilePath(handle));
+            router.push(getProfilePath(handle) as any);
         }
     }, [onProfilePress, router]);
 

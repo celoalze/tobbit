@@ -9,6 +9,7 @@ import { Header } from '@/design/components/header';
 import { ProfileList, User } from '@/features/user';
 import { Spinner } from '@/design/components/progress';
 import { useRouter } from 'expo-router';
+import { getProfilePath } from '@/core/config';
 import { safeGoBack } from '@/core/utils';
 import { AppBskyActorDefs } from '@atproto/api';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -87,12 +88,16 @@ export default function FollowingScreen() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const handleUserPress = useCallback((user: User) => {
-    router.push(`/profile/${user.handle}`);
+    router.push(getProfilePath(user.handle) as any);
   }, [router]);
 
   /* --------------------- Back Navigation --------------------- */
   const handleBack = () => {
-    safeGoBack(router, `/profile/${actor}` as any);
+    if (!actor) {
+      safeGoBack(router);
+      return;
+    }
+    safeGoBack(router, getProfilePath(actor) as any);
   };
 
   if (isLoading && !data) {

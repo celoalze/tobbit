@@ -3,6 +3,7 @@ export type RouteLoader = { loader: () => Promise<{ default: any }> } | null;
 type ExactMap = Record<string, () => Promise<{ default: any }>>;
 
 export const exactRouteLoaders: ExactMap = {
+  '/': () => import('../../app/index'),
   '/inbox': () => import('../../app/(main)/(tabs)/inbox'),
   '/search': () => import('../../app/(main)/(tabs)/search/index'),
   '/notifications': () => import('../../app/(main)/(tabs)/notifications/index'),
@@ -34,6 +35,21 @@ export function matchExactRoute(path: string) {
   // Match para rotas de perfil dinâmicas
   if (path.startsWith('/profile/') && path.split('/').length === 3) {
     return () => import('../../app/(main)/(tabs)/profile/[actor]/index');
+  }
+
+  // Match para rotas de perfil com @
+  if (path.startsWith('/@') && path.split('/').length === 2) {
+    return () => import('../../app/(main)/(tabs)/[handle]');
+  }
+
+  // Match para rotas de post dentro do perfil via @
+  if (path.startsWith('/@') && path.split('/').length === 4 && path.split('/')[2] === 'post') {
+    return () => import('../../app/(main)/(tabs)/[handle]/post/[rkey]');
+  }
+
+  // Match para rotas de post dentro do perfil
+  if (path.startsWith('/profile/') && path.split('/').length === 5 && path.split('/')[3] === 'post') {
+    return () => import('../../app/(main)/(tabs)/profile/[actor]/post/[rkey]');
   }
 
 

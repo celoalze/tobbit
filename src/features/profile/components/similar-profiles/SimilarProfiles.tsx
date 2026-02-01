@@ -12,6 +12,7 @@ import { spacing } from '@/design/tokens/spacing';
 import { useRouter } from 'expo-router';
 import { formatNumber } from '@/core/utils/format';
 import { getProfilesBatched } from '@/core/utils/getProfilesBatched';
+import { getProfilePath } from '@/core/config';
 
 interface SimilarProfilesProps {
     did: string;
@@ -163,7 +164,7 @@ export const SimilarProfiles: React.FC<SimilarProfilesProps> = ({ did }) => {
                                 style={{ minWidth: 90, borderRadius: 20 }}
                             />
                         )}
-                        onPress={() => router.push(`/profile/${profileItem.handle}`)}
+                        onPress={() => router.push(getProfilePath(profileItem.handle) as any)}
                         style={{ backgroundColor: 'transparent' }}
                         align="center"
                     />

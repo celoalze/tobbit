@@ -26,7 +26,7 @@ import { fontSize } from '@/design/tokens/typography';
 import { getErrorColor } from '@/design/tokens/colors';
 import { Icon } from '@/design/components/icons';
 import { IconName } from '@/design/tokens/iconography';
-import { getPostUrl } from '@/core/config';
+import { extractPostId, getPostPath, getPostUrl, getProfilePath } from '@/core/config';
 import { useLightbox } from '@/features/lightbox';
 
 
@@ -323,21 +323,22 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
     }, [agent, isLiked, post, openModal, t]);
 
     const navigateToProfile = useCallback(() => {
-        router.push(`/profile/${author.handle}`);
+        router.push(getProfilePath(author.handle) as any);
     }, [router, author.handle]);
 
     const navigateToPost = useCallback(() => {
-        // Use object-based navigation with explicit pathname and params
-        // This is more reliable with expo-router for dynamic routes
-        router.push({
-            pathname: '/post/[uri]',
-            params: { uri: post.uri }
-        } as any);
-    }, [router, post.uri]);
+        const postId = extractPostId(post.uri);
+        const handle = author?.handle;
+        if (handle && postId) {
+            router.push(getPostPath(handle, postId) as any);
+            return;
+        }
+        router.push(`/post/${encodeURIComponent(post.uri)}` as any);
+    }, [router, post.uri, author?.handle]);
 
     const navigateToActivity = useCallback(() => {
         if (isRepost && repostBy?.handle) {
-            router.push(`/profile/${repostBy.handle}`);
+            router.push(getProfilePath(repostBy.handle) as any);
             return;
         }
         navigateToPost();
@@ -403,7 +404,15 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                     }}
                     icon="quote"
                     actionText={t('feed.quoted', 'Quoted')}
-                    onPress={() => router.push(`/post/${encodeURIComponent(rec.uri)}`)}
+                    onPress={() => {
+                        const postId = extractPostId(rec.uri);
+                        const handle = rec.author?.handle;
+                        if (handle && postId) {
+                            router.push(getPostPath(handle, postId) as any);
+                            return;
+                        }
+                        router.push(`/post/${encodeURIComponent(rec.uri)}` as any);
+                    }}
                 />
             );
         }
@@ -430,7 +439,15 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                         }}
                         icon="quote"
                         actionText={t('feed.quoted', 'Quoted')}
-                        onPress={() => router.push(`/post/${encodeURIComponent(rec.uri)}`)}
+                    onPress={() => {
+                        const postId = extractPostId(rec.uri);
+                        const handle = rec.author?.handle;
+                        if (handle && postId) {
+                            router.push(getPostPath(handle, postId) as any);
+                            return;
+                        }
+                        router.push(`/post/${encodeURIComponent(rec.uri)}` as any);
+                    }}
                     />
                 );
             }
@@ -480,7 +497,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                         {(() => {
                             const displayName = author.displayName || author.handle;
                             const avatarUri = author.avatar || '';
-                            const profilePath = `/profile/${author.handle}`;
+                            const profilePath = getProfilePath(author.handle);
 
                             const onDataPress = () => router.push(profilePath as any);
 
@@ -599,7 +616,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                             <PostActionButton
                                 icon="share-ios"
                                 onPress={() => {
-                                    const postId = post.uri.split('/').pop() || '';
+                                    const postId = extractPostId(post.uri);
                                     Share.share({ message: `Check out this post: ${getPostUrl(author.handle, postId)}` });
                                 }}
                             />

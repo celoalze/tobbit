@@ -1,11 +1,11 @@
 import React from 'react';
 import { View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useTheme } from '@/design/theme';
 import { spacing } from '@/design/tokens/spacing';
 import { PostScreen } from '@/features/post/PostScreen';
 import { SeoHead } from '@/core/utils/SeoHead';
-import { APP_NAME } from '@core/config';
+import { APP_NAME, extractPostId, getExternalPostUrl, getPostPath } from '@/core/config';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
 import { queryClient } from '@/core/state/queryClient';
@@ -18,6 +18,9 @@ export default function PostPage() {
   const theme = useTheme();
   const { api } = useSession();
   const { t } = useTranslation();
+  const router = useRouter();
+  const pathname = usePathname();
+  const normalizedPathname = React.useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
 
   // Normalize URI - handle array and decode
   const uri = React.useMemo(() => {
@@ -61,6 +64,15 @@ export default function PostPage() {
   const record = post?.record as AppBskyFeedPost.Record | undefined;
   const cleanText = record?.text?.trim();
 
+  React.useEffect(() => {
+    if (!post?.author?.handle || !uri) return;
+    const postId = extractPostId(uri);
+    if (!postId) return;
+    const targetPath = getPostPath(post.author.handle, postId);
+    if (normalizedPathname === targetPath) return;
+    router.replace(targetPath as any);
+  }, [post?.author?.handle, uri, router, normalizedPathname]);
+
   // Try to get alt text from images if no caption
   let altText = '';
   const embed = post?.embed;
@@ -101,6 +113,12 @@ export default function PostPage() {
 
   // Description: Caption -> Alt Text -> Fallback
   const seoDescription = cleanText || altText || t('post.seoDescription', `View a post on ${APP_NAME}.`);
+  const canonicalUrl = React.useMemo(() => {
+    if (!post?.author?.handle || !uri) return undefined;
+    const postId = extractPostId(uri);
+    if (!postId) return undefined;
+    return getExternalPostUrl(post.author.handle, postId);
+  }, [post?.author?.handle, uri]);
 
   if (!uri) {
     return (
@@ -118,7 +136,7 @@ export default function PostPage() {
 
   return (
     <>
-      <SeoHead title={seoTitle} description={seoDescription} />
+      <SeoHead title={seoTitle} description={seoDescription} canonicalUrl={canonicalUrl} />
 
       <PostScreen uri={uri} initialPost={post || undefined} />
     </>
