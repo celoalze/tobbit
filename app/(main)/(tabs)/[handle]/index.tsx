@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import ProfilePage from './profile/[actor]/index';
+import ProfilePage from '../profile/[actor]/index';
 
 /**
  * Route Alias: /@[handle]

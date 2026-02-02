@@ -12,6 +12,7 @@ import { useTheme } from '@/design/theme';
 import { useTranslation } from 'react-i18next';
 import { spacing } from '@/design/tokens/spacing';
 import { usePathname, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { ProfileRow } from '@/features/feed/InboxRow';
 import PostCardSkeleton from './PostCardSkeleton';
 
@@ -93,6 +94,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
     } = props;
 
     const { agent, api, session, readState, readStateVersion, setReadState, markAllAsRead, markReadForAuthors } = useSession();
+    const isFocused = useIsFocused();
     const theme = useTheme();
     const { t } = useTranslation();
     const router = useRouter();
@@ -154,6 +156,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
     }, [readState, readStateVersion]);
     const INBOX_TARGET_UNIQUE = 40;
     const INBOX_SEEN_AUTHORS_LIMIT = 1500;
+    const LIVE_REFRESH_INTERVAL_MS = 60000;
     const isLocalhost = typeof window !== 'undefined'
         && /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(window.location.hostname);
 
@@ -178,7 +181,17 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         }
     }));
 
-    const fetchFeed = async ({ pageParam }: { pageParam?: string }) => {
+    const fetchFeed = useCallback(async ({
+        pageParam,
+        seenAuthorsOverride,
+        preferDirectTimeline,
+        singlePageOnly,
+    }: {
+        pageParam?: string;
+        seenAuthorsOverride?: string[] | null;
+        preferDirectTimeline?: boolean;
+        singlePageOnly?: boolean;
+    }) => {
         if (!api) return { feed: [], cursor: undefined };
 
         // Higher page size to reduce request count and improve long-scroll performance
@@ -187,10 +200,10 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         try {
             if (type === 'timeline') {
                 if (!agent.session) return { feed: [], cursor: undefined };
-                const canUseInboxApi = !!INBOX_API_URL && !!session?.accessJwt && !isLocalhost;
+                const canUseInboxApi = !!INBOX_API_URL && !!session?.accessJwt && !isLocalhost && !preferDirectTimeline;
                 if (canUseInboxApi) {
                     try {
-                        const seenAuthors = Array.from(latestByAuthorRef.current.keys()).slice(-INBOX_SEEN_AUTHORS_LIMIT);
+                        const seenAuthors = seenAuthorsOverride ?? Array.from(latestByAuthorRef.current.keys()).slice(-INBOX_SEEN_AUTHORS_LIMIT);
                         const pdsUrl = session?.service ?? (agent as any)?.sessionManager?.pdsUrl?.toString?.() ?? DEFAULT_PDS;
                         const response = await fetch(INBOX_API_URL, {
                             method: 'POST',
@@ -223,6 +236,23 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                     } catch (err) {
                         console.warn('[FollowingFeed] Inbox API failed, falling back to direct timeline.', err);
                     }
+                }
+
+                if (singlePageOnly) {
+                    const res = await agent.getTimeline({
+                        limit: FETCH_LIMIT,
+                        cursor: pageParam,
+                    });
+                    if (!res.success) throw new Error('Failed to fetch timeline');
+
+                    const base = filterFeedItemsForApp(res.data.feed, { cacheKey: readStateVersion });
+                    const filtered = base.filter((item) => {
+                        const isRepost = AppBskyFeedDefs.isReasonRepost(item?.reason);
+                        if (DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts && isRepost) return false;
+                        return true;
+                    });
+                    const feed = normalizeFeed(filtered);
+                    return { feed, cursor: res.data.cursor };
                 }
 
                 let cursor = pageParam;
@@ -378,7 +408,21 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
             throw e;
         }
         return { feed: [], cursor: undefined };
-    };
+    }, [
+        api,
+        agent,
+        session,
+        readStateVersion,
+        type,
+        feedUri,
+        authorDid,
+        filter,
+        searchQuery,
+        searchFilter,
+        isLocalhost,
+        INBOX_SEEN_AUTHORS_LIMIT,
+        INBOX_TARGET_UNIQUE
+    ]);
 
     const queryKey = [
         'feed',
@@ -396,6 +440,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
 
     const {
         data,
+        dataUpdatedAt,
         isLoading,
         isFetchingNextPage,
         fetchNextPage,
@@ -426,6 +471,29 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         return new Date(item.post.indexedAt).getTime();
     }, []);
 
+    const mergeLatestByAuthor = useCallback((items: AppBskyFeedDefs.FeedViewPost[]) => {
+        let changed = false;
+        for (const item of items) {
+            if ((item as any)?._isSkeleton) continue;
+            const isThreadReply = !!item?.reply || !!(item?.post?.record as any)?.reply;
+            const isRepost = AppBskyFeedDefs.isReasonRepost(item.reason) && !isThreadReply;
+            const activityAuthorDid = isRepost ? (item.reason as any).by.did : item.post.author.did;
+            const current = latestByAuthorRef.current.get(activityAuthorDid);
+            if (!current) {
+                latestByAuthorRef.current.set(activityAuthorDid, item);
+                changed = true;
+                continue;
+            }
+            if (getEffectiveTime(item) > getEffectiveTime(current)) {
+                latestByAuthorRef.current.set(activityAuthorDid, item);
+                changed = true;
+            }
+        }
+        return changed;
+    }, [getEffectiveTime]);
+
+    const lastDataUpdatedAtRef = useRef(0);
+
     useEffect(() => {
         if (isLoading && !data) {
             pagesProcessedRef.current = 0;
@@ -444,8 +512,14 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
             return;
         }
 
+        const dataUpdatedAtChanged = dataUpdatedAt && dataUpdatedAt !== lastDataUpdatedAtRef.current;
+        lastDataUpdatedAtRef.current = dataUpdatedAt || lastDataUpdatedAtRef.current;
+
         // Reset if pages were invalidated (refetch or query key change).
         if (pagesProcessedRef.current > data.pages.length) {
+            pagesProcessedRef.current = 0;
+            latestByAuthorRef.current.clear();
+        } else if (dataUpdatedAtChanged && pagesProcessedRef.current >= data.pages.length) {
             pagesProcessedRef.current = 0;
             latestByAuthorRef.current.clear();
         }
@@ -455,19 +529,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
 
         for (let pageIndex = startIndex; pageIndex < data.pages.length; pageIndex += 1) {
             const page = data.pages[pageIndex];
-            for (const item of page.feed) {
-                const isThreadReply = !!item?.reply || !!(item?.post?.record as any)?.reply;
-                const isRepost = AppBskyFeedDefs.isReasonRepost(item.reason) && !isThreadReply;
-                const activityAuthorDid = isRepost ? (item.reason as any).by.did : item.post.author.did;
-                const current = latestByAuthorRef.current.get(activityAuthorDid);
-                if (!current) {
-                    latestByAuthorRef.current.set(activityAuthorDid, item);
-                    continue;
-                }
-                if (getEffectiveTime(item) > getEffectiveTime(current)) {
-                    latestByAuthorRef.current.set(activityAuthorDid, item);
-                }
-            }
+            mergeLatestByAuthor(page.feed);
         }
 
         pagesProcessedRef.current = data.pages.length;
@@ -476,7 +538,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
             (a, b) => getEffectiveTime(b) - getEffectiveTime(a)
         );
         setPosts(nextPosts);
-    }, [data?.pages, isLoading, getEffectiveTime]);
+    }, [data?.pages, isLoading, getEffectiveTime, dataUpdatedAt, mergeLatestByAuthor]);
 
     // Pre-populate profile and post cache with data from feed
     // This enables instant navigation without loading spinners
@@ -660,12 +722,67 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
     const lastPrefetchAtRef = useRef(0);
     const prefetchInFlightRef = useRef(false);
     const prefetchedPageRef = useRef<{ feed: AppBskyFeedDefs.FeedViewPost[]; cursor?: string; sourceCursor?: string } | null>(null);
+    const liveRefreshInFlightRef = useRef(false);
+    const lastLiveRefreshAtRef = useRef(0);
 
     useEffect(() => {
         prefetchedPageRef.current = null;
         prefetchInFlightRef.current = false;
         lastPrefetchAtRef.current = 0;
+        liveRefreshInFlightRef.current = false;
+        lastLiveRefreshAtRef.current = 0;
     }, [readStateVersion, type, authorDid, searchQuery, searchFilter, feedUri, filter, agent?.session?.did]);
+
+    useEffect(() => {
+        if (type !== 'timeline') return;
+        if (!isFocused) return;
+        if (!api) return;
+
+        const poll = async () => {
+            if (liveRefreshInFlightRef.current) return;
+            if (isLoading || isFetchingNextPage) return;
+            const now = Date.now();
+            if (now - lastLiveRefreshAtRef.current < LIVE_REFRESH_INTERVAL_MS - 500) return;
+
+            liveRefreshInFlightRef.current = true;
+            lastLiveRefreshAtRef.current = now;
+            try {
+                const nextPage = await fetchFeed({
+                    pageParam: undefined,
+                    seenAuthorsOverride: [],
+                    preferDirectTimeline: true,
+                    singlePageOnly: true,
+                });
+                if (nextPage?.feed?.length) {
+                    const changed = mergeLatestByAuthor(nextPage.feed);
+                    if (changed) {
+                        const nextPosts = Array.from(latestByAuthorRef.current.values()).sort(
+                            (a, b) => getEffectiveTime(b) - getEffectiveTime(a)
+                        );
+                        setPosts(nextPosts);
+                    }
+                }
+            } catch (err) {
+                console.warn('[FollowingFeed] live refresh failed:', err);
+            } finally {
+                liveRefreshInFlightRef.current = false;
+            }
+        };
+
+        void poll();
+        const intervalId = setInterval(poll, LIVE_REFRESH_INTERVAL_MS);
+        return () => clearInterval(intervalId);
+    }, [
+        type,
+        isFocused,
+        api,
+        isLoading,
+        isFetchingNextPage,
+        fetchFeed,
+        mergeLatestByAuthor,
+        getEffectiveTime,
+        LIVE_REFRESH_INTERVAL_MS
+    ]);
 
     const prefetchNextPage = useCallback(async () => {
         if (prefetchInFlightRef.current) return;

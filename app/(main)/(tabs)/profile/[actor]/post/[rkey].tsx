@@ -63,7 +63,25 @@ export default function ProfilePostPage({ actorOverride, rkeyOverride }: Profile
         hasApi: !!api
     });
 
-    const record = null as AppBskyFeedPost.Record | undefined;
+    const { data: postView } = useQuery({
+        queryKey: ['post-seo', uri],
+        queryFn: async () => {
+            if (!uri || !api) return null;
+            try {
+                const { data } = await api.app.bsky.feed.getPostThread({ uri, depth: 0 });
+                if (!AppBskyFeedDefs.isThreadViewPost(data.thread)) return null;
+                return data.thread.post;
+            } catch (e) {
+                console.error('[ProfilePostPage] Error fetching post:', e);
+                return null;
+            }
+        },
+        enabled: !!uri && !!api,
+        placeholderData: cachedPost,
+        keepPreviousData: true,
+    });
+
+    const record = (postView ?? cachedPost)?.record as AppBskyFeedPost.Record | undefined;
     const cleanText = record?.text?.trim();
 
     let titlePrefix = cleanText || t('post.singlePost', 'Post');
@@ -89,6 +107,13 @@ export default function ProfilePostPage({ actorOverride, rkeyOverride }: Profile
         return getExternalPostUrl(handle, decodedRkey);
     }, [actor, rkey, profile?.handle]);
 
+    React.useEffect(() => {
+        if (!actor || actor.startsWith('did:')) return;
+        if (!rkey) return;
+        if (normalizedPathname.startsWith('/@')) return;
+        router.replace(getPostPath(actor, rkey) as any);
+    }, [actor, rkey, normalizedPathname, router]);
+
     if (!actor || !rkey) {
         return (
             <View style={{
@@ -101,13 +126,6 @@ export default function ProfilePostPage({ actorOverride, rkeyOverride }: Profile
             </View>
         );
     }
-
-    React.useEffect(() => {
-        if (!actor || actor.startsWith('did:')) return;
-        if (!rkey) return;
-        if (normalizedPathname.startsWith('/@')) return;
-        router.replace(getPostPath(actor, rkey) as any);
-    }, [actor, rkey, normalizedPathname, router]);
 
     // Show loading while profile resolves to get DID
     if (isLoadingProfile || !uri) {

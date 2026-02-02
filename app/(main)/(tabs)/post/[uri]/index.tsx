@@ -120,6 +120,7 @@ export default function PostPage() {
     return getExternalPostUrl(post.author.handle, postId);
   }, [post?.author?.handle, uri]);
 
+  // Always call hooks before any conditional returns.
   if (!uri) {
     return (
       <View style={{
