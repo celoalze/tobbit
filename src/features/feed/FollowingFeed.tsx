@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, RefreshControl } from 'react-native';
+import { ActivityIndicator, RefreshControl, Platform } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
@@ -735,8 +735,9 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
 
     useEffect(() => {
         if (type !== 'timeline') return;
-        if (!isFocused) return;
         if (!api) return;
+        const allowLiveRefresh = Platform.OS === 'web' || isFocused;
+        if (!allowLiveRefresh) return;
 
         const poll = async () => {
             if (liveRefreshInFlightRef.current) return;
