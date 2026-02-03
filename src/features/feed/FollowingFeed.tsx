@@ -471,6 +471,56 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         return new Date(item.post.indexedAt).getTime();
     }, []);
 
+    const updateAuthorFeedCache = useCallback((authorId: string, item: AppBskyFeedDefs.FeedViewPost) => {
+        if (!authorId) return;
+        const key = ['feed', 'author', authorId, undefined, undefined, undefined, agent?.session?.did, 'all'];
+        queryClient.setQueryData(key, (old: any) => {
+            if (!old?.pages?.length) return old;
+            const first = old.pages[0];
+            const feed = Array.isArray(first?.feed) ? first.feed : [];
+            const makeKey = (it: AppBskyFeedDefs.FeedViewPost) => {
+                const reason = it?.reason;
+                if (AppBskyFeedDefs.isReasonRepost(reason)) {
+                    const byDid = (reason as any)?.by?.did ?? 'unknown';
+                    const repostAt = (reason as any)?.indexedAt ?? 'unknown';
+                    return `${it.post?.uri ?? 'unknown'}::repost::${byDid}::${repostAt}`;
+                }
+                return it.post?.uri ?? 'unknown';
+            };
+            const nextKey = makeKey(item);
+            if (feed.some((it: AppBskyFeedDefs.FeedViewPost) => makeKey(it) === nextKey)) {
+                return old;
+            }
+            return {
+                ...old,
+                pages: [
+                    { ...first, feed: [item, ...feed] },
+                    ...old.pages.slice(1),
+                ],
+            };
+        });
+    }, [agent?.session?.did]);
+
+    const applyProfileLiveUpdates = useCallback((items: AppBskyFeedDefs.FeedViewPost[]) => {
+        if (!activeProfileActorLower) return;
+        for (const item of items) {
+            const activityAuthor = AppBskyFeedDefs.isReasonRepost(item.reason)
+                ? (item.reason as any).by
+                : item.post.author;
+            const handleLower = activityAuthor?.handle?.toLowerCase?.() ?? null;
+            const didLower = activityAuthor?.did?.toLowerCase?.() ?? null;
+            if (
+                activeProfileActorLower === handleLower ||
+                activeProfileActorLower === didLower
+            ) {
+                updateAuthorFeedCache(activityAuthor.did, item);
+                if (activityAuthor.handle) {
+                    updateAuthorFeedCache(activityAuthor.handle, item);
+                }
+            }
+        }
+    }, [activeProfileActorLower, updateAuthorFeedCache]);
+
     const mergeLatestByAuthor = useCallback((items: AppBskyFeedDefs.FeedViewPost[]) => {
         let changed = false;
         for (const item of items) {
@@ -755,6 +805,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                     singlePageOnly: true,
                 });
                 if (nextPage?.feed?.length) {
+                    applyProfileLiveUpdates(nextPage.feed);
                     const changed = mergeLatestByAuthor(nextPage.feed);
                     if (changed) {
                         const nextPosts = Array.from(latestByAuthorRef.current.values()).sort(
@@ -780,6 +831,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         isLoading,
         isFetchingNextPage,
         fetchFeed,
+        applyProfileLiveUpdates,
         mergeLatestByAuthor,
         getEffectiveTime,
         LIVE_REFRESH_INTERVAL_MS
