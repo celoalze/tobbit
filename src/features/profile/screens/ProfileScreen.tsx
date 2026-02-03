@@ -9,7 +9,7 @@ import { useTheme } from '@/design/theme';
 import { Button } from '@/design/components/buttons';
 import { useAuthModal } from '@/core/state/auth-modal';
 
-import { ProfileFeed, ProfileFeedRef } from "@/features/feed";
+import { ProfileFeed, ProfileFeedRef } from "@/features/profile/components/ProfileFeed";
 import Composer from "@/features/composer/Composer";
 // ProfileHeaderCard removed
 

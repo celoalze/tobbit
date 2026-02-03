@@ -7,7 +7,7 @@ const MOBILE_BREAKPOINT = 768;
 const TABLET_BREAKPOINT = 1024;
 
 type LayoutMode = 'mobile' | 'tablet' | 'desktop';
-export type SectionType = 'inbox' | 'search' | 'notifications' | 'saved' | 'lists' | 'settings' | 'you';
+export type SectionType = 'inbox' | 'search' | 'notifications' | 'bookmarks' | 'lists' | 'settings' | 'you';
 
 interface LayoutContextType {
     layoutMode: LayoutMode;
@@ -35,7 +35,7 @@ export const LayoutProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         search: '/search',
         notifications: '/notifications',
         you: '/you',
-        saved: '/you/saved',
+        bookmarks: '/you/bookmarks',
         lists: '/you/lists',
         settings: '/settings',
     });
@@ -54,7 +54,7 @@ export const LayoutProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         if (path === '/' || path.startsWith('/inbox')) return 'inbox';
         if (path.startsWith('/search')) return 'search';
         if (path.startsWith('/notifications')) return 'notifications';
-        if (path.startsWith('/you/saved') || path.startsWith('/more/saved') || path.startsWith('/saved')) return 'saved';
+        if (path.startsWith('/you/bookmarks') || path.startsWith('/more/bookmarks') || path.startsWith('/bookmarks')) return 'bookmarks';
         if (path.startsWith('/you/lists') || path.startsWith('/more/lists') || path.startsWith('/lists')) return 'lists';
         if (path.startsWith('/you') || path.startsWith('/more')) return 'you';
         if (path.startsWith('/settings')) return 'settings';

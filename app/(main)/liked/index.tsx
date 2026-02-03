@@ -5,7 +5,7 @@ import { useSession } from "@/core/state/session";
 import { Spinner } from "@/design/components/progress";
 import { useTranslation } from "react-i18next";
 import { useAppTheme } from "@/core/hooks/useAppTheme";
-import { ProfileFeed } from "@/features/feed";
+import { ProfileFeed } from "@/features/profile/components/ProfileFeed";
 import Composer from "@/features/composer/Composer";
 import { AppBskyFeedDefs } from "@atproto/api";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

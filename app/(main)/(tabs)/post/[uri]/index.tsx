@@ -11,7 +11,7 @@ import { useSession } from '@/core/state/session';
 import { queryClient } from '@/core/state/queryClient';
 import { AppBskyFeedDefs, AppBskyFeedPost } from '@atproto/api';
 import { useTranslation } from 'react-i18next';
-import PostCardSkeleton from '@/features/feed/PostCardSkeleton';
+import PostCardSkeleton from '@/features/post/components/card/PostCardSkeleton';
 
 export default function PostPage() {
   const { uri: rawUri } = useLocalSearchParams<{ uri: string }>();

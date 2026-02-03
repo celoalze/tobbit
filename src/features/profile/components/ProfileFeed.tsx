@@ -17,13 +17,13 @@ import { useAuthModal } from '@/core/state/auth-modal';
 import { InfiniteScrollTrigger } from '@/core/utils/InfiniteScrollTrigger';
 import { spacing } from '@/design/tokens/spacing';
 import { useRouter } from 'expo-router';
-import PostCardSkeleton from '../../feed/PostCardSkeleton';
+import PostCardSkeleton from '@/features/post/components/card/PostCardSkeleton';
 import PostCard from '@/features/post/components/card/PostCard';
 import { PostRow } from '@/features/post/components/PostRow';
 import { useReadTracking } from '@/features/profile/useReadTracking';
 import { extractPostId, getPostPath } from '@/core/config';
 
-import { normalizeFeed } from '../../feed/feedLayout';
+import { normalizeFeed } from '@/core/utils/feedLayout';
 import { Stack, AppText } from '@/design/components';
 import { formatTimelineMarker, isSameDay } from '@/core/utils/format';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
@@ -31,7 +31,7 @@ import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 type SearchFilter = 'top' | 'new' | 'photo' | 'video' | 'link';
 
 interface FeedProps {
-    type: 'search' | 'timeline' | 'author' | 'liked' | 'feed' | 'saved';
+    type: 'search' | 'timeline' | 'author' | 'liked' | 'feed' | 'bookmarks';
     feedUri?: string; // For custom feeds
     author?: string; // For author feeds
     filter?: string; // For author feeds
@@ -224,7 +224,7 @@ export function ProfileFeed({
                     post,
                 }));
                 return { feed: normalizeFeed(filterFeedItemsForApp(feed)), cursor: res.data.cursor };
-            } else if (type === 'saved') {
+            } else if (type === 'bookmarks') {
                 if (!agent.session) return { feed: [], cursor: undefined };
                 const res = await agent.app.bsky.bookmark.getBookmarks({
                     cursor: pageParam,
@@ -256,7 +256,7 @@ export function ProfileFeed({
         queryKey: ['feed', type, authorDid, searchQuery, searchFilter, feedUri, agent?.session?.did, filter],
         enabled: type === 'search'
             ? !!searchQuery?.trim() && !!api
-            : !!api && (type === 'timeline' || type === 'liked' || type === 'saved' || !!authorDid || (type === 'feed' && !!feedUri)),
+            : !!api && (type === 'timeline' || type === 'liked' || type === 'bookmarks' || !!authorDid || (type === 'feed' && !!feedUri)),
         initialPageParam: undefined as string | undefined,
         queryFn: fetchFeed,
         getNextPageParam: (lastPage) => lastPage.cursor,

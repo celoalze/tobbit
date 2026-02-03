@@ -129,9 +129,9 @@ export const MoreScreen: React.FC = () => {
           onPress={() => router.push('/feeds' as any)}
         />
         <List.Item
-          title="Saved"
+          title={t('navigation.bookmarks', 'Bookmarks')}
           left={(props) => <Icon name="bookmark" size="md" color={theme.colors.textPrimary} style={props.style} />}
-          onPress={() => router.push('/you/saved' as any)}
+          onPress={() => router.push('/you/bookmarks' as any)}
         />
         <List.Item
           title={t('lists.title', 'Lists')}

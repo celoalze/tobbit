@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { Header } from '@/design/components/header';
 import { AppTheme } from '@/design/theme/types';
-import { SettingsScreen } from './Screen';
+import { SettingsScreen } from './SettingsScreen';
 import { Screen } from '@/design/components/navigation';
 
 interface SettingsSubPageProps {

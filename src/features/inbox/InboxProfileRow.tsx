@@ -8,7 +8,7 @@ import { Row, Stack, AppText } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
 
-interface ProfileRowProps {
+interface InboxProfileRowProps {
     profile: AppBskyActorDefs.ProfileViewBasic | AppBskyActorDefs.ProfileView;
     onPress?: () => void;
     rightElement?: React.ReactNode;
@@ -20,7 +20,7 @@ interface ProfileRowProps {
     isActive?: boolean;
 }
 
-export const ProfileRow = React.memo(({ profile, onPress, rightElement, subtitle, subtitleIcon, time, style, isUnread, isActive }: ProfileRowProps) => {
+export const InboxProfileRow = React.memo(({ profile, onPress, rightElement, subtitle, subtitleIcon, time, style, isUnread, isActive }: InboxProfileRowProps) => {
     const theme = useTheme();
 
     return (

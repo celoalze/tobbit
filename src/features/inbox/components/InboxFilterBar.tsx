@@ -9,12 +9,12 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { spacing } from '@/design/tokens/spacing';
 
-interface FeedFilterBarProps {
+interface InboxFilterBarProps {
     selectedFeed: string;
     onSelectFeed: (feed: string) => void;
 }
 
-export const FeedFilterBar = ({ selectedFeed, onSelectFeed }: FeedFilterBarProps) => {
+export const InboxFilterBar = ({ selectedFeed, onSelectFeed }: InboxFilterBarProps) => {
     const { t } = useTranslation();
     const router = useRouter();
     const { agent } = useSession();

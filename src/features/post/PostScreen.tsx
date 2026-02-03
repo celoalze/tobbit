@@ -16,7 +16,7 @@ import { AppBskyFeedDefs } from '@atproto/api';
 import { TopLevelReply, ReplyInput, useReplyThread } from './replies';
 import { useRelatedPosts } from './related-posts/useRelatedPosts';
 import PostCard from './components/card/PostCard';
-import PostCardSkeleton from '@/features/feed/PostCardSkeleton';
+import PostCardSkeleton from '@/features/post/components/card/PostCardSkeleton';
 import { FAB } from '@/design/components/buttons';
 import { Header } from '@/design/components/header';
 import { spacing } from '@/design/tokens/spacing';

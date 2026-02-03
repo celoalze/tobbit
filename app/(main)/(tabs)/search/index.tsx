@@ -7,7 +7,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Header } from '@/design/components/header';
 import { TrendingTopics, FilterBar } from '@/features/search';
 import SearchResults from '@/features/search/SearchResults';
-import { Feed } from '@/features/feed';
 import type { SearchFilter } from '@/features/search/FilterBar';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SeoHead } from '@/core/utils/SeoHead';

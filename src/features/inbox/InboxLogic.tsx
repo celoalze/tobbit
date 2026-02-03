@@ -13,20 +13,19 @@ import { useTranslation } from 'react-i18next';
 import { spacing } from '@/design/tokens/spacing';
 import { usePathname, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
-import { ProfileRow } from '@/features/feed/InboxRow';
-import PostCardSkeleton from './PostCardSkeleton';
+import { InboxProfileRow } from '@/features/inbox/InboxProfileRow';
+import PostCardSkeleton from '@/features/post/components/card/PostCardSkeleton';
 
-
-import { normalizeFeed } from './feedLayout';
+import { normalizeFeed } from '@/core/utils/feedLayout';
 import { Stack, AppText } from '@/design/components';
-import { DEFAULT_FOLLOWING_FEED_PREFERENCES } from '@/features/feed/hooks/useFollowingFeedPreferences';
+import { DEFAULT_INBOX_PREFERENCES } from '@/features/inbox/hooks/useInboxPreferences';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { DEFAULT_PDS, INBOX_API_URL, getProfilePath } from '@/core/config';
 
 type SearchFilter = 'top' | 'new' | 'photo' | 'video' | 'link';
 
-interface FeedProps {
-    type: 'search' | 'timeline' | 'author' | 'liked' | 'feed' | 'saved' | 'list';
+interface InboxLogicProps {
+    type: 'search' | 'timeline' | 'author' | 'liked' | 'feed' | 'bookmarks' | 'list';
     feedUri?: string; // For custom feeds
     author?: string; // For author feeds
     filter?: string; // For author feeds
@@ -77,7 +76,7 @@ const hasQuoteEmbed = (embed: any): boolean => {
     return false;
 };
 
-export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
+export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) => {
     const {
         type,
         authorDid,
@@ -216,7 +215,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                                 targetUnique: INBOX_TARGET_UNIQUE,
                                 accessJwt: session?.accessJwt,
                                 pdsUrl,
-                                hideReposts: DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts,
+                                hideReposts: DEFAULT_INBOX_PREFERENCES.hideReposts,
                             }),
                         });
 
@@ -228,13 +227,13 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                         const base = filterFeedItemsForApp(data.feed ?? [], { cacheKey: readStateVersion });
                         const filtered = base.filter((item) => {
                             const isRepost = AppBskyFeedDefs.isReasonRepost(item?.reason);
-                            if (DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts && isRepost) return false;
+                            if (DEFAULT_INBOX_PREFERENCES.hideReposts && isRepost) return false;
                             return true;
                         });
                         const feed = normalizeFeed(filtered);
                         return { feed, cursor: data.cursor };
                     } catch (err) {
-                        console.warn('[FollowingFeed] Inbox API failed, falling back to direct timeline.', err);
+                        console.warn('[InboxLogic] Inbox API failed, falling back to direct timeline.', err);
                     }
                 }
 
@@ -248,7 +247,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                     const base = filterFeedItemsForApp(res.data.feed, { cacheKey: readStateVersion });
                     const filtered = base.filter((item) => {
                         const isRepost = AppBskyFeedDefs.isReasonRepost(item?.reason);
-                        if (DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts && isRepost) return false;
+                        if (DEFAULT_INBOX_PREFERENCES.hideReposts && isRepost) return false;
                         return true;
                     });
                     const feed = normalizeFeed(filtered);
@@ -271,7 +270,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                     const base = filterFeedItemsForApp(res.data.feed, { cacheKey: readStateVersion });
                     const filtered = base.filter((item) => {
                         const isRepost = AppBskyFeedDefs.isReasonRepost(item?.reason);
-                        if (DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts && isRepost) return false;
+                        if (DEFAULT_INBOX_PREFERENCES.hideReposts && isRepost) return false;
                         return true;
                     });
 
@@ -382,7 +381,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                     post,
                 }));
                 return { feed: normalizeFeed(filterFeedItemsForApp(feed, { cacheKey: readStateVersion })), cursor: res.data.cursor };
-            } else if (type === 'saved') {
+            } else if (type === 'bookmarks') {
                 if (!agent.session) return { feed: [], cursor: undefined };
                 const res = await agent.app.bsky.bookmark.getBookmarks({
                     cursor: pageParam,
@@ -433,9 +432,9 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         feedUri,
         agent?.session?.did,
         filter,
-        DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReplies,
-        DEFAULT_FOLLOWING_FEED_PREFERENCES.hideQuotePosts,
-        DEFAULT_FOLLOWING_FEED_PREFERENCES.hideReposts,
+        DEFAULT_INBOX_PREFERENCES.hideReplies,
+        DEFAULT_INBOX_PREFERENCES.hideQuotePosts,
+        DEFAULT_INBOX_PREFERENCES.hideReposts,
     ];
 
     const {
@@ -452,7 +451,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         queryKey,
         enabled: type === 'search'
             ? !!searchQuery?.trim() && !!api
-            : !!api && (type === 'timeline' || type === 'liked' || type === 'saved' || !!authorDid || ((type === 'feed' || type === 'list') && !!feedUri)),
+            : !!api && (type === 'timeline' || type === 'liked' || type === 'bookmarks' || !!authorDid || ((type === 'feed' || type === 'list') && !!feedUri)),
         initialPageParam: undefined as string | undefined,
         queryFn: fetchFeed,
         getNextPageParam: (lastPage) => lastPage.cursor,
@@ -619,11 +618,11 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
 
     // Memoized onPress handler to avoid recreating functions in renderItem
     const handleProfilePress = useCallback((handle: string) => {
-        console.log('[FollowingFeed] Navigating to:', handle);
+        console.log('[InboxLogic] Navigating to:', handle);
         if (onProfilePress) {
             onProfilePress(handle);
         } else {
-            console.log('[FollowingFeed] Pushing route:', getProfilePath(handle));
+            console.log('[InboxLogic] Pushing route:', getProfilePath(handle));
             router.push(getProfilePath(handle) as any);
         }
     }, [onProfilePress, router]);
@@ -713,7 +712,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
         const isUnread = !isSearch && (!lastReadTs || indexedAtTs > lastReadTs);
 
         return (
-            <ProfileRow
+            <InboxProfileRow
                 profile={activityAuthor}
                 subtitle={snippet}
                 subtitleIcon={icon}
@@ -815,7 +814,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
                     }
                 }
             } catch (err) {
-                console.warn('[FollowingFeed] live refresh failed:', err);
+                console.warn('[InboxLogic] live refresh failed:', err);
             } finally {
                 liveRefreshInFlightRef.current = false;
             }
@@ -850,7 +849,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
             const nextPage = await fetchFeed({ pageParam: cursor });
             prefetchedPageRef.current = { ...nextPage, sourceCursor: cursor };
         } catch (err) {
-            console.error('[FollowingFeed] prefetch error:', err);
+            console.error('[InboxLogic] prefetch error:', err);
         } finally {
             prefetchInFlightRef.current = false;
         }
@@ -914,7 +913,7 @@ export const FollowingFeed = React.forwardRef((props: FeedProps, ref: any) => {
             data={posts}
             keyExtractor={getFeedItemKey}
             renderItem={renderItem}
-            estimatedItemSize={88} // ProfileRow height average
+            estimatedItemSize={88} // InboxProfileRow height average
                 ListHeaderComponent={ListHeaderComponent}
                 ListFooterComponent={renderFooter}
                 ListEmptyComponent={renderEmptyComponent}

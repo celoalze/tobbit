@@ -11,7 +11,7 @@ import InboxScreen from '../../../app/(main)/(tabs)/inbox/index';
 import SearchScreen from '../../../app/(main)/(tabs)/search/index';
 import NotificationsScreen from '../../../app/(main)/(tabs)/notifications/index';
 import YouScreen from '../../../app/(main)/(tabs)/you/index';
-import SavedScreen from '../../../app/(main)/(tabs)/you/saved';
+import BookmarksScreen from '../../../app/(main)/(tabs)/you/bookmarks';
 import ListsScreen from '../../../app/(main)/(tabs)/you/lists/index';
 // Settings might be complex if it has sub-routes.
 import SettingsScreen from '../../../app/(main)/(tabs)/settings/index';
@@ -55,8 +55,8 @@ export const SectionPane = React.memo<SectionPaneProps>(({
                 return <SearchScreen />;
             case 'notifications':
                 return <NotificationsScreen />;
-            case 'saved':
-                return <SavedScreen />;
+            case 'bookmarks':
+                return <BookmarksScreen />;
             case 'lists':
                 return <ListsScreen />;
             case 'settings':

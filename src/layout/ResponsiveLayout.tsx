@@ -21,9 +21,9 @@ interface ResponsiveLayoutProps {
 const SECTION_PANE_ROUTES = [
   '/search', '/(tabs)/search', '/(main)/(tabs)/search',
   '/notifications', '/(tabs)/notifications', '/(main)/(tabs)/notifications',
-  '/saved', '/(tabs)/saved', '/(main)/(tabs)/saved',
-  '/more/saved', '/(tabs)/more/saved', '/(main)/(tabs)/more/saved',
-  '/you/saved', '/(tabs)/you/saved', '/(main)/(tabs)/you/saved',
+  '/bookmarks', '/(tabs)/bookmarks', '/(main)/(tabs)/bookmarks',
+  '/more/bookmarks', '/(tabs)/more/bookmarks', '/(main)/(tabs)/more/bookmarks',
+  '/you/bookmarks', '/(tabs)/you/bookmarks', '/(main)/(tabs)/you/bookmarks',
   '/lists', '/(main)/lists',
   '/more/lists', '/(tabs)/more/lists', '/(main)/(tabs)/more/lists',
   '/you/lists', '/(tabs)/you/lists', '/(main)/(tabs)/you/lists',

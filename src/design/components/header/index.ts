@@ -1,1 +1,1 @@
-export { Header, type HeaderProps, type HeaderAction } from './header';
+export { Header, type HeaderProps, type HeaderAction } from './Header';

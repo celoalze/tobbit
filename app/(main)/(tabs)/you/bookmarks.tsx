@@ -11,7 +11,7 @@ import { useLayout } from '@/core/contexts/LayoutContext';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
-export default function SavedScreen() {
+export default function BookmarksScreen() {
     const { session } = useSession();
     const { theme } = useAppTheme();
     const { setActiveSection } = useLayout();
@@ -19,7 +19,7 @@ export default function SavedScreen() {
 
     useFocusEffect(
         useCallback(() => {
-            setActiveSection('saved');
+            setActiveSection('bookmarks');
         }, [setActiveSection])
     );
 
@@ -34,11 +34,11 @@ export default function SavedScreen() {
     return (
         <Screen noPadding>
             <ProfileFeed
-                type="saved"
+                type="bookmarks"
                 variant="row"
                 ListHeaderComponent={
                     <Header
-                        titleKey="saved.title"
+                        titleKey="bookmarks.title"
                         showBackButton
                         onBackPress={() => router.replace('/you')}
                     />

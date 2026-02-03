@@ -69,7 +69,7 @@
     "watch": "Watch",
     "settings": "Settings",
     "lists": "Lists",
-    "saved": "Saved",
+    "bookmarks": "Bookmarks",
     "liked": "Liked"
   },
   "auth": {
@@ -394,8 +394,8 @@
     "title": "Liked posts",
     "none": "No liked posts yet."
   },
-  "saved": {
-    "title": "Saved posts",
-    "none": "No saved posts yet."
+  "bookmarks": {
+    "title": "Bookmarks",
+    "none": "No bookmarks yet."
   }
 }

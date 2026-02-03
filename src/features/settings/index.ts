@@ -1,4 +1,4 @@
-export { default as SettingsScreen } from './Screen';
-export { default } from './Screen';
+export { default as SettingsScreen } from './SettingsScreen';
+export { default } from './SettingsScreen';
 export * from './SettingsSubPage';
 

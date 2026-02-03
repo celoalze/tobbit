@@ -4,11 +4,11 @@ import { APP_ID } from '@/core/config';
 
 const STORAGE_KEY = `${APP_ID}_selected_feed_v1`;
 
-export const useSelectedFeed = (initialValue: string = 'following') => {
+export const useInboxFilter = (initialValue: string = 'following') => {
     const [selectedFeed, setSelectedFeedState] = useState<string>(initialValue);
     const [isLoaded, setIsLoaded] = useState(false);
 
-    // Load saved feed on mount
+    // Load saved filter on mount
     useEffect(() => {
         const loadFeed = async () => {
             try {

@@ -9,7 +9,7 @@ import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { useComposer } from '@/core/contexts/ComposerContext';
 import { useSession } from '@/core/state/session';
 import { useLayout, type SectionType } from '@/core/contexts/LayoutContext';
-import { normalizeFeed } from '@/features/feed/feedLayout';
+import { normalizeFeed } from '@/core/utils/feedLayout';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { upsertProfileCache } from '@/core/state/profileCache';
 
@@ -320,7 +320,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
             return activeSection === 'inbox';
         }
 
-        // 2. Is this the active Sidebar Section? (Lists, Search, Saved, Notifications)
+        // 2. Is this the active Sidebar Section? (Lists, Search, Bookmarks, Notifications)
         // These override everything else. If I am in Lists, Lists is Blue.
         if (activeSection === item.key) {
             return true;

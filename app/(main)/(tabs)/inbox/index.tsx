@@ -9,11 +9,11 @@ import { Icon } from '@/design/components/icons';
 import { SeoHead } from '@/core/utils/SeoHead';
 import { Screen } from '@/design/components/navigation';
 import { Header } from '@/design/components/header';
-import { FollowingFeed } from '@/features/feed/FollowingFeed';
+import { InboxLogic } from '@/features/inbox/InboxLogic';
 import { APP_NAME } from '@/core/config';
-import { FeedFilterBar } from '@/features/feed/components/FeedFilterBar';
+import { InboxFilterBar } from '@/features/inbox/components/InboxFilterBar';
 
-import { useSelectedFeed } from '@/features/feed/hooks/useSelectedFeed';
+import { useInboxFilter } from '@/features/inbox/hooks/useInboxFilter';
 import { useSession } from '@/core/state/session';
 import { useSnackbar } from '@/design/components/snackbar';
 
@@ -30,7 +30,7 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
     const theme = useTheme();
     const [menuVisible, setMenuVisible] = useState(false);
     const feedRef = useRef<any>(null);
-    const { selectedFeed, setSelectedFeed, isLoaded } = useSelectedFeed();
+    const { selectedFeed, setSelectedFeed, isLoaded } = useInboxFilter();
     const { refreshReadStateNow } = useSession();
     const { showSnackbar } = useSnackbar();
 
@@ -58,7 +58,7 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
     const renderFeed = () => {
         if (selectedFeed === 'following') {
             return (
-                <FollowingFeed
+                <InboxLogic
                     ref={feedRef}
                     type="timeline"
                     showFollowButton={false}
@@ -70,7 +70,7 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
             const isList = selectedFeed.includes('app.bsky.graph.list');
             return (
                 <View style={{ flex: 1 }}>
-                    <FollowingFeed
+                    <InboxLogic
                         ref={feedRef}
                         type={isList ? 'list' : 'feed'}
                         feedUri={selectedFeed}
@@ -81,7 +81,7 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
         }
 
         return (
-            <FollowingFeed
+            <InboxLogic
                 ref={feedRef}
                 type="timeline"
                 showFollowButton={false}
@@ -126,7 +126,7 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
                             }
                         >
                             <MenuItem onPress={() => { router.push('/you/lists'); closeMenu(); }} title={t('navigation.lists', 'Lists')} leadingIcon="list" />
-                            <MenuItem onPress={() => { router.push('/you/saved'); closeMenu(); }} title={t('navigation.saved', 'Saved')} leadingIcon="bookmark" />
+                            <MenuItem onPress={() => { router.push('/you/bookmarks'); closeMenu(); }} title={t('navigation.bookmarks', 'Bookmarks')} leadingIcon="bookmark" />
                             <MenuItem onPress={() => { router.push('/liked'); closeMenu(); }} title={t('navigation.liked', 'Liked')} leadingIcon="heart" />
                             <MenuItem onPress={() => { router.push('/settings'); closeMenu(); }} title={t('navigation.settings', 'Settings')} leadingIcon="settings" />
                             <MenuItem onPress={handleMarkAllRead} title={t('feed.markAllAsRead', 'Mark all as read')} leadingIcon="checkmark-circle" />
@@ -135,7 +135,7 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
                 />
 
                 <View style={{ backgroundColor: theme.colors.background }}>
-                    <FeedFilterBar
+                    <InboxFilterBar
                         selectedFeed={selectedFeed}
                         onSelectFeed={setSelectedFeed}
                     />

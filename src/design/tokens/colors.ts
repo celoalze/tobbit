@@ -33,11 +33,11 @@ export const lightColors: ColorPalette = {
 
 export const grayColors: ColorPalette = {
     primary: '#0F73FF',
-    background: '#121C2B',
-    surface: '#1D2D44',
-    border: '#1D2D44',
+    background: '#151D28',
+    surface: '#222E3F',
+    border: '#222E3F',
     textPrimary: '#FFFFFF',
-    textSecondary: '#6681A8',
+    textSecondary: '#8D9DB4',
 };
 
 export const darkColors: ColorPalette = {
