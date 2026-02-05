@@ -5,8 +5,8 @@ import * as ExpoSplashScreen from "expo-splash-screen";
 import React, { useEffect, useState } from "react";
 import { I18nextProvider } from "react-i18next";
 import { useColorScheme } from "react-native";
+import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from "@/core/state/queryClient";
 import { SessionProvider, useSession } from "@/core/state/session";
@@ -23,6 +23,7 @@ import { SnackbarProvider } from "@/design/components/snackbar";
 import { LightboxProvider, LightboxOverlay } from "@/features/lightbox";
 import { BiometricGuard } from "@/features/auth/BiometricGuard";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 
 
 // Prevent the splash screen from auto hiding while we load resources.
@@ -75,6 +76,7 @@ export default function RootLayout() {
                               {showSplash && <SplashScreen onFinish={handleSplashFinish} />}
                               {/* ResponsiveLayout now renders Slot directly */}
                               <ResponsiveLayout />
+                              {Platform.OS === "web" && <SpeedInsights />}
                               <LoginModal />
                               <AuthGuard />
                               <LightboxOverlay />
