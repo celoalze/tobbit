@@ -40,7 +40,6 @@ const PAGE_ROUTES = [
   '/profile', '/(tabs)/profile', '/(main)/profile', '/(main)/(tabs)/profile',
   '/@',
   '/post', '/(tabs)/post', '/(main)/post', '/(main)/(tabs)/post',
-  '/starter-pack', '/(main)/starter-pack',
 ];
 
 /**

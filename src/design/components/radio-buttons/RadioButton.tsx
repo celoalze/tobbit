@@ -1,10 +1,8 @@
-// RadioButton - Cross-platform radio button
-// Replaces Paper's RadioButton
-
 import React from 'react';
-import { View, Pressable, StyleSheet, ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 import { useTheme } from '@/design/theme';
-import { AppText } from '../typography/AppText';
+import { AppText } from '@/design/components/typography/AppText';
+import { spacing } from '@/design/tokens/spacing';
 
 export interface RadioButtonProps {
     value: string;
@@ -12,6 +10,8 @@ export interface RadioButtonProps {
     onPress?: () => void;
     disabled?: boolean;
     color?: string;
+    size?: number;
+    style?: ViewStyle;
 }
 
 export function RadioButton({
@@ -19,10 +19,14 @@ export function RadioButton({
     onPress,
     disabled = false,
     color,
+    size = 20,
+    style,
 }: RadioButtonProps) {
     const theme = useTheme();
     const isChecked = status === 'checked';
     const activeColor = color || theme.colors.primary;
+    const ringColor = isChecked ? activeColor : theme.colors.border;
+    const dotSize = Math.round(size * 0.5);
 
     return (
         <Pressable
@@ -31,16 +35,25 @@ export function RadioButton({
             style={[
                 styles.container,
                 {
-                    borderColor: isChecked ? activeColor : theme.colors.border,
+                    width: size,
+                    height: size,
+                    borderRadius: size / 2,
+                    borderColor: ringColor,
                 },
                 disabled && styles.disabled,
+                style,
             ]}
         >
             {isChecked && (
                 <View
                     style={[
                         styles.dot,
-                        { backgroundColor: activeColor },
+                        {
+                            width: dotSize,
+                            height: dotSize,
+                            borderRadius: dotSize / 2,
+                            backgroundColor: activeColor,
+                        },
                     ]}
                 />
             )}
@@ -77,19 +90,25 @@ export function RadioButtonGroup({
 export interface RadioButtonItemProps {
     label: string;
     value: string;
+    supportingText?: string;
     status?: 'checked' | 'unchecked';
     onPress?: () => void;
     disabled?: boolean;
     style?: ViewStyle;
+    labelStyle?: ViewStyle;
+    supportingStyle?: ViewStyle;
 }
 
 export function RadioButtonItem({
     label,
     value,
+    supportingText,
     status = 'unchecked',
     onPress,
     disabled = false,
     style,
+    labelStyle,
+    supportingStyle,
 }: RadioButtonItemProps) {
     const theme = useTheme();
 
@@ -99,7 +118,16 @@ export function RadioButtonItem({
             disabled={disabled}
             style={[styles.itemContainer, disabled && styles.disabled, style]}
         >
-            <AppText variant="body">{label}</AppText>
+            <View style={styles.textBlock}>
+                <AppText variant="body" style={[{ color: theme.colors.textPrimary }, labelStyle]}>
+                    {label}
+                </AppText>
+                {supportingText && (
+                    <AppText variant="caption" style={[{ color: theme.colors.textSecondary }, supportingStyle]}>
+                        {supportingText}
+                    </AppText>
+                )}
+            </View>
             <RadioButton
                 value={value}
                 status={status}
@@ -111,18 +139,11 @@ export function RadioButtonItem({
 
 const styles = StyleSheet.create({
     container: {
-        width: 20,
-        height: 20,
-        borderRadius: 10,
         borderWidth: 2,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    dot: {
-        width: 10,
-        height: 10,
-        borderRadius: 5,
-    },
+    dot: {},
     disabled: {
         opacity: 0.5,
     },
@@ -130,7 +151,11 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingVertical: 12,
-        paddingHorizontal: 16,
+        paddingVertical: spacing.sm,
+        paddingHorizontal: spacing.md,
+        gap: spacing.md,
+    },
+    textBlock: {
+        flex: 1,
     },
 });

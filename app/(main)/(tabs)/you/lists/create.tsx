@@ -7,8 +7,7 @@ import { useTheme } from '@/design/theme';
 import { Screen } from '@/design/components/navigation';
 import { Header } from '@/design/components/header';
 import { Stack } from '@/design/components/lists';
-import { AppText, Button } from '@/design/components';
-import { TextInput } from '@/design/components/inputs';
+import { AppText, Button, TextField } from '@/design/components';
 import { Icon } from '@/design/components/icons';
 import { useLists } from '@/features/list/hooks/useLists';
 import { spacing } from '@/design/tokens/spacing';
@@ -81,20 +80,22 @@ export default function CreateListScreen() {
                         </AppText>
                     </TouchableOpacity>
 
-                    <TextInput
+                    <TextField
                         label={t('lists.namePlaceholder', 'List Name')}
                         value={name}
                         onChangeText={setName}
-                        style={{ backgroundColor: theme.colors.surface, width: '100%' }}
+                        variant="outlined"
+                        containerStyle={{ width: '100%' }}
                     />
 
-                    <TextInput
+                    <TextField
                         label={t('lists.descPlaceholder', 'Description (optional)')}
                         value={description}
                         onChangeText={setDescription}
                         multiline
                         numberOfLines={3}
-                        style={{ backgroundColor: theme.colors.surface, width: '100%' }}
+                        variant="outlined"
+                        containerStyle={{ width: '100%' }}
                     />
 
                     <Button

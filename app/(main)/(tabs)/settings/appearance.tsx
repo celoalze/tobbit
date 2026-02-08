@@ -1,12 +1,11 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { SettingsSubPage } from '@/features/settings/SettingsSubPage';
 import { useThemeContext } from '@/core/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
-import { Row, Stack, AppText } from '@/design/components';
-import { RadioButtonGroup, RadioButtonItem } from '@/design/components/inputs';
-import { spacing } from '@/design/tokens/spacing';
+import { List } from '@/design/components';
+import { RadioButtonGroup, RadioButtonItem } from '@/design/components';
 
 export default function AppearanceSettingsScreen() {
   const theme = useTheme();
@@ -23,10 +22,8 @@ export default function AppearanceSettingsScreen() {
     <SettingsSubPage title={t('settings.appearance')}>
       <View style={styles.container}>
         {/* Theme Settings */}
-        <View style={styles.section}>
-          <AppText variant="label" style={{ marginLeft: spacing.md, marginBottom: spacing.sm, color: theme.colors.textSecondary }}>
-            {t('settings.darkMode')}
-          </AppText>
+        <List.Section bottomSpacing="xl">
+          <List.Subheader>{t('settings.darkMode')}</List.Subheader>
           <RadioButtonGroup
             value={darkModeOption}
             onValueChange={(value) => setModePreference(value as 'off' | 'on' | 'system')}
@@ -44,14 +41,12 @@ export default function AppearanceSettingsScreen() {
               value="system"
             />
           </RadioButtonGroup>
-        </View>
+        </List.Section>
 
         {/* Dark Theme Context (Background) - Dynamic & Scalable */}
         {(darkModeOption === 'on' || (darkModeOption === 'system' && theme.isDark)) && (
-          <View style={styles.section}>
-            <AppText variant="label" style={{ marginLeft: spacing.md, marginBottom: spacing.sm, color: theme.colors.textSecondary }}>
-              {t('settings.background')}
-            </AppText>
+          <List.Section bottomSpacing="xl">
+            <List.Subheader>{t('settings.background')}</List.Subheader>
             <RadioButtonGroup
               value={currentPalette}
               onValueChange={(value) => setPalette(value)}
@@ -66,11 +61,8 @@ export default function AppearanceSettingsScreen() {
                   />
                 ))}
             </RadioButtonGroup>
-          </View>
+          </List.Section>
         )}
-
-        {/* Theme Settings */}
-        <View style={styles.section} />
 
       </View>
     </SettingsSubPage>
@@ -80,8 +72,5 @@ export default function AppearanceSettingsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  section: {
-    marginBottom: 24,
   },
 });

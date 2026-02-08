@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/design/theme';
 import { useSession } from '@/core/state/session';
-import { TextInput } from '@/design/components/inputs';
+import { TextField } from '@/design/components';
 import { AppText } from '@/design/components/typography/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StorageService } from '@/core/services/StorageService';
@@ -183,38 +183,41 @@ const LoginScreen = () => {
             {t('auth.enterAccount', 'Log in with your account')}
           </AppText>
 
-          <View style={[styles.inputContainer, { backgroundColor: theme.colors.surface }]}>
-            <TextInput
-              placeholder={t('auth.handleOrEmail', 'Username, email or phone')}
-              value={handle}
-              onChangeText={setHandle}
-              autoCapitalize="none"
-              keyboardType="email-address"
-            />
-          </View>
+          <TextField
+            placeholder={t('auth.handleOrEmail', 'Username, email or phone')}
+            value={handle}
+            onChangeText={setHandle}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            variant="filled"
+            containerStyle={styles.inputContainer}
+            fieldStyle={{ borderRadius: 100, backgroundColor: theme.colors.surface }}
+          />
 
-          <View style={[styles.inputContainer, { backgroundColor: theme.colors.surface }]}>
-            <TextInput
-              placeholder={t('auth.password', 'Password')}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-            />
-          </View>
+          <TextField
+            placeholder={t('auth.password', 'Password')}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            variant="filled"
+            containerStyle={styles.inputContainer}
+            fieldStyle={{ borderRadius: 100, backgroundColor: theme.colors.surface }}
+          />
 
           <TouchableOpacity onPress={() => setShowAdvanced(!showAdvanced)} style={{ marginBottom: 12, alignSelf: 'flex-start' }}>
             <AppText style={{ color: theme.colors.primary }}>{showAdvanced ? t('auth.hideAdvanced', 'Hide Advanced') : t('auth.showAdvanced', 'Show Advanced')}</AppText>
           </TouchableOpacity>
 
           {showAdvanced && (
-            <View style={[styles.inputContainer, { backgroundColor: theme.colors.surface }]}>
-              <TextInput
-                placeholder={t('auth.serviceUrl', 'Service URL')}
-                value={serviceUrl}
-                onChangeText={setServiceUrl}
-                autoCapitalize="none"
-              />
-            </View>
+            <TextField
+              placeholder={t('auth.serviceUrl', 'Service URL')}
+              value={serviceUrl}
+              onChangeText={setServiceUrl}
+              autoCapitalize="none"
+              variant="filled"
+              containerStyle={styles.inputContainer}
+              fieldStyle={{ borderRadius: 100, backgroundColor: theme.colors.surface }}
+            />
           )}
 
           <TouchableOpacity
@@ -356,9 +359,7 @@ const styles = StyleSheet.create({
   },
   inputContainer: {
     width: '100%',
-    borderRadius: 100,
     marginBottom: 12,
-    overflow: 'hidden',
   },
   loginButton: {
     width: '100%',

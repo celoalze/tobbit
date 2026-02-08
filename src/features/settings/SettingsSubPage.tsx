@@ -2,14 +2,16 @@ import React from 'react';
 import { View } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { Header } from '@/design/components/header';
-import { AppTheme } from '@/design/theme/types';
 import { SettingsScreen } from './SettingsScreen';
 import { Screen } from '@/design/components/navigation';
+import { spacing } from '@/design/tokens/spacing';
+import { ViewStyle } from 'react-native';
 
 interface SettingsSubPageProps {
     title: string;
     children: React.ReactNode;
     noPadding?: boolean;
+    contentStyle?: ViewStyle;
 }
 
 /**
@@ -22,12 +24,18 @@ interface SettingsSubPageProps {
 export const SettingsSubPage: React.FC<SettingsSubPageProps> = ({
     title,
     children,
-    noPadding = false
+    noPadding = true,
+    contentStyle
 }) => {
     return (
         <Screen noPadding>
             <Header title={title} showBackButton borderBottom />
-            <SettingsScreen style={noPadding ? { padding: 0 } : undefined}>
+            <SettingsScreen
+                contentStyle={[
+                    noPadding ? undefined : { padding: spacing.md },
+                    contentStyle
+                ]}
+            >
                 {children}
             </SettingsScreen>
         </Screen>

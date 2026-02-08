@@ -4,24 +4,34 @@ import { APP_NAME } from '@core/config';
 import { View, StyleSheet } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { Icon } from '@/design/components/icons';
-import { TouchableRipple } from '@/design/components/buttons';
 import { Avatar } from '@/design/components/icons';
 import { useSession } from '@/core/state/session';
 import { SettingsSubPage } from '@/features/settings/SettingsSubPage';
 import { useTranslation } from 'react-i18next';
-import { Row, Stack, AppText } from '@/design/components';
-import { spacing } from '@/design/tokens/spacing';
+import { List } from '@/design/components';
+import { IconName } from '@/design/tokens/iconography';
+import { useRouter } from 'expo-router';
+import { useSnackbar } from '@/design/components/snackbar';
+import * as Clipboard from 'expo-clipboard';
 
 export default function AccountSettingsScreen() {
   const theme = useTheme();
   const { session } = useSession();
   const { t } = useTranslation();
+  const router = useRouter();
+  const { showSnackbar } = useSnackbar();
 
-  const menuItems = [
-    { title: t('settings.editProfile'), icon: 'PersonEditIcon' },
-    { title: t('settings.changePassword'), icon: 'LockClosedIcon' },
-    { title: t('settings.emailSettings'), icon: 'MailIcon' },
+  const menuItems: Array<{ title: string; icon: IconName; route: string }> = [
+    { title: t('settings.editProfile'), icon: 'edit', route: '/settings/edit-profile' },
+    { title: t('settings.changePassword'), icon: 'lock-closed', route: '/settings/change-password' },
+    { title: t('settings.emailSettings'), icon: 'mail', route: '/settings/email' },
   ];
+
+  const handleCopyDid = async () => {
+    if (!session?.did) return;
+    await Clipboard.setStringAsync(session.did);
+    showSnackbar({ message: t('common.copied', 'Copiado para a area de transferencia') });
+  };
 
   return (
     <>
@@ -31,48 +41,52 @@ export default function AccountSettingsScreen() {
       />
       <SettingsSubPage title={t('settings.account')}>
         <View style={styles.container}>
-          {/* Profile Section */}
-          <View style={styles.section}>
-            <View style={styles.profileHeader}>
-              <Avatar
-                size={60}
-                uri={session?.avatar}
-                fallbackIcon="account"
-              />
-              <View style={styles.profileInfo}>
-                <AppText variant="h4" style={{ marginBottom: 4 }}>
-                  {session?.displayName || session?.handle}
-                </AppText>
-                <AppText variant="caption" color={theme.colors.textSecondary}>
-                  @{session?.handle}
-                </AppText>
-              </View>
-            </View>
-          </View>
+          <List.Section bottomSpacing="xl">
+            <List.Item
+              title={session?.displayName || session?.handle || t('settings.account', 'Account')}
+              description={session?.handle ? `@${session.handle}` : undefined}
+              left={() => (
+                <Avatar
+                  size={48}
+                  uri={session?.avatar}
+                  fallbackIcon="account"
+                />
+              )}
+            />
+          </List.Section>
 
           {/* Account Options */}
-          <View style={styles.section}>
+          <List.Section bottomSpacing="xl">
             {menuItems.map((item, index) => (
-              <TouchableRipple key={index} onPress={() => { }}>
-                <Row align="center" style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.md }}>
-                  <Icon name={item.icon} size={24} color={theme.colors.textPrimary} style={{ marginRight: spacing.md }} />
-                  <AppText variant="body" style={{ flex: 1 }}>{item.title}</AppText>
-                  <Icon name="ChevronRightIcon" size={24} color={theme.colors.textSecondary} />
-                </Row>
-              </TouchableRipple>
+              <List.Item
+                key={index}
+                title={item.title}
+                left={(props) => <Icon name={item.icon} size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+                right={(props) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+                onPress={() => router.push(item.route as any)}
+              />
             ))}
-          </View>
+          </List.Section>
 
           {/* Account Info */}
-          <View style={styles.section}>
-            <Row align="center" style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.md }}>
-              <Icon name="InfoIcon" size={24} color={theme.colors.textPrimary} style={{ marginRight: spacing.md }} />
-              <Stack style={{ flex: 1 }}>
-                <AppText variant="body">{t('settings.accountInfo')}</AppText>
-                <AppText variant="caption" color={theme.colors.textSecondary}>{session?.did}</AppText>
-              </Stack>
-            </Row>
-          </View>
+          <List.Section bottomSpacing="xl">
+            <List.Item
+              title={t('settings.accountInfo')}
+              description={session?.did}
+              left={(props) => <Icon name="info" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+              right={(props) => <Icon name="clipboard" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+              onPress={handleCopyDid}
+            />
+            {session?.email && (
+              <List.Item
+                title={t('settings.emailSettings')}
+                description={session.email}
+                left={(props) => <Icon name="mail" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+                right={(props) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+                onPress={() => router.push('/settings/email' as any)}
+              />
+            )}
+          </List.Section>
         </View>
       </SettingsSubPage>
     </>
@@ -83,16 +97,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  section: {
-    marginBottom: 24,
-  },
-  profileHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 16,
-  },
-  profileInfo: {
-    marginLeft: 16,
-    flex: 1,
-  },
 });
+
+

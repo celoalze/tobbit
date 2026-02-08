@@ -6,7 +6,6 @@ export default function MainStackLayout() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="liked" />
       <Stack.Screen name="lists" />
-      <Stack.Screen name="starter-pack" />
     </Stack>
   );
 }

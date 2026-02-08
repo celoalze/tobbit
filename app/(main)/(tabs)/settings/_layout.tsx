@@ -19,6 +19,24 @@ export default function SettingsLayout() {
         }} 
       />
       <Stack.Screen 
+        name="edit-profile" 
+        options={{ 
+          title: t('settings.editProfile')
+        }} 
+      />
+      <Stack.Screen 
+        name="change-password" 
+        options={{ 
+          title: t('settings.changePassword')
+        }} 
+      />
+      <Stack.Screen 
+        name="email" 
+        options={{ 
+          title: t('settings.emailSettings')
+        }} 
+      />
+      <Stack.Screen 
         name="privacy" 
         options={{ 
           title: t('settings.privacy')

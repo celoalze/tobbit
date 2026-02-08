@@ -1,22 +1,22 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { SettingsSubPage } from '@/features/settings/SettingsSubPage';
 import { useTranslation } from 'react-i18next';
 import { APP_NAME } from '@/core/config';
-import { Row, Stack, AppText } from '@/design/components';
+import { List, AppText } from '@/design/components';
 import { Icon } from '@/design/components/icons';
-import { TouchableRipple } from '@/design/components/buttons';
 import { spacing } from '@/design/tokens/spacing';
+import { IconName } from '@/design/tokens/iconography';
 
 export default function AboutSettingsScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
 
-  const menuItems = [
-    { title: t('settings.termsOfService'), icon: 'DocumentIcon' },
-    { title: t('settings.privacyPolicy'), icon: 'ShieldIcon' },
-    { title: t('settings.licenses'), icon: 'DocumentTextIcon' },
+  const menuItems: Array<{ title: string; icon: IconName }> = [
+    { title: t('settings.termsOfService'), icon: 'document' },
+    { title: t('settings.privacyPolicy'), icon: 'shield' },
+    { title: t('settings.licenses'), icon: 'document-text' },
   ];
 
   return (
@@ -38,34 +38,17 @@ export default function AboutSettingsScreen() {
         </View>
 
         {/* About Options */}
-        <View style={styles.section}>
+        <List.Section bottomSpacing="xl">
           {menuItems.map((item, index) => (
-            <TouchableRipple key={index} onPress={() => { }}>
-              <Row
-                align="center"
-                style={{
-                  paddingHorizontal: spacing.md,
-                  paddingVertical: spacing.md
-                }}
-              >
-                <Icon
-                  name={item.icon}
-                  size={24}
-                  color={theme.colors.textPrimary}
-                  style={{ marginRight: spacing.md }}
-                />
-                <AppText variant="body" style={{ flex: 1 }}>
-                  {item.title}
-                </AppText>
-                <Icon
-                  name="ChevronRightIcon"
-                  size={24}
-                  color={theme.colors.textSecondary}
-                />
-              </Row>
-            </TouchableRipple>
+            <List.Item
+              key={index}
+              title={item.title}
+              left={(props) => <Icon name={item.icon} size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+              right={(props) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+              onPress={() => { }}
+            />
           ))}
-        </View>
+        </List.Section>
       </View>
     </SettingsSubPage>
   );

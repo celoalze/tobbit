@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
   View,
   Modal,
-  TextInput,
   useWindowDimensions,
   Platform,
   Alert,
@@ -28,7 +27,7 @@ import { MAX_IMAGE_SIZE_BYTES, MAX_VIDEO_SIZE_BYTES } from '@/core/config';
 import { Stack } from '@/design/components/lists';
 import { Row } from '@/design/components/lists';
 import { AppText } from '@/design/components/typography/AppText';
-import { Button } from '@/design/components/buttons';
+import { Button, TextField } from '@/design/components';
 import { Icon } from '@/design/components/icons';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
@@ -236,16 +235,7 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
           uri={myProfile?.avatar}
           fallbackIcon="account"
         />
-        <TextInput
-          style={{
-            flex: 1,
-            fontSize: composerFontSize,
-            lineHeight: Math.round(composerFontSize * 1.4),
-            color: theme.colors.textPrimary,
-            textAlignVertical: 'top',
-            minHeight: 120,
-            outlineStyle: 'none'
-          } as any}
+        <TextField
           placeholder={t('composer.placeholder')}
           placeholderTextColor={theme.colors.textSecondary}
           multiline
@@ -253,6 +243,23 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
           onChangeText={setText}
           maxLength={MAX_CHARACTERS}
           autoFocus
+          variant="filled"
+          containerStyle={{ flex: 1 }}
+          fieldStyle={{
+            backgroundColor: 'transparent',
+            borderWidth: 0,
+            paddingHorizontal: 0,
+            paddingVertical: 0,
+            minHeight: 120,
+          }}
+          inputStyle={{
+            flex: 1,
+            fontSize: composerFontSize,
+            lineHeight: Math.round(composerFontSize * 1.4),
+            color: theme.colors.textPrimary,
+            textAlignVertical: 'top',
+            outlineStyle: 'none',
+          } as any}
         />
       </Row>
 

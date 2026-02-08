@@ -1,6 +1,6 @@
 ﻿import React from 'react';
-import { View, TouchableOpacity, TextInput, StyleSheet } from 'react-native';
-import { IconButton } from '@/design/components';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { IconButton, TextField } from '@/design/components';
 import { useTheme } from '@/design/theme';
 import { formatNumber } from '@/core/utils';
 import { Stack, Row } from '@/design/components';
@@ -72,23 +72,29 @@ export function ReplyInput({
                     paddingHorizontal: spacing.xs,
                 }}
             >
-                <TextInput
-                    allowFontScaling={false}
-                    style={{
+                <TextField
+                    value={value}
+                    onChangeText={onChangeText}
+                    onSubmitEditing={onSubmit}
+                    returnKeyType="send"
+                    placeholder="What do you think?"
+                    placeholderTextColor={theme.colors.textSecondary}
+                    variant="filled"
+                    containerStyle={{ flex: 1 }}
+                    fieldStyle={{
+                        backgroundColor: 'transparent',
+                        borderWidth: 0,
+                        borderRadius: 48,
+                        paddingVertical: 0,
+                        paddingHorizontal: 0,
+                    }}
+                    inputStyle={{
                         flex: 1,
                         fontSize: inputFontSize,
                         lineHeight: Math.round(inputFontSize * 1.4),
                         height: '100%',
                         color: theme.colors.textPrimary,
-                        borderRadius: 48,
-
                     }}
-                    placeholder="What do you think?"
-                    placeholderTextColor={theme.colors.textSecondary}
-                    value={value}
-                    onChangeText={onChangeText}
-                    onSubmitEditing={onSubmit}
-                    returnKeyType="send"
                 />
             </Row>
         </Stack>

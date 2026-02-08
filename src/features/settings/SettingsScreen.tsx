@@ -1,14 +1,15 @@
 import React from 'react';
-import { View } from 'react-native';
+import { ScrollView, ViewStyle } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { AppTheme } from '@/design/theme/types';
-import { spacing } from '@/design/tokens/spacing';
 
 interface ScreenProps {
   /** Optional content to be rendered inside the settings screen */
   children?: React.ReactNode;
   /** Additional styles for the container */
-  style?: object;
+  style?: ViewStyle;
+  /** Additional styles for the content container */
+  contentStyle?: ViewStyle;
 }
 
 /**
@@ -18,13 +19,16 @@ interface ScreenProps {
  * Replaced legacy implementation to just provide standard padding.
  * ---------------------------------------------------
  */
-export const SettingsScreen: React.FC<ScreenProps> = ({ children, style }) => {
+export const SettingsScreen: React.FC<ScreenProps> = ({ children, style, contentStyle }) => {
   const theme = useTheme<AppTheme>();
 
   return (
-    <View style={[{ flex: 1, backgroundColor: theme.colors.background, padding: spacing.md }, style]}>
+    <ScrollView
+      style={[{ flex: 1, backgroundColor: theme.colors.background }, style]}
+      contentContainerStyle={contentStyle}
+    >
       {children}
-    </View>
+    </ScrollView>
   );
 };
 

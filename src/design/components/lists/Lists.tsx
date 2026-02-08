@@ -74,11 +74,11 @@ const Subheader = ({ children, style }: ListSubheaderProps) => {
 };
 
 // Wrapper for usage in Left/Right slots of ListItem
-const ListIcon = (props: ListIconProps) => {
+const ListIcon = ({ size = 24, ...props }: ListIconProps) => {
     const theme = useTheme();
     return (
         <View style={styles.iconContainer}>
-            <Icon color={theme.colors.textSecondary} size="md" {...props} />
+            <Icon color={theme.colors.textSecondary} size={size} {...props} />
         </View>
     );
 };

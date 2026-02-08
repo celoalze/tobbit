@@ -21,9 +21,6 @@ export * from './header';
 // Icons
 export * from './icons';
 
-// Inputs
-export * from './inputs';
-
 // Lists
 export * from './lists';
 
@@ -47,3 +44,9 @@ export * from './switches';
 
 // Typography
 export * from './typography';
+
+// Text Fields
+export * from './text-fields';
+
+// Radio Buttons
+export * from './radio-buttons';

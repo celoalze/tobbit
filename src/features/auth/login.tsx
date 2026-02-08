@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { TextInput } from '@/design/components/inputs';
+import { TextField } from '@/design/components';
 
 import { useSession } from '@/core/state/session'; // Fix import path alias
 import { APP_NAME, DEFAULT_PDS } from '@/core/config';
@@ -54,20 +54,20 @@ const LoginScreen = () => {
         </Stack>
 
         <Stack gap="md">
-          <TextInput
+          <TextField
             label="Handle or Email"
             value={handle}
             onChangeText={setHandle}
             autoCapitalize="none"
             keyboardType="email-address"
-            mode="outlined"
+            variant="outlined"
           />
-          <TextInput
+          <TextField
             label="App Password"
             value={password}
             onChangeText={setPassword}
             secureTextEntry
-            mode="outlined"
+            variant="outlined"
           />
           
           <Button 
@@ -78,13 +78,13 @@ const LoginScreen = () => {
           />
 
           {showAdvanced && (
-             <TextInput
+             <TextField
               label="Service URL (PDS)"
               value={serviceUrl}
               onChangeText={setServiceUrl}
               autoCapitalize="none"
               keyboardType="url"
-              mode="outlined"
+              variant="outlined"
               placeholder={DEFAULT_PDS || undefined}
             />
           )}
