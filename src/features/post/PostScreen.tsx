@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { View, KeyboardAvoidingView, Platform, useWindowDimensions } from 'react-native';
+import { View, KeyboardAvoidingView, Platform } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/design/theme';
@@ -30,7 +30,6 @@ interface PostScreenProps {
 }
 
 export function PostScreen({ uri, initialPost }: PostScreenProps) {
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // Remove manual isDesktop layout check, use rowStyle logic
   const theme = useTheme();
@@ -42,10 +41,15 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
   const [showRelatedPosts, setShowRelatedPosts] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const listRef = useRef<any>(null);
+  const showBackToTopRef = useRef(false);
 
   const handleScroll = useCallback((event: any) => {
     const offsetY = event.nativeEvent.contentOffset.y;
-    setShowBackToTop(offsetY > 500);
+    const shouldShow = offsetY > 500;
+    if (shouldShow !== showBackToTopRef.current) {
+      showBackToTopRef.current = shouldShow;
+      setShowBackToTop(shouldShow);
+    }
   }, []);
 
   const scrollToTop = useCallback(() => {
@@ -106,6 +110,17 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
   }, [replies, threadState.visibleCount]);
 
   const postData = thread && 'post' in thread ? thread.post : undefined;
+  const mainPostItem = React.useMemo(() => {
+    if (!postData) return null;
+    return {
+      post: postData,
+      reason: undefined,
+      reply: (thread as any)?.parent ? {
+        root: (thread as any).parent,
+        parent: (thread as any).parent
+      } : undefined
+    };
+  }, [postData, thread]);
 
   // Use the new hook for related posts
   const {
@@ -191,7 +206,11 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
     router.push(getProfilePath(handle) as any);
   }, [router]);
 
-  const handleReplySubmit = async () => {
+  const handleReplyPrefill = useCallback((reply: any) => {
+    setReplyText(`@${reply.post.author.handle} `);
+  }, []);
+
+  const handleReplySubmit = useCallback(async () => {
     if (!replyText.trim() || !postData) return;
     try {
       await agent.post({
@@ -206,7 +225,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
     } catch (e) {
       console.error("Reply failed", e);
     }
-  };
+  }, [agent, postData, queryClient, replyText, uri]);
 
   // --- Loading & Error States with Memoized Structure ---
 
@@ -262,16 +281,9 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
 
     const mainContent = (
       <>
-        {postData && (
+        {mainPostItem && (
           <PostCard
-            item={{
-              post: postData,
-              reason: undefined,
-              reply: (thread as any).parent ? {
-                root: (thread as any).parent,
-                parent: (thread as any).parent
-              } : undefined
-            }}
+            item={mainPostItem}
             isActive={true}
           />
         )}
@@ -307,7 +319,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
     );
 
     return renderWebWrapper(mainContent);
-  }, [isLoadingReplies, replies, postData, thread, t, theme.colors.border, theme.colors.textPrimary, theme.colors.textSecondary, renderWebWrapper]);
+  }, [isLoadingReplies, replies, mainPostItem, t, theme.colors.border, theme.colors.textPrimary, theme.colors.textSecondary, renderWebWrapper]);
 
   const renderItem = useCallback(({ item }: { item: any }) => {
     let content = null;
@@ -357,10 +369,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
             reply={item}
             postAuthorDid={postData?.author.did}
             onProfilePress={(handle) => handleProfilePress(handle)}
-            onReplyPress={(reply) => {
-              // Optional: Pre-fill reply text or set responding-to state
-              setReplyText(`@${reply.post.author.handle} `);
-            }}
+            onReplyPress={handleReplyPrefill}
             {...threadState}
           />
         </View>
@@ -375,7 +384,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
     isLoadingRelated,
     postData?.author.did,
     renderWebWrapper,
-    setReplyText,
+    handleReplyPrefill,
     t,
     theme.colors.surface,
     threadState,
@@ -402,6 +411,21 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
 
     return renderWebWrapper(content);
   }, [isLoadingReplies, renderWebWrapper, showRelatedPosts, threadState.isLoadingMore]);
+
+  const handleEndReached = useCallback(() => {
+    const hasMoreReplies = threadState.visibleCount < (replies?.length || 0);
+    if (hasMoreReplies) {
+      threadState.loadMoreReplies();
+      return;
+    }
+    if (!showRelatedPosts) {
+      setShowRelatedPosts(true);
+      return;
+    }
+    if (hasMoreRelated) {
+      loadMoreRelated();
+    }
+  }, [threadState, replies, showRelatedPosts, hasMoreRelated, loadMoreRelated]);
 
   return (
     <KeyboardAvoidingView
@@ -432,23 +456,14 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
           ListHeaderComponent={renderHeader}
           ListFooterComponent={renderFooter}
           contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }}
-          onEndReached={() => {
-            // Priority: Load more replis -> Then show Related -> Then Load more related
-            const hasMoreReplies = threadState.visibleCount < (replies?.length || 0);
-
-            if (hasMoreReplies) {
-              threadState.loadMoreReplies();
-            } else {
-              if (!showRelatedPosts) {
-                setShowRelatedPosts(true);
-              } else if (hasMoreRelated) {
-                loadMoreRelated();
-              }
-            }
-          }}
+          onEndReached={handleEndReached}
           onEndReachedThreshold={0.5}
           onScroll={handleScroll}
           scrollEventThrottle={16}
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={9}
+          removeClippedSubviews={Platform.OS !== 'web'}
         />
 
         {(postData && agent.session) && renderWebWrapper(

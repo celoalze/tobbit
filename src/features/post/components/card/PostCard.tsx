@@ -1,11 +1,10 @@
-import React, { useMemo, useState, useCallback } from 'react';
-import { View, TouchableOpacity, ViewStyle, Linking, StyleSheet, useWindowDimensions, Share } from 'react-native';
+import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import { View, TouchableOpacity, ViewStyle, Linking, useWindowDimensions, Share } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { Image } from 'expo-image';
 import { AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedRecord, AppBskyEmbedRecordWithMedia, AppBskyEmbedVideo, AppBskyEmbedExternal } from '@atproto/api';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useVideoPlayer, VideoView } from 'expo-video';
 
 // New Import
 import { PostEmbed } from './PostEmbed';
@@ -19,11 +18,10 @@ import { useSession } from '@/core/state/session';
 import { useBookmarks } from '@/core/hooks/useBookmarks';
 import { useRepost } from '@/core/hooks/useRepost';
 import { useAuthModal } from '@/core/state/auth-modal';
-import { AppText, Row, Stack } from '@/design/components';
+import { AppText, Row } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
 import { fontSize } from '@/design/tokens/typography';
-import { getErrorColor } from '@/design/tokens/colors';
 import { Icon } from '@/design/components/icons';
 import { IconName } from '@/design/tokens/iconography';
 import { extractPostId, getPostPath, getPostUrl, getProfilePath } from '@/core/config';
@@ -34,7 +32,6 @@ import { useLightbox } from '@/features/lightbox';
 
 // 1. EmbedImages
 const EmbedImages = React.memo(({ images, fullHeight, priority = 'normal' }: { images: AppBskyEmbedImages.ViewImage[], fullHeight?: boolean, priority?: 'high' | 'normal' | 'low' }) => {
-    const theme = useTheme();
     const count = images.length;
     const { openLightbox } = useLightbox();
 
@@ -132,6 +129,16 @@ const EmbedImages = React.memo(({ images, fullHeight, priority = 'normal' }: { i
     );
 });
 
+const formatTimeAgo = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const now = Date.now();
+    const diff = (now - date.getTime()) / 1000;
+    if (diff < 60) return 'Just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+    return date.toLocaleDateString();
+};
+
 // 2. EmbedVideo
 const EmbedVideo = React.memo(({ video, fullHeight, isActive }: { video: AppBskyEmbedVideo.View, fullHeight?: boolean, isActive?: boolean }) => {
     const aspectRatio = (video.aspectRatio?.width || 16) / (video.aspectRatio?.height || 9);
@@ -169,7 +176,7 @@ interface PostActionButtonProps {
     defaultColor?: string;
 }
 
-const PostActionButton = ({
+const PostActionButton = React.memo(({
     icon,
     count,
     onPress,
@@ -203,7 +210,9 @@ const PostActionButton = ({
             )}
         </TouchableOpacity>
     );
-};
+});
+
+PostActionButton.displayName = 'PostActionButton';
 
 // --- Main PostCard Component ---
 
@@ -228,113 +237,62 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
 
 
     const { record, author, likeCount, replyCount, repostCount, bookmarkCount, indexedAt } = post as any;
+    const displayName = author.displayName || author.handle;
+    const avatarUri = author.avatar || '';
+    const postId = useMemo(() => extractPostId(post.uri), [post.uri]);
     const isRepost = AppBskyFeedDefs.isReasonRepost(reason);
     const repostBy = isRepost ? (reason as AppBskyFeedDefs.ReasonRepost).by : null;
     const repostIndexedAt = (isRepost && (reason as any)?.indexedAt) ? (reason as any).indexedAt : indexedAt;
 
     const [isLiked, setIsLiked] = useState(!!post.viewer?.like);
     const [totalLikes, setTotalLikes] = useState(likeCount || 0);
-
-    // Bookmark state with local tracking for optimistic UI
     const { toggleBookmark } = useBookmarks();
     const [isBookmarked, setIsBookmarked] = useState(!!post.viewer?.bookmarked);
     const [totalBookmarks, setTotalBookmarks] = useState(bookmarkCount || 0);
-
-    const handleBookmark = useCallback(async () => {
-        if (!agent?.session) {
-            openModal(t('auth.loginRequiredAction'));
-            return;
-        }
-        try {
-            // Optimistic update
-            const wasBookmarked = isBookmarked;
-            setIsBookmarked(!wasBookmarked);
-            setTotalBookmarks((prev: number) => wasBookmarked ? Math.max(0, prev - 1) : prev + 1);
-
-            await toggleBookmark({
-                uri: post.uri,
-                cid: post.cid,
-                viewer: { bookmarked: wasBookmarked }
-            });
-        } catch (error) {
-            // Revert on error
-            setIsBookmarked(isBookmarked);
-            setTotalBookmarks((prev: number) => isBookmarked ? prev + 1 : Math.max(0, prev - 1));
-            console.error("[PostCard] Failed to toggle bookmark:", error);
-        }
-    }, [agent, post, openModal, t, toggleBookmark, isBookmarked]);
-
-    // Repost state
     const { toggleRepost, isLoading: isRepostLoading } = useRepost();
     const [isReposted, setIsReposted] = useState(!!post.viewer?.repost);
     const [repostCountVal, setRepostCountVal] = useState(repostCount || 0);
 
-    const handleRepost = useCallback(async () => {
-        if (!agent?.session) {
-            openModal(t('auth.loginRequiredAction'));
+    useEffect(() => {
+        setIsLiked(!!post.viewer?.like);
+    }, [post.uri, post.viewer?.like]);
+
+    useEffect(() => {
+        setTotalLikes(likeCount || 0);
+    }, [post.uri, likeCount]);
+
+    useEffect(() => {
+        setIsBookmarked(!!post.viewer?.bookmarked);
+    }, [post.uri, post.viewer?.bookmarked]);
+
+    useEffect(() => {
+        setTotalBookmarks(bookmarkCount || 0);
+    }, [post.uri, bookmarkCount]);
+
+    useEffect(() => {
+        setIsReposted(!!post.viewer?.repost);
+    }, [post.uri, post.viewer?.repost]);
+
+    useEffect(() => {
+        setRepostCountVal(repostCount || 0);
+    }, [post.uri, repostCount]);
+
+    const navigateToPostByUri = useCallback((uri: string, handle?: string) => {
+        const targetPostId = extractPostId(uri);
+        if (handle && targetPostId) {
+            router.push(getPostPath(handle, targetPostId) as any);
             return;
         }
-        if (isRepostLoading) return;
+        router.push(`/post/${encodeURIComponent(uri)}` as any);
+    }, [router]);
 
-        try {
-            const wasReposted = isReposted;
-            // Optimistic update
-            setIsReposted(!wasReposted);
-            setRepostCountVal((prev: number) => (wasReposted ? prev - 1 : prev + 1));
-
-            const newUri = await toggleRepost(post);
-
-            // Update local object for consistency across re-renders or rapid clicks
-            if (newUri) {
-                post.viewer = post.viewer || {};
-                post.viewer.repost = newUri;
-            } else {
-                if (post.viewer) post.viewer.repost = undefined;
-            }
-        } catch (error) {
-            console.error("Failed to toggle repost:", error);
-            // Revert
-            setIsReposted(isReposted);
-            setRepostCountVal((prev: number) => (isReposted ? prev + 1 : prev - 1));
-        }
-    }, [agent, post, openModal, t, toggleRepost, isReposted, isRepostLoading]);
-
-    const handleLike = useCallback(async () => {
-        if (!agent?.session) {
-            openModal(t('auth.loginRequiredAction'));
-            return;
-        }
-        try {
-            setIsLiked(!isLiked);
-            setTotalLikes((prev: number) => (isLiked ? prev - 1 : prev + 1));
-            if (isLiked) {
-                await agent.deleteLike(post.viewer!.like!);
-                post.viewer!.like = undefined;
-            } else {
-                const { uri } = await agent.like(post.uri, post.cid);
-                post.viewer!.like = uri;
-            }
-        } catch (error) {
-            console.error("Failed to like/unlike:", error);
-            // Revert optimistic update on error
-            setIsLiked(isLiked);
-            setTotalLikes((prev: number) => (isLiked ? prev + 1 : prev - 1));
-        }
-    }, [agent, isLiked, post, openModal, t]);
+    const navigateToPost = useCallback(() => {
+        navigateToPostByUri(post.uri, author?.handle);
+    }, [navigateToPostByUri, post.uri, author?.handle]);
 
     const navigateToProfile = useCallback(() => {
         router.push(getProfilePath(author.handle) as any);
     }, [router, author.handle]);
-
-    const navigateToPost = useCallback(() => {
-        const postId = extractPostId(post.uri);
-        const handle = author?.handle;
-        if (handle && postId) {
-            router.push(getPostPath(handle, postId) as any);
-            return;
-        }
-        router.push(`/post/${encodeURIComponent(post.uri)}` as any);
-    }, [router, post.uri, author?.handle]);
 
     const navigateToActivity = useCallback(() => {
         if (isRepost && repostBy?.handle) {
@@ -348,46 +306,124 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
         navigateToPost();
     }, [navigateToPost]);
 
-    const formatTimeAgo = useCallback((timestamp: string) => {
-        const date = new Date(timestamp);
-        const now = new Date();
-        const diff = (now.getTime() - date.getTime()) / 1000;
-        if (diff < 60) return 'Just now';
-        if (diff < 3600) return `${Math.floor(diff / 60)}m`;
-        if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
-        return date.toLocaleDateString();
+    const handleBookmark = useCallback(async () => {
+        if (!agent?.session) {
+            openModal(t('auth.loginRequiredAction'));
+            return;
+        }
+
+        const wasBookmarked = isBookmarked;
+        setIsBookmarked(!wasBookmarked);
+        setTotalBookmarks((prev: number) => wasBookmarked ? Math.max(0, prev - 1) : prev + 1);
+
+        try {
+            await toggleBookmark({
+                uri: post.uri,
+                cid: post.cid,
+                viewer: { bookmarked: wasBookmarked }
+            });
+        } catch (error) {
+            setIsBookmarked(wasBookmarked);
+            setTotalBookmarks((prev: number) => wasBookmarked ? prev + 1 : Math.max(0, prev - 1));
+            console.error("[PostCard] Failed to toggle bookmark:", error);
+        }
+    }, [agent, isBookmarked, openModal, post.cid, post.uri, t, toggleBookmark]);
+
+    const handleRepost = useCallback(async () => {
+        if (!agent?.session) {
+            openModal(t('auth.loginRequiredAction'));
+            return;
+        }
+        if (isRepostLoading) return;
+
+        const wasReposted = isReposted;
+        setIsReposted(!wasReposted);
+        setRepostCountVal((prev: number) => (wasReposted ? prev - 1 : prev + 1));
+
+        try {
+            const newUri = await toggleRepost(post);
+            if (newUri) {
+                post.viewer = post.viewer || {};
+                post.viewer.repost = newUri;
+            } else if (post.viewer) {
+                post.viewer.repost = undefined;
+            }
+        } catch (error) {
+            setIsReposted(wasReposted);
+            setRepostCountVal((prev: number) => (wasReposted ? prev + 1 : prev - 1));
+            console.error("Failed to toggle repost:", error);
+        }
+    }, [agent, isRepostLoading, isReposted, openModal, post, t, toggleRepost]);
+
+    const handleLike = useCallback(async () => {
+        if (!agent?.session) {
+            openModal(t('auth.loginRequiredAction'));
+            return;
+        }
+
+        const wasLiked = isLiked;
+        setIsLiked(!wasLiked);
+        setTotalLikes((prev: number) => (wasLiked ? prev - 1 : prev + 1));
+
+        try {
+            if (wasLiked) {
+                await agent.deleteLike(post.viewer!.like!);
+                post.viewer!.like = undefined;
+            } else {
+                const { uri } = await agent.like(post.uri, post.cid);
+                post.viewer!.like = uri;
+            }
+        } catch (error) {
+            setIsLiked(wasLiked);
+            setTotalLikes((prev: number) => (wasLiked ? prev + 1 : prev - 1));
+            console.error("Failed to like/unlike:", error);
+        }
+    }, [agent, isLiked, openModal, post, t]);
+
+    const openExternalUrl = useCallback((uri: string) => {
+        Linking.openURL(uri).catch((error) => {
+            console.error("Failed to open external URL:", error);
+        });
     }, []);
 
-    const postTimeAgo = useMemo(() => formatTimeAgo(indexedAt), [formatTimeAgo, indexedAt]);
-    const repostTimeAgo = useMemo(() => formatTimeAgo(repostIndexedAt), [formatTimeAgo, repostIndexedAt]);
+    const handleShare = useCallback(() => {
+        Share.share({ message: `Check out this post: ${getPostUrl(author.handle, postId)}` });
+    }, [author.handle, postId]);
 
-    const renderEmbed = () => {
+    const postTimeAgo = useMemo(() => formatTimeAgo(indexedAt), [indexedAt]);
+    const repostTimeAgo = useMemo(() => formatTimeAgo(repostIndexedAt), [repostIndexedAt]);
+
+    const embedContent = useMemo(() => {
         const embed = post.embed;
         if (!embed) return null;
 
-        // 1. Images
         if (AppBskyEmbedImages.isView(embed)) {
             return <EmbedImages images={embed.images} />;
         }
 
-        // 2. External Link
         if (AppBskyEmbedExternal.isView(embed)) {
             const { uri, title, description, thumb } = embed.external;
+            let hostname = uri;
+            try {
+                hostname = new URL(uri).hostname;
+            } catch {
+                hostname = uri;
+            }
+
             return (
                 <PostEmbed
                     layout="cover"
                     content={{
                         title: title || uri,
-                        description: new URL(uri).hostname, // Using hostname as description-like text for link context
+                        description: hostname,
                         text: description
                     }}
                     image={thumb}
-                    onPress={() => Linking.openURL(uri).catch(console.error)}
+                    onPress={() => openExternalUrl(uri)}
                 />
             );
         }
 
-        // 3. Record (Quote)
         if (AppBskyEmbedRecord.isView(embed) && AppBskyEmbedRecord.isViewRecord(embed.record)) {
             const rec = embed.record;
             const value = rec.value as any;
@@ -404,20 +440,11 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                     }}
                     icon="quote"
                     actionText={t('feed.quoted', 'Quoted')}
-                    onPress={() => {
-                        const postId = extractPostId(rec.uri);
-                        const handle = rec.author?.handle;
-                        if (handle && postId) {
-                            router.push(getPostPath(handle, postId) as any);
-                            return;
-                        }
-                        router.push(`/post/${encodeURIComponent(rec.uri)}` as any);
-                    }}
+                    onPress={() => navigateToPostByUri(rec.uri, rec.author?.handle)}
                 />
             );
         }
 
-        // 4. Record with Media
         if (AppBskyEmbedRecordWithMedia.isView(embed)) {
             const { media, record } = embed;
             if (AppBskyEmbedRecord.isView(record) && AppBskyEmbedRecord.isViewRecord(record.record)) {
@@ -439,28 +466,19 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                         }}
                         icon="quote"
                         actionText={t('feed.quoted', 'Quoted')}
-                    onPress={() => {
-                        const postId = extractPostId(rec.uri);
-                        const handle = rec.author?.handle;
-                        if (handle && postId) {
-                            router.push(getPostPath(handle, postId) as any);
-                            return;
-                        }
-                        router.push(`/post/${encodeURIComponent(rec.uri)}` as any);
-                    }}
+                        onPress={() => navigateToPostByUri(rec.uri, rec.author?.handle)}
                     />
                 );
             }
             return null;
         }
 
-        // 5. Video (Direct)
         if (AppBskyEmbedVideo.isView(embed)) {
             return <EmbedVideo video={embed} isActive={isActive} />;
         }
 
         return null;
-    };
+    }, [post.embed, isActive, t, navigateToPostByUri, openExternalUrl]);
 
     const { width } = useWindowDimensions();
     const isDesktop = width > 768;
@@ -494,37 +512,27 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
 
                     {/* Header: Name & Time & Action */}
                     <View style={{ marginBottom: 0 }}>
-                        {(() => {
-                            const displayName = author.displayName || author.handle;
-                            const avatarUri = author.avatar || '';
-                            const profilePath = getProfilePath(author.handle);
+                        <Row align="center" gap="xxs">
+                            <TouchableOpacity onPress={navigateToProfile}>
+                                <Avatar uri={avatarUri} size={16} />
+                            </TouchableOpacity>
 
-                            const onDataPress = () => router.push(profilePath as any);
+                            <AppText
+                                style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary, flex: 1 }}
+                                numberOfLines={1}
+                            >
+                                <AppText onPress={navigateToProfile} style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary, fontWeight: '400' }}>
+                                    {displayName}
+                                </AppText>
+                                <AppText style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary, marginLeft: spacing.xxs }}>
+                                    {'· '}{postTimeAgo}
+                                </AppText>
+                            </AppText>
 
-                            return (
-                                <Row align="center" gap="xxs">
-                                    <TouchableOpacity onPress={onDataPress}>
-                                        <Avatar uri={avatarUri} size={16} />
-                                    </TouchableOpacity>
-
-                                    <AppText
-                                        style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary, flex: 1 }}
-                                        numberOfLines={1}
-                                    >
-                                        <AppText onPress={onDataPress} style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary, fontWeight: '400' }}>
-                                            {displayName}
-                                        </AppText>
-                                        <AppText style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary, marginLeft: spacing.xxs }}>
-                                            {'· '}{postTimeAgo}
-                                        </AppText>
-                                    </AppText>
-
-                                    <TouchableOpacity onPress={() => { }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                                        <Icon name="more-horizontal" size={24} color={theme.colors.textPrimary} />
-                                    </TouchableOpacity>
-                                </Row>
-                            );
-                        })()}
+                            <TouchableOpacity onPress={() => { }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                                <Icon name="more-horizontal" size={24} color={theme.colors.textPrimary} />
+                            </TouchableOpacity>
+                        </Row>
                     </View>
                     {/* Post Content Container */}
                     <View style={{
@@ -539,7 +547,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                                 {isQuotePost ? (
                                     <>
                                         {/* Media/Quote Embeds first */}
-                                        {renderEmbed()}
+                                        {embedContent}
                                         {/* Text */}
                                         {(record as any).text && (
                                             <RichTextRenderer
@@ -560,7 +568,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                                             />
                                         )} 
                                         {/* Media Embeds */}
-                                        {renderEmbed()}
+                                        {embedContent}
                                           
                                     </>
                                 )}
@@ -615,10 +623,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
 
                             <PostActionButton
                                 icon="share-ios"
-                                onPress={() => {
-                                    const postId = extractPostId(post.uri);
-                                    Share.share({ message: `Check out this post: ${getPostUrl(author.handle, postId)}` });
-                                }}
+                                onPress={handleShare}
                             />
 
                         </View>
@@ -637,15 +642,31 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
 };
 
 const PostCardMemoized = React.memo(PostCard, (prev, next) => {
+    const prevPost = prev.item.post;
+    const nextPost = next.item.post;
+    const prevReason = AppBskyFeedDefs.isReasonRepost(prev.item.reason)
+        ? `${(prev.item.reason as any)?.by?.did ?? ''}:${(prev.item.reason as any)?.indexedAt ?? ''}`
+        : '';
+    const nextReason = AppBskyFeedDefs.isReasonRepost(next.item.reason)
+        ? `${(next.item.reason as any)?.by?.did ?? ''}:${(next.item.reason as any)?.indexedAt ?? ''}`
+        : '';
+
     return (
-        prev.item.post.uri === next.item.post.uri &&
-        prev.item.post.cid === next.item.post.cid &&
+        prevPost.uri === nextPost.uri &&
+        prevPost.cid === nextPost.cid &&
+        prevPost.likeCount === nextPost.likeCount &&
+        prevPost.replyCount === nextPost.replyCount &&
+        prevPost.repostCount === nextPost.repostCount &&
+        (prevPost as any).bookmarkCount === (nextPost as any).bookmarkCount &&
+        prevPost.viewer?.like === nextPost.viewer?.like &&
+        prevPost.viewer?.repost === nextPost.viewer?.repost &&
+        prevPost.viewer?.bookmarked === nextPost.viewer?.bookmarked &&
+        prevReason === nextReason &&
         prev.isActive === next.isActive &&
-        prev.item.post.likeCount === next.item.post.likeCount &&
         prev.showBottomDivider === next.showBottomDivider &&
-        prev.priority === next.priority &&
-        prev.item === next.item
+        prev.priority === next.priority
     );
 });
 
 export default PostCardMemoized;
+
