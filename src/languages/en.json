@@ -336,7 +336,14 @@
     "replyingTo": "Replying to",
     "quoting": "Quoting",
     "newPost": "New post",
-    "anybody": "Anybody can interact"
+    "anybody": "Anybody can interact",
+    "drafts": "Drafts",
+    "saveDraft": "Save draft",
+    "loadDraft": "Load",
+    "noDrafts": "No drafts yet",
+    "draftSaved": "Draft saved",
+    "draftEmpty": "Nothing to save",
+    "draftMediaOnly": "Media draft"
   },
   "media": {
     "photo": "Photo",

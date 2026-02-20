@@ -1,5 +1,5 @@
 import { AppBskyFeedDefs, RichText } from '@atproto/api';
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   View,
@@ -19,9 +19,8 @@ import { useSession } from '@/core/state/session';
 import type { AppTheme } from '@/design/theme/types';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { VideoView } from 'expo-video';
+import UniversalVideoPlayer from '@/core/utils/VideoPlayer';
 import * as VideoThumbnails from 'expo-video-thumbnails';
-import { File } from 'expo-file-system';
 import { MAX_IMAGE_SIZE_BYTES, MAX_VIDEO_SIZE_BYTES } from '@/core/config';
 
 import { Stack } from '@/design/components/lists';
@@ -33,6 +32,8 @@ import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
 import { queryClient } from '@/core/state/queryClient';
 import { upsertProfileCache } from '@/core/state/profileCache';
+import { uploadBlobWithProgress } from '@/core/api/uploadBlobWithProgress';
+import { Draft, fetchDrafts, createDraft, updateDraft, deleteDraft } from './drafts';
 
 interface ComposerProps {
   visible: boolean;
@@ -43,6 +44,26 @@ interface ComposerProps {
 }
 
 const MAX_CHARACTERS = 300;
+const MAX_IMAGES = 4;
+
+type MediaStatus = 'idle' | 'uploading' | 'error' | 'done';
+
+type ImageItem = {
+  id: string;
+  uri: string;
+  mimeType: string;
+  status: MediaStatus;
+  progress: number;
+};
+
+type VideoItem = {
+  id: string;
+  uri: string;
+  mimeType: string;
+  thumbnail?: string;
+  status: MediaStatus;
+  progress: number;
+};
 
 const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) => {
   const { t } = useTranslation();
@@ -51,8 +72,13 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
   const [text, setText] = useState('');
 
   // Selected media
-  const [images, setImages] = useState<Array<{ uri: string; mimeType: string }>>([]);
-  const [videos, setVideos] = useState<Array<{ uri: string; mimeType: string; thumbnail?: string }>>([]);
+  const [images, setImages] = useState<ImageItem[]>([]);
+  const [videos, setVideos] = useState<VideoItem[]>([]);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [draftsVisible, setDraftsVisible] = useState(false);
+  const [currentDraftId, setCurrentDraftId] = useState<string | null>(null);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isLoadingDrafts, setIsLoadingDrafts] = useState(false);
 
   // Supported video MIME types according to Bluesky docs
   const SUPPORTED_VIDEO_MIME_TYPES = [
@@ -62,7 +88,7 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
     'video/quicktime', // .mov files
   ];
 
-  // Opens the native/gallery picker and stores the selected image
+  // Opens the native/gallery picker and stores the selected media
   const pickMedia = async () => {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -70,38 +96,63 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.All,
         quality: 1,
+        allowsMultipleSelection: true,
+        selectionLimit: MAX_IMAGES,
       });
       if (!result.canceled && result.assets?.length) {
-        const asset = result.assets[0];
-        const file = new File(asset.uri);
-        const fileSize = file.size;
-        if (asset.mimeType?.startsWith('video')) {
-          // Validate video format
-          if (!SUPPORTED_VIDEO_MIME_TYPES.includes(asset.mimeType)) {
-            Alert.alert(t('video.videoNotSupported'));
-            return;
-          }
-          // Validate video size
-          if (fileSize > MAX_VIDEO_SIZE_BYTES) {
-            Alert.alert(t('video.videoTooLarge'));
-            return;
-          }
+        for (const asset of result.assets) {
+          const fileSize = asset.fileSize ?? 0;
+          if (asset.mimeType?.startsWith('video')) {
+            // Validate video format
+            if (!SUPPORTED_VIDEO_MIME_TYPES.includes(asset.mimeType)) {
+              Alert.alert(t('video.videoNotSupported'));
+              continue;
+            }
+            // Validate video size
+            if (fileSize && fileSize > MAX_VIDEO_SIZE_BYTES) {
+              Alert.alert(t('video.videoTooLarge'));
+              continue;
+            }
 
-          let thumbnail: string | undefined;
-          try {
-            const { uri: thumb } = await VideoThumbnails.getThumbnailAsync(asset.uri, { time: 0 });
-            thumbnail = thumb;
-          } catch (e) {
-            console.warn('Failed to generate video thumbnail', e);
+            let thumbnail: string | undefined;
+            try {
+              const { uri: thumb } = await VideoThumbnails.getThumbnailAsync(asset.uri, { time: 0 });
+              thumbnail = thumb;
+            } catch (e) {
+              console.warn('Failed to generate video thumbnail', e);
+            }
+
+            setImages([]);
+            setVideos([{
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              uri: asset.uri,
+              mimeType: asset.mimeType!,
+              thumbnail,
+              status: 'idle',
+              progress: 0,
+            }]);
+            break;
+          } else {
+            // Validate image size
+            if (fileSize && fileSize > MAX_IMAGE_SIZE_BYTES) {
+              Alert.alert(t('media.imageTooLarge'));
+              continue;
+            }
+            setVideos([]);
+            setImages(prev => {
+              if (prev.length >= MAX_IMAGES) return prev;
+              return [
+                ...prev,
+                {
+                  id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                  uri: asset.uri,
+                  mimeType: asset.mimeType ?? 'image/jpeg',
+                  status: 'idle',
+                  progress: 0,
+                },
+              ];
+            });
           }
-          setVideos(prev => [...prev, { uri: asset.uri, mimeType: asset.mimeType!, thumbnail }]);
-        } else {
-          // Validate image size
-          if (fileSize > MAX_IMAGE_SIZE_BYTES) {
-            Alert.alert(t('media.imageTooLarge'));
-            return;
-          }
-          setImages(prev => [...prev, { uri: asset.uri, mimeType: asset.mimeType ?? 'image/jpeg' }]);
         }
       }
     } catch (err) {
@@ -136,10 +187,127 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
   const [isPosting, setIsPosting] = useState(false);
   const { width } = useWindowDimensions();
   const isDesktop = width > 1024;
+  const mediaPreviewSize = isDesktop ? 96 : 72;
   const fontScaleMultiplier = theme.fontScaleMultiplier ?? 1;
   const composerFontSize = Math.round(fontSize.mdPlus * fontScaleMultiplier);
 
   const remaining = MAX_CHARACTERS - text.length;
+  const hasDraftContent = text.trim().length > 0 || images.length > 0 || videos.length > 0;
+  const isUploadingMedia =
+    images.some(img => img.status === 'uploading') ||
+    videos.some(vid => vid.status === 'uploading');
+
+  useEffect(() => {
+    if (!visible) return;
+    let active = true;
+    (async () => {
+      if (!agent) {
+        if (active) {
+          setDrafts([]);
+          setIsLoadingDrafts(false);
+        }
+        return;
+      }
+      setIsLoadingDrafts(true);
+      const stored = await fetchDrafts(agent);
+      if (active) setDrafts(stored);
+      if (active) setIsLoadingDrafts(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [visible, session?.did, agent]);
+
+  useEffect(() => {
+    if (!visible) {
+      setDraftsVisible(false);
+    }
+  }, [visible]);
+
+  const sortedDrafts = useMemo(() => {
+    return [...drafts].sort((a, b) => {
+      const aTime = new Date(a.updatedAt).getTime();
+      const bTime = new Date(b.updatedAt).getTime();
+      return bTime - aTime;
+    });
+  }, [drafts]);
+
+  const handleSaveDraft = async () => {
+    if (!hasDraftContent || isSavingDraft) {
+      if (!hasDraftContent) {
+        Alert.alert(t('composer.draftEmpty'));
+      }
+      return;
+    }
+    if (!agent) {
+      Alert.alert(t('auth.loginRequiredTitle'), t('auth.loginRequiredAction'));
+      return;
+    }
+    setIsSavingDraft(true);
+    const now = new Date().toISOString();
+    const nextDraft: Draft = {
+      id: currentDraftId || '',
+      text,
+      images: images.map(img => ({ uri: img.uri, mimeType: img.mimeType })),
+      videos: videos.map(vid => ({ uri: vid.uri, mimeType: vid.mimeType, thumbnail: vid.thumbnail })),
+      createdAt: currentDraftId
+        ? drafts.find(d => d.id === currentDraftId)?.createdAt ?? now
+        : now,
+      updatedAt: now,
+    };
+    let success = false;
+    if (currentDraftId) {
+      success = await updateDraft(agent, currentDraftId, nextDraft);
+    } else {
+      const createdId = await createDraft(agent, nextDraft);
+      if (createdId) {
+        setCurrentDraftId(createdId);
+        success = true;
+      }
+    }
+    const refreshed = await fetchDrafts(agent);
+    setDrafts(refreshed);
+    setIsSavingDraft(false);
+    if (success) {
+      Alert.alert(t('composer.draftSaved'));
+    } else {
+      Alert.alert(t('errors.tryAgain'));
+    }
+  };
+
+  const handleLoadDraft = (draft: Draft) => {
+    setText(draft.text ?? '');
+    setImages((draft.images ?? []).map(img => ({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      uri: img.uri,
+      mimeType: img.mimeType,
+      status: 'idle',
+      progress: 0,
+    })));
+    setVideos((draft.videos ?? []).map(vid => ({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      uri: vid.uri,
+      mimeType: vid.mimeType,
+      thumbnail: vid.thumbnail,
+      status: 'idle',
+      progress: 0,
+    })));
+    setCurrentDraftId(draft.id);
+    setDraftsVisible(false);
+  };
+
+  const handleDeleteDraft = async (draftId: string) => {
+    if (!agent) {
+      Alert.alert(t('auth.loginRequiredTitle'), t('auth.loginRequiredAction'));
+      return;
+    }
+    await deleteDraft(agent, draftId);
+    const nextDrafts = await fetchDrafts(agent);
+    setDrafts(nextDrafts);
+    if (currentDraftId === draftId) {
+      setCurrentDraftId(null);
+    }
+  };
 
   const handlePost = async () => {
     if (!agent || isPosting || text.trim().length === 0) return;
@@ -171,26 +339,41 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
         };
       }
 
-      // Attach selected media
+      // Attach selected media with upload progress
       if (videos.length) {
         // Only first video supported for now
         const vid = videos[0];
-        const res = await fetch(vid.uri);
-        const blob = await res.blob();
-        const upload = await agent.uploadBlob(blob, { encoding: vid.mimeType });
+        setVideos(prev => prev.map(v => v.id === vid.id ? { ...v, status: 'uploading', progress: 0 } : v));
+        const upload = await uploadBlobWithProgress({
+          agent,
+          input: vid.uri,
+          encoding: vid.mimeType,
+          onProgress: (progress) => {
+            setVideos(prev => prev.map(v => v.id === vid.id ? { ...v, progress } : v));
+          },
+        });
+        setVideos(prev => prev.map(v => v.id === vid.id ? { ...v, status: 'done', progress: 1 } : v));
         post.embed = {
           $type: 'app.bsky.embed.video',
           video: upload.data.blob,
           alt: '',
         };
       } else if (images.length) {
-        const imgs = await Promise.all(images.map(async img => {
-          const res = await fetch(img.uri);
-          const blob = await res.blob();
-          const upload = await agent.uploadBlob(blob, { encoding: img.mimeType });
-          return { image: upload.data.blob, alt: '' };
-        }));
-        post.embed = { $type: 'app.bsky.embed.images', images: imgs };
+        const uploads = [];
+        for (const img of images) {
+          setImages(prev => prev.map(i => i.id === img.id ? { ...i, status: 'uploading', progress: 0 } : i));
+          const upload = await uploadBlobWithProgress({
+            agent,
+            input: img.uri,
+            encoding: img.mimeType,
+            onProgress: (progress) => {
+              setImages(prev => prev.map(i => i.id === img.id ? { ...i, progress } : i));
+            },
+          });
+          setImages(prev => prev.map(i => i.id === img.id ? { ...i, status: 'done', progress: 1 } : i));
+          uploads.push({ image: upload.data.blob, alt: '' });
+        }
+        post.embed = { $type: 'app.bsky.embed.images', images: uploads };
       }
 
       if (quote) {
@@ -204,26 +387,44 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
       }
 
       await agent.post(post);
+      if (currentDraftId && agent) {
+        await deleteDraft(agent, currentDraftId);
+        const nextDrafts = await fetchDrafts(agent);
+        setDrafts(nextDrafts);
+        setCurrentDraftId(null);
+      }
       // Ensure feeds (including inbox/following) reflect the new post order.
       queryClient.invalidateQueries({ queryKey: ['feed'] });
+      setText('');
+      setImages([]);
+      setVideos([]);
       onPost();
       onClose();
     } catch (error) {
       console.error('Failed to post:', error);
+      setImages(prev => prev.map(i => i.status === 'uploading' ? { ...i, status: 'error' } : i));
+      setVideos(prev => prev.map(v => v.status === 'uploading' ? { ...v, status: 'error' } : v));
     } finally {
       setIsPosting(false);
-      setText('');
     }
   };
 
   const header = (
-    <Row align="center" style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderBottomWidth: 1, borderBottomColor: theme.colors.outlineVariant }}>
+    <Row align="center" justify="space-between" style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderBottomWidth: 1, borderBottomColor: theme.colors.outlineVariant }}>
+      <Row align="center" gap="sm">
       <IconButton
-        icon="DismissIcon"
+        icon="dismiss"
         size={24}
         onPress={onClose}
       />
-      <AppText variant="h3">{t('composer.newPost')}</AppText>
+        <AppText variant="h3">{t('composer.newPost')}</AppText>
+      </Row>
+      <Button
+        variant="ghost"
+        size="sm"
+        label={t('composer.drafts')}
+        onPress={() => setDraftsVisible(true)}
+      />
     </Row>
   );
 
@@ -267,13 +468,49 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
       {images.length > 0 && (
         <Row style={{ flexWrap: 'wrap' }} gap="sm">
           {images.slice(0, 4).map((img, idx) => (
-            <View key={idx} style={{ position: 'relative', width: 72, height: 72 }}>
+            <View key={img.id} style={{ position: 'relative', width: mediaPreviewSize, height: mediaPreviewSize }}>
               <Image source={{ uri: img.uri }} style={{ width: '100%', height: '100%', borderRadius: 8 }} />
+              {img.status === 'uploading' && (
+                <View style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  borderRadius: 8,
+                  backgroundColor: theme.colors.scrim,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  paddingHorizontal: spacing.xs,
+                }}>
+                  <AppText variant="caption" color={theme.colors.onPrimary || '#fff'}>
+                    {`${Math.round(img.progress * 100)}%`}
+                  </AppText>
+                </View>
+              )}
+              {img.status === 'error' && (
+                <View style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  borderRadius: 8,
+                  backgroundColor: theme.colors.error + 'AA',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  paddingHorizontal: spacing.xs,
+                }}>
+                  <AppText variant="caption" color={theme.colors.onError || '#fff'}>
+                    {t('errors.tryAgain')}
+                  </AppText>
+                </View>
+              )}
               <TouchableOpacity
                 style={{ position: 'absolute', top: -8, right: -8, backgroundColor: theme.colors.surface, borderRadius: 12 }}
                 onPress={() => removeImage(idx)}
               >
-                <Icon name="close" size="xs" color={theme.colors.textPrimary} />
+                <Icon name="dismiss" size="xs" color={theme.colors.textPrimary} />
               </TouchableOpacity>
             </View>
           ))}
@@ -284,31 +521,64 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
       {videos.length > 0 && (
         <Row style={{ flexWrap: 'wrap' }} gap="sm">
           {videos.slice(0, 4).map((vid, idx) => (
-            <View key={`video-${idx}`} style={{ position: 'relative', width: 72, height: 72 }}>
-              {Platform.OS === 'web' ? (
+            <View key={vid.id} style={{ position: 'relative', width: mediaPreviewSize, height: mediaPreviewSize }}>
+              {vid.thumbnail ? (
                 <>
-                  {vid.thumbnail ? (
-                    <Image source={{ uri: vid.thumbnail }} style={{ width: '100%', height: '100%', borderRadius: 8 }} />
-                  ) : (
-                    <View style={{ width: '100%', height: '100%', borderRadius: 8, backgroundColor: theme.colors.surface }} />
-                  )}
+                  <Image source={{ uri: vid.thumbnail }} style={{ width: '100%', height: '100%', borderRadius: 8 }} />
                   <View style={{ position: 'absolute', top: '50%', left: '50%', transform: [{ translateX: -12 }, { translateY: -12 }] }}>
                     <Icon name="video" size="md" color={theme.colors.textSecondary} />
                   </View>
                 </>
               ) : (
-                <VideoView
-                  source={{ uri: vid.uri }}
-                  style={{ width: '100%', height: '100%', borderRadius: 8 }}
-                  isMuted
-                  useNativeControls={false}
-                />
+                <View style={{ width: '100%', height: '100%', borderRadius: 8, overflow: 'hidden' }}>
+                  <UniversalVideoPlayer
+                    videoUrl={vid.uri}
+                    isActive
+                    showControlsOverlay={false}
+                  />
+                </View>
+              )}
+              {vid.status === 'uploading' && (
+                <View style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  borderRadius: 8,
+                  backgroundColor: theme.colors.scrim,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  paddingHorizontal: spacing.xs,
+                }}>
+                  <AppText variant="caption" color={theme.colors.onPrimary || '#fff'}>
+                    {`${Math.round(vid.progress * 100)}%`}
+                  </AppText>
+                </View>
+              )}
+              {vid.status === 'error' && (
+                <View style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  borderRadius: 8,
+                  backgroundColor: theme.colors.error + 'AA',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  paddingHorizontal: spacing.xs,
+                }}>
+                  <AppText variant="caption" color={theme.colors.onError || '#fff'}>
+                    {t('errors.tryAgain')}
+                  </AppText>
+                </View>
               )}
               <TouchableOpacity
                 style={{ position: 'absolute', top: -8, right: -8, backgroundColor: theme.colors.surface, borderRadius: 12 }}
                 onPress={() => removeVideo(idx)}
               >
-                <Icon name="close" size="xs" color={theme.colors.textPrimary} />
+                <Icon name="dismiss" size="xs" color={theme.colors.textPrimary} />
               </TouchableOpacity>
             </View>
           ))}
@@ -325,24 +595,37 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
 
         <Row align="center" justify="space-between">
           <Row gap="xs">
-            <IconButton icon="ImageIcon" size={24} onPress={pickMedia} />
-            <IconButton icon="CameraIcon" size={24} onPress={() => { }} />
+            <IconButton icon="image" size={24} onPress={pickMedia} />
+            <IconButton icon="camera" size={24} onPress={() => { }} />
             {isDesktop && (
-              <IconButton icon="EmojiIcon" size={24} onPress={() => { }} />
+              <IconButton icon="emoji" size={24} onPress={() => { }} />
             )}
           </Row>
 
           <Row align="center" gap="md">
-            <AppText color={text.length > MAX_CHARACTERS ? theme.colors.error : theme.colors.textSecondary}>
-              {remaining}
-            </AppText>
+            <Button
+              variant="ghost"
+              size="sm"
+              label={t('composer.saveDraft')}
+              onPress={handleSaveDraft}
+              disabled={!hasDraftContent || isSavingDraft}
+            />
+            {isUploadingMedia ? (
+              <AppText color={theme.colors.textSecondary}>
+                {t('common.loading')}
+              </AppText>
+            ) : (
+              <AppText color={text.length > MAX_CHARACTERS ? theme.colors.error : theme.colors.textSecondary}>
+                {remaining}
+              </AppText>
+            )}
             <Button
               variant="primary"
               size="md"
               label={t('composer.post')}
               onPress={handlePost}
               loading={isPosting}
-              disabled={isPosting || text.trim().length === 0 || text.length > MAX_CHARACTERS}
+              disabled={isPosting || isUploadingMedia || text.trim().length === 0 || text.length > MAX_CHARACTERS}
             />
           </Row>
         </Row>
@@ -353,33 +636,120 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
   // If on desktop, wrapping in a center modal style
   // If mobile, fullscreen
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={!isDesktop}
-      onRequestClose={onClose}
-    >
-      <View style={{
-        flex: 1,
-        backgroundColor: isDesktop ? theme.colors.scrim : theme.colors.background,
-        justifyContent: isDesktop ? 'center' : 'flex-start',
-        alignItems: isDesktop ? 'center' : 'stretch'
-      }}>
+    <>
+      <Modal
+        visible={visible}
+        animationType="slide"
+        transparent={!isDesktop}
+        onRequestClose={onClose}
+      >
         <View style={{
-          width: isDesktop ? 600 : '100%',
-          height: isDesktop ? 'auto' : '100%',
-          maxHeight: isDesktop ? '90%' : '100%',
-          backgroundColor: theme.colors.background,
-          borderRadius: isDesktop ? 8 : 0,
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column'
+          flex: 1,
+          backgroundColor: isDesktop ? theme.colors.scrim : theme.colors.background,
+          justifyContent: isDesktop ? 'center' : 'flex-start',
+          alignItems: isDesktop ? 'center' : 'stretch'
         }}>
-          {header}
-          {content}
+          <View style={{
+            width: isDesktop ? 600 : '100%',
+            height: isDesktop ? 'auto' : '100%',
+            maxHeight: isDesktop ? '90%' : '100%',
+            backgroundColor: theme.colors.background,
+            borderRadius: isDesktop ? 8 : 0,
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column'
+          }}>
+            {header}
+            {content}
+          </View>
         </View>
-      </View>
-    </Modal>
+      </Modal>
+
+      <Modal
+        visible={draftsVisible}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setDraftsVisible(false)}
+      >
+        <View style={{
+          flex: 1,
+          backgroundColor: theme.colors.scrim,
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}>
+          <View style={{
+            width: isDesktop ? 600 : '92%',
+            maxHeight: '80%',
+            backgroundColor: theme.colors.background,
+            borderRadius: 12,
+            overflow: 'hidden',
+          }}>
+            <Row align="center" justify="space-between" style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderBottomWidth: 1, borderBottomColor: theme.colors.outlineVariant }}>
+              <AppText variant="h3">{t('composer.drafts')}</AppText>
+              <IconButton icon="dismiss" size={22} onPress={() => setDraftsVisible(false)} />
+            </Row>
+
+            <Stack style={{ padding: spacing.md }} gap="sm">
+              {hasDraftContent && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  label={t('composer.saveDraft')}
+                  onPress={handleSaveDraft}
+                  disabled={isSavingDraft}
+                  fullWidth
+                />
+              )}
+
+              {isLoadingDrafts ? (
+                <AppText variant="captionMuted">{t('common.loading')}</AppText>
+              ) : sortedDrafts.length === 0 ? (
+                <AppText variant="captionMuted">{t('composer.noDrafts')}</AppText>
+              ) : (
+                <Stack gap="sm">
+                  {sortedDrafts.map((draft) => (
+                    <View
+                      key={draft.id}
+                      style={{
+                        borderWidth: 1,
+                        borderColor: theme.colors.outlineVariant,
+                        borderRadius: 10,
+                        padding: spacing.sm,
+                      }}
+                    >
+                      <Stack gap="xs">
+                        <AppText numberOfLines={2}>
+                          {draft.text?.trim().length
+                            ? draft.text
+                            : t('composer.draftMediaOnly')}
+                        </AppText>
+                        <AppText variant="captionMuted">
+                          {new Date(draft.updatedAt).toLocaleString()}
+                        </AppText>
+                        <Row align="center" justify="flex-end" gap="sm">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            label={t('common.delete')}
+                            onPress={() => handleDeleteDraft(draft.id)}
+                          />
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            label={t('composer.loadDraft')}
+                            onPress={() => handleLoadDraft(draft)}
+                          />
+                        </Row>
+                      </Stack>
+                    </View>
+                  ))}
+                </Stack>
+              )}
+            </Stack>
+          </View>
+        </View>
+      </Modal>
+    </>
   );
 };
 

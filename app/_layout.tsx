@@ -24,6 +24,7 @@ import { LightboxProvider, LightboxOverlay } from "@/features/lightbox";
 import { BiometricGuard } from "@/features/auth/BiometricGuard";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SpeedInsights } from "@vercel/speed-insights/react";
+import { ComposerHost } from "@/features/composer/ComposerHost";
 
 
 // Prevent the splash screen from auto hiding while we load resources.
@@ -76,6 +77,7 @@ export default function RootLayout() {
                               {showSplash && <SplashScreen onFinish={handleSplashFinish} />}
                               {/* ResponsiveLayout now renders Slot directly */}
                               <ResponsiveLayout />
+                              <ComposerHost />
                               {Platform.OS === "web" && <SpeedInsights />}
                               <LoginModal />
                               <AuthGuard />

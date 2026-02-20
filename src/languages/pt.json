@@ -267,7 +267,14 @@
     "replyingTo": "Respondendo a",
     "quoting": "Citando",
     "newPost": "Nova publicação",
-    "anybody": "Qualquer pessoa pode interagir"
+    "anybody": "Qualquer pessoa pode interagir",
+    "drafts": "Rascunhos",
+    "saveDraft": "Salvar rascunho",
+    "loadDraft": "Carregar",
+    "noDrafts": "Nenhum rascunho ainda",
+    "draftSaved": "Rascunho salvo",
+    "draftEmpty": "Nada para salvar",
+    "draftMediaOnly": "Rascunho com mÃ­dia"
   },
   "media": {
     "photo": "Foto",
@@ -353,4 +360,3 @@
     "licenses": "Licenças"
   }
 }
-

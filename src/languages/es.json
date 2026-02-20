@@ -244,7 +244,14 @@
     "replyingTo": "Respondiendo a",
     "quoting": "Citando",
     "newPost": "Nueva publicación",
-    "anybody": "Cualquiera puede interactuar"
+    "anybody": "Cualquiera puede interactuar",
+    "drafts": "Borradores",
+    "saveDraft": "Guardar borrador",
+    "loadDraft": "Cargar",
+    "noDrafts": "AÃºn no hay borradores",
+    "draftSaved": "Borrador guardado",
+    "draftEmpty": "Nada para guardar",
+    "draftMediaOnly": "Borrador con medios"
   },
   "media": {
     "photo": "Foto",
@@ -327,4 +334,3 @@
     "licenses": "Licencias"
   }
 }
-
