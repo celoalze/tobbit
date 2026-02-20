@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '@/core/hooks/useAppTheme';
@@ -12,11 +12,13 @@ import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
 import { FlashList } from '@shopify/flash-list';
 import { List } from '@/design/components/lists/Lists';
-import { Stack, AppText } from '@/design/components';
+import { AppText } from '@/design/components';
 import { Grids } from '@/design/components/lists';
 import { getProfilesBatched } from '@/core/utils/getProfilesBatched';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { extractPostId, getPostPath, getProfilePath } from '@/core/config';
+import { queryClient } from '@/core/state/queryClient';
+import { upsertProfileCache } from '@/core/state/profileCache';
 
 interface SearchResultsProps {
   query: string;
@@ -24,6 +26,15 @@ interface SearchResultsProps {
   onProfilePress?: (handle: string) => void;
   ListHeaderComponent?: React.ReactElement;
   contentContainerStyle?: any;
+}
+
+interface PreparedSearchPost {
+  id: string;
+  feedItem: AppBskyFeedDefs.FeedViewPost;
+  timeString: string;
+  snippet: string;
+  subtitleIcon?: string;
+  preview: ReturnType<typeof getEmbedPreview>;
 }
 
 // Minimal helpers for search results (previews)
@@ -209,74 +220,96 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
 
   const flatPosts = postsData?.pages.flatMap((p) => p.items) ?? [];
 
-  const handleProfilePressLocal = (handle: string) => {
+  const preparedPosts = useMemo<PreparedSearchPost[]>(() => {
+    const nowTs = Date.now();
+    return flatPosts.map((feedItem) => {
+      const { post } = feedItem;
+      const { record, embed } = post;
+      const indexedAtTs = Date.parse(post.indexedAt);
+      const diff = (nowTs - indexedAtTs) / 1000;
+      let timeString = '';
+      if (diff < 60) timeString = 'Now';
+      else if (diff < 3600) timeString = `${Math.floor(diff / 60)}m`;
+      else if (diff < 86400) timeString = `${Math.floor(diff / 3600)}h`;
+      else timeString = Number.isFinite(indexedAtTs)
+        ? new Date(indexedAtTs).toLocaleDateString()
+        : new Date(post.indexedAt).toLocaleDateString();
+
+      let snippet = (record as any).text || '';
+      let subtitleIcon: string | undefined;
+      if (hasImageEmbed(embed)) subtitleIcon = 'image';
+      if (hasVideoEmbed(embed)) subtitleIcon = 'video';
+      if (hasExternalEmbed(embed)) subtitleIcon = 'link';
+      if (!snippet) {
+        if (hasImageEmbed(embed)) snippet = 'Sent an image';
+        else if (hasVideoEmbed(embed)) snippet = 'Sent a video';
+        else if (hasExternalEmbed(embed)) snippet = 'Shared a link';
+      }
+
+      return {
+        id: post.uri,
+        feedItem,
+        timeString,
+        snippet,
+        subtitleIcon,
+        preview: getEmbedPreview(embed),
+      };
+    });
+  }, [flatPosts]);
+
+  useEffect(() => {
+    if (!preparedPosts.length) return;
+    preparedPosts.forEach(({ feedItem }) => {
+      const post = feedItem.post;
+      if (post?.author) {
+        upsertProfileCache(post.author);
+      }
+      if (post?.uri) {
+        queryClient.setQueryData(['post', post.uri], (existing: any) => existing ?? post);
+      }
+    });
+  }, [preparedPosts]);
+
+  const handleProfilePressLocal = useCallback((handle: string) => {
     if (onProfilePress) {
       onProfilePress(handle);
     } else {
       router.push(getProfilePath(handle) as any);
     }
-  };
+  }, [onProfilePress, router]);
 
-  const renderPostItem = ({ item }: { item: AppBskyFeedDefs.FeedViewPost }) => {
-    const { post } = item;
-    const { author, record } = post;
+  const renderPostItem = useCallback(({ item }: { item: PreparedSearchPost }) => {
+    const { post } = item.feedItem;
+    const { author } = post;
 
-    // Static time display
-    const date = new Date(post.indexedAt);
-    const now = new Date();
-    const diff = (now.getTime() - date.getTime()) / 1000;
-    let timeString = '';
-    if (diff < 60) timeString = 'Now';
-    else if (diff < 3600) timeString = `${Math.floor(diff / 60)}m`;
-    else if (diff < 86400) timeString = `${Math.floor(diff / 3600)}h`;
-    else timeString = date.toLocaleDateString();
-
-    let snippet = (record as any).text || '';
-    const { embed } = post;
-    let icon: string | undefined;
-
-    if (hasImageEmbed(embed)) icon = 'image';
-    if (hasVideoEmbed(embed)) icon = 'video'; // Material icon name
-    if (hasExternalEmbed(embed)) icon = 'link';
-
-    if (!snippet) {
-      if (hasImageEmbed(embed)) snippet = 'Sent an image';
-      else if (hasVideoEmbed(embed)) snippet = 'Sent a video';
-      else if (hasExternalEmbed(embed)) snippet = 'Shared a link';
-    }
-
-    const preview = getEmbedPreview(embed);
-
-    // Construct Title Node: "Name • Time"
     const titleNode = (
       <AppText variant="body" numberOfLines={1}>
         <AppText style={{ fontWeight: 'bold' }}>{author.displayName || author.handle}</AppText>
-        <AppText style={{ color: theme.colors.textSecondary, fontSize: fontSize.xs }}>   {timeString}</AppText>
+        <AppText style={{ color: theme.colors.textSecondary, fontSize: fontSize.xs }}>   {item.timeString}</AppText>
       </AppText>
     );
 
-    // Construct Description Node: "Icon Snippet"
     const descriptionNode = (
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-        {icon && (
+        {item.subtitleIcon && (
           <View style={{ marginRight: 4 }}>
-            <List.Icon name={icon as any} size={14} color={theme.colors.textSecondary} />
+            <List.Icon name={item.subtitleIcon as any} size={14} color={theme.colors.textSecondary} />
           </View>
         )}
         <AppText variant="captionMuted" numberOfLines={1} style={{ flex: 1 }}>
-          {snippet}
+          {item.snippet}
         </AppText>
       </View>
     );
 
-    const rightNode = preview ? (
+    const rightNode = item.preview ? (
       <View style={{ position: 'relative', width: 56, height: 56 }}>
         <List.Image
-          source={{ uri: preview.thumb }}
+          source={{ uri: item.preview.thumb }}
           size="md"
           variant="rounded"
         />
-        {preview.isVideo && (
+        {item.preview.isVideo && (
           <View style={{
             position: 'absolute',
             top: 0, bottom: 0, left: 0, right: 0,
@@ -294,13 +327,13 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
       <List.Item
         title={titleNode}
         description={descriptionNode}
-        left={
+        left={(
           <List.Avatar
             src={author.avatar}
             name={author.displayName || author.handle}
             size={48}
           />
-        }
+        )}
         right={rightNode}
         onPress={() => {
           const postId = extractPostId(post.uri);
@@ -315,12 +348,12 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
         align="center"
       />
     );
-  };
+  }, [router, theme.colors.textSecondary]);
 
   // New Render Item for Grid
-  const renderGridItem = useCallback(({ item }: { item: AppBskyFeedDefs.FeedViewPost }) => {
-    const { post } = item;
-    const preview = getEmbedPreview(post.embed);
+  const renderGridItem = useCallback(({ item }: { item: PreparedSearchPost }) => {
+    const { post } = item.feedItem;
+    const preview = item.preview;
 
     // If no preview, fallback/skip (though filter should ensure image/video)
     // For now, render empty view or generic placeholder?
@@ -390,7 +423,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
 
       {isGrid ? (
         <Grids
-          data={flatPosts}
+          data={preparedPosts}
           renderItem={renderGridItem}
           numColumns={3}
           onEndReached={() => {
@@ -425,10 +458,10 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
         />
       ) : (
         <FlashList
-          data={flatPosts}
+          data={preparedPosts}
           renderItem={renderPostItem}
           estimatedItemSize={100}
-          keyExtractor={(item) => item.post.uri}
+          keyExtractor={(item) => item.id}
           onEndReached={() => {
             if (postsHasNext && !postsFetchingNext) {
               postsFetchNext();
@@ -462,3 +495,4 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
     </View>
   );
 }
+

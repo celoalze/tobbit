@@ -76,6 +76,32 @@ const hasQuoteEmbed = (embed: any): boolean => {
     return false;
 };
 
+const formatShortTime = (indexedAtTs: number, indexedAt: string, nowTs: number): string => {
+    if (!Number.isFinite(indexedAtTs)) return new Date(indexedAt).toLocaleDateString();
+    const diff = (nowTs - indexedAtTs) / 1000;
+    if (diff < 60) return 'Now';
+    if (diff < 3600) return `${(diff / 60) | 0}m`;
+    if (diff < 86400) return `${(diff / 3600) | 0}h`;
+    if (diff < 604800) return `${(diff / 86400) | 0}d`;
+    return new Date(indexedAtTs).toLocaleDateString();
+};
+
+type InboxListItem =
+    | { _type: 'skeleton'; id: string }
+    | {
+        _type: 'post';
+        id: string;
+        postUri: string;
+        activityAuthor: any;
+        indexedAt: string;
+        indexedAtTs: number;
+        snippet: string;
+        subtitleIcon?: string;
+        timeString: string;
+        isReply: boolean;
+        isRepostOfReply: boolean;
+    };
+
 export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) => {
     const {
         type,
@@ -616,121 +642,151 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
         });
     }, [posts]);
 
+    const warmProfileCache = useCallback((actor: { handle?: string; did?: string }) => {
+        if (!api) return;
+        const candidates = [actor.handle, actor.did].filter((value): value is string => !!value);
+        candidates.forEach((candidate) => {
+            void queryClient.prefetchQuery({
+                queryKey: ['profile', candidate],
+                queryFn: async () => {
+                    const { data } = await api.getProfile({ actor: candidate });
+                    upsertProfileCache(data);
+                    return data;
+                },
+                staleTime: 1000 * 60,
+            });
+        });
+    }, [api]);
+
     // Memoized onPress handler to avoid recreating functions in renderItem
-    const handleProfilePress = useCallback((handle: string) => {
-        console.log('[InboxLogic] Navigating to:', handle);
+    const handleProfilePress = useCallback((handle: string, did?: string) => {
+        warmProfileCache({ handle, did });
         if (onProfilePress) {
             onProfilePress(handle);
-        } else {
-            console.log('[InboxLogic] Pushing route:', getProfilePath(handle));
-            router.push(getProfilePath(handle) as any);
+            return;
         }
-    }, [onProfilePress, router]);
+        router.push(getProfilePath(handle) as any);
+    }, [onProfilePress, router, warmProfileCache]);
 
     const handleReadState = useCallback((did: string, indexedAt: string, uri: string) => {
         setReadState(did, indexedAt, uri);
     }, [setReadState]);
 
-    const renderItem = useCallback(({ item }: { item: AppBskyFeedDefs.FeedViewPost }) => {
-        // Flattened render, no masonry wrappers
-        if ((item as any)._isSkeleton) {
+    const getFeedItemKey = useCallback((item: AppBskyFeedDefs.FeedViewPost) => {
+        const reason = item?.reason;
+        if (AppBskyFeedDefs.isReasonRepost(reason)) {
+            const byDid = (reason as any)?.by?.did ?? 'unknown';
+            const repostAt = (reason as any)?.indexedAt ?? 'unknown';
+            return `${item.post?.uri ?? 'unknown'}::repost::${byDid}::${repostAt}`;
+        }
+        return item.post?.uri ?? 'unknown';
+    }, []);
+
+    const inboxItems = useMemo<InboxListItem[]>(() => {
+        const nowTs = Date.now();
+        return posts.map((item, index) => {
+            if ((item as any)._isSkeleton) {
+                return {
+                    _type: 'skeleton',
+                    id: `skeleton-${index}`,
+                };
+            }
+
+            const { post, reason } = item;
+            const { author, record } = post;
+            const isReply = !!item?.reply || !!(record as any)?.reply;
+            const isRepost = AppBskyFeedDefs.isReasonRepost(reason) && !isReply;
+            const activityAuthor = isRepost ? (reason as any).by : author;
+            const indexedAt = isRepost ? reason.indexedAt : post.indexedAt;
+            const indexedAtTs = Date.parse(indexedAt);
+            const embed = post.embed;
+            const isQuotePost = hasQuoteEmbed(embed);
+
+            let snippet = (record as any).text || '';
+            let subtitleIcon: string | undefined;
+            if (isQuotePost) {
+                subtitleIcon = 'quote';
+                if (!snippet) {
+                    if (hasImageEmbed(embed)) snippet = t('media.photo', 'Photo');
+                    else if (hasVideoEmbed(embed)) snippet = t('media.video', 'Video');
+                    else if (hasExternalEmbed(embed)) snippet = t('media.link', 'Link');
+                    else snippet = t('feed.quoted', 'Quoted');
+                }
+            } else {
+                if (hasImageEmbed(embed)) subtitleIcon = 'image';
+                if (hasVideoEmbed(embed)) subtitleIcon = 'video';
+                if (hasExternalEmbed(embed)) subtitleIcon = 'link';
+                if (!snippet) {
+                    if (hasImageEmbed(embed)) snippet = t('media.image', 'Sent an image');
+                    else if (hasVideoEmbed(embed)) snippet = t('media.video', 'Sent a video');
+                    else if (hasExternalEmbed(embed)) snippet = t('media.link', 'Shared a link');
+                }
+            }
+
+            if (isReply) {
+                subtitleIcon = 'reply';
+            }
+            if (isRepost) {
+                subtitleIcon = 'repost';
+            }
+
+            return {
+                _type: 'post',
+                id: getFeedItemKey(item),
+                postUri: post.uri,
+                activityAuthor,
+                indexedAt,
+                indexedAtTs,
+                snippet,
+                subtitleIcon,
+                timeString: formatShortTime(indexedAtTs, indexedAt, nowTs),
+                isReply,
+                isRepostOfReply: isRepost && !!(record as any)?.reply,
+            };
+        });
+    }, [posts, t, getFeedItemKey]);
+
+    const renderItem = useCallback(({ item }: { item: InboxListItem }) => {
+        if (item._type === 'skeleton') {
             return <PostCardSkeleton />;
         }
 
-        const { post, reason } = item;
-        const { author, record } = post;
-        const isThreadReply = !!item?.reply || !!(record as any)?.reply;
-        const isRepost = AppBskyFeedDefs.isReasonRepost(reason) && !isThreadReply;
-        const activityAuthor = isRepost ? (reason as any).by : author;
-        const indexedAt = isRepost ? reason.indexedAt : post.indexedAt;
-
-        // Optimized time calculation (simple heuristic first)
-        const indexedAtTs = Date.parse(indexedAt);
-        const date = new Date(indexedAtTs);
-        const now = Date.now();
-        const diff = (now - indexedAtTs) / 1000;
-
-        let timeString;
-        if (diff < 60) timeString = 'Now';
-        else if (diff < 3600) timeString = `${(diff / 60) | 0}m`;
-        else if (diff < 86400) timeString = `${(diff / 3600) | 0}h`;
-        else if (diff < 604800) timeString = `${(diff / 86400) | 0}d`;
-        else timeString = date.toLocaleDateString();
-
-        const { embed } = post;
-        const isQuotePost = hasQuoteEmbed(embed);
-
-        // Generate snippet
-        let snippet = (record as any).text || '';
-        let icon: string | undefined;
-
-        if (isQuotePost) {
-            icon = 'quote';
-            if (!snippet) {
-                if (hasImageEmbed(embed)) snippet = t('media.photo', 'Photo');
-                else if (hasVideoEmbed(embed)) snippet = t('media.video', 'Video');
-                else if (hasExternalEmbed(embed)) snippet = t('media.link', 'Link');
-                else snippet = t('feed.quoted', 'Quoted');
-            }
-        } else {
-            if (hasImageEmbed(embed)) icon = 'image';
-            if (hasVideoEmbed(embed)) icon = 'video';
-            if (hasExternalEmbed(embed)) icon = 'link';
-
-            if (!snippet) {
-                if (hasImageEmbed(embed)) snippet = t('media.image', 'Sent an image');
-                else if (hasVideoEmbed(embed)) snippet = t('media.video', 'Sent a video');
-                else if (hasExternalEmbed(embed)) snippet = t('media.link', 'Shared a link');
-            }
-        }
-
-        const isReply = (record as any).reply;
-        if (isReply) {
-            icon = 'reply';
-        }
-
-        if (isRepost) {
-            icon = 'repost';
-        }
-        const isRepostOfReply = isRepost && !!(record as any)?.reply;
         const isActive = (!!activeProfileActor && (
-            activityAuthor.did === activeProfileActor ||
-            activityAuthor.handle?.toLowerCase() === activeProfileActorLower
+            item.activityAuthor.did === activeProfileActor ||
+            item.activityAuthor.handle?.toLowerCase() === activeProfileActorLower
         )) || (!!normalizedActivePostUri && (
-            post.uri === normalizedActivePostUri ||
+            item.postUri === normalizedActivePostUri ||
             (!!activePostAuthor && (
-                activityAuthor.did === activePostAuthor ||
-                activityAuthor.handle?.toLowerCase() === activePostAuthorLower
+                item.activityAuthor.did === activePostAuthor ||
+                item.activityAuthor.handle?.toLowerCase() === activePostAuthorLower
             ))
         ));
 
-        // Correct V2 Accessor
         const isSearch = type === 'search';
         const lastReadTs = !isSearch
-            ? (readStateTimestamps.channels.get(activityAuthor.did) ?? readStateTimestamps.global)
+            ? (readStateTimestamps.channels.get(item.activityAuthor.did) ?? readStateTimestamps.global)
             : undefined;
-        const isUnread = !isSearch && (!lastReadTs || indexedAtTs > lastReadTs);
+        const isUnread = !isSearch && (!lastReadTs || item.indexedAtTs > lastReadTs);
 
         return (
             <InboxProfileRow
-                profile={activityAuthor}
-                subtitle={snippet}
-                subtitleIcon={icon}
-                time={timeString}
+                profile={item.activityAuthor}
+                subtitle={item.snippet}
+                subtitleIcon={item.subtitleIcon}
+                time={item.timeString}
                 isUnread={isUnread}
                 isActive={isActive}
                 onPress={() => {
-                    if (isUnread && !isSearch && !isReply && !isRepostOfReply) {
-                        handleReadState(activityAuthor.did, indexedAt, post.uri);
+                    if (isUnread && !isSearch && !item.isReply && !item.isRepostOfReply) {
+                        handleReadState(item.activityAuthor.did, item.indexedAt, item.postUri);
                     }
-                    handleProfilePress(activityAuthor.handle);
+                    handleProfilePress(item.activityAuthor.handle, item.activityAuthor.did);
                 }}
             />
         );
     }, [
         type,
         readStateTimestamps,
-        t,
         handleProfilePress,
         handleReadState,
         activeProfileActor,
@@ -895,23 +951,15 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
         }
     }, [hasNextPage, isFetchingNextPage, prefetchNextPage]);
 
-    const getFeedItemKey = useCallback((item: AppBskyFeedDefs.FeedViewPost) => {
-        const reason = item?.reason;
-        if (AppBskyFeedDefs.isReasonRepost(reason)) {
-            const byDid = (reason as any)?.by?.did ?? 'unknown';
-            const repostAt = (reason as any)?.indexedAt ?? 'unknown';
-            return `${item.post?.uri ?? 'unknown'}::repost::${byDid}::${repostAt}`;
-        }
-        return item.post?.uri ?? 'unknown';
-    }, []);
-
     // Use FlashList for performance
     // const { FlashList } = require('@shopify/flash-list'); // Removed, using import
 
+    const listExtraData = `${readStateVersion}:${activeProfileActorLower ?? ''}:${normalizedActivePostUri ?? ''}:${activePostAuthorLower ?? ''}`;
+
         return (
         <FlashList
-            data={posts}
-            keyExtractor={getFeedItemKey}
+            data={inboxItems}
+            keyExtractor={(item) => item.id}
             renderItem={renderItem}
             estimatedItemSize={88} // InboxProfileRow height average
                 ListHeaderComponent={ListHeaderComponent}
@@ -934,10 +982,9 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
                 ...contentContainerStyle
             }}
             showsVerticalScrollIndicator={false}
-            extraData={[readStateVersion, activeProfileActor, normalizedActivePostUri, activePostAuthor]}
+            extraData={listExtraData}
                 getItemType={(item) => {
-                    if (item._isSkeleton) return 'skeleton';
-                    return 'post';
+                    return item._type;
                 }}
             initialNumToRender={10}
             maxToRenderPerBatch={8}

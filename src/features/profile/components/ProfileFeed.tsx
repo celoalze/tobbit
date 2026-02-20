@@ -83,6 +83,17 @@ const hasQuoteEmbed = (embed: any): boolean => {
     return false;
 };
 
+const formatShortTime = (indexedAt: string, nowTs: number): string => {
+    const ts = Date.parse(indexedAt);
+    if (!Number.isFinite(ts)) return new Date(indexedAt).toLocaleDateString();
+    const diff = (nowTs - ts) / 1000;
+    if (diff < 60) return 'Now';
+    if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+    if (diff < 604800) return `${Math.floor(diff / 86400)}d`;
+    return new Date(ts).toLocaleDateString();
+};
+
 export interface ProfileFeedRef {
     scrollToOffset: (options: { offset: number; animated?: boolean }) => void;
 }
@@ -90,7 +101,15 @@ export interface ProfileFeedRef {
 type ProfileFeedItem =
     | { _type: 'marker'; id: string; date: string }
     | { _type: 'skeleton'; id: string }
-    | { _type: 'post'; id: string; item: AppBskyFeedDefs.FeedViewPost; showDivider: boolean };
+    | {
+        _type: 'post';
+        id: string;
+        item: AppBskyFeedDefs.FeedViewPost;
+        showDivider: boolean;
+        subtitle: string;
+        subtitleIcon?: string;
+        timeString: string;
+    };
 
 export function ProfileFeed({
     type,
@@ -275,6 +294,7 @@ export function ProfileFeed({
 
         const rawPosts = data?.pages.flatMap(page => page.feed) || [];
         const processed: ProfileFeedItem[] = [];
+        const nowTs = Date.now();
 
         // Helper to get correct date (repost date vs post date)
         const getEffectiveDate = (item: any) => {
@@ -334,16 +354,50 @@ export function ProfileFeed({
                 ? `${currentItem.post.uri}::${currentItem.reason.indexedAt}`
                 : currentItem.post.uri;
 
+            const { post, reason } = currentItem;
+            const { record, indexedAt } = post;
+            let snippet = (record as any).text || '';
+            let subtitleIcon: string | undefined;
+            const { embed } = post;
+
+            if (hasQuoteEmbed(embed)) {
+                subtitleIcon = 'quote';
+            }
+            if (hasImageEmbed(embed)) subtitleIcon = 'image';
+            if (hasVideoEmbed(embed)) subtitleIcon = 'video';
+            if (hasExternalEmbed(embed)) subtitleIcon = 'link';
+
+            if (!snippet) {
+                if (hasQuoteEmbed(embed)) snippet = t('feed.quoted', 'Quoted');
+                else if (hasImageEmbed(embed)) snippet = t('media.image', 'Sent an image');
+                else if (hasVideoEmbed(embed)) snippet = t('media.video', 'Sent a video');
+                else if (hasExternalEmbed(embed)) snippet = t('media.link', 'Shared a link');
+            }
+
+            const isRepost = AppBskyFeedDefs.isReasonRepost(reason);
+            if (isRepost) {
+                if (hasQuoteEmbed(embed)) {
+                    snippet = `${t('feed.reposted', 'Reposted')}: ${t('feed.quoted', 'Quoted')}`;
+                } else {
+                    snippet = `${t('feed.reposted', 'Reposted')}: ${snippet}`;
+                }
+            } else if (hasQuoteEmbed(embed)) {
+                snippet = `${t('feed.quoted', 'Quoted')}: ${snippet}`;
+            }
+
             processed.push({
                 _type: 'post',
                 id: effectiveKey,
                 item: currentItem,
                 showDivider,
+                subtitle: snippet,
+                subtitleIcon,
+                timeString: formatShortTime(indexedAt, nowTs),
             });
         }
 
         return processed;
-    }, [data?.pages, isLoading, variant]);
+    }, [data?.pages, isLoading, variant, t]);
 
     // Pre-populate profile and post cache with data from feed
     // This enables instant navigation without loading spinners
@@ -422,57 +476,16 @@ export function ProfileFeed({
             );
         }
         const feedItem = item.item;
-        const { post, reason } = feedItem;
-        const { author, record, indexedAt } = post;
-
-        // Format time (simple relative time)
-        const date = new Date(indexedAt);
-        const now = new Date();
-        const diff = (now.getTime() - date.getTime()) / 1000;
-        let timeString = '';
-        if (diff < 60) timeString = 'Now';
-        else if (diff < 3600) timeString = `${Math.floor(diff / 60)}m`;
-        else if (diff < 86400) timeString = `${Math.floor(diff / 3600)}h`;
-        else if (diff < 604800) timeString = `${Math.floor(diff / 86400)}d`;
-        else timeString = date.toLocaleDateString();
-
-        // Generate snippet
-        let snippet = (record as any).text || '';
-        let icon: string | undefined;
-
-        const { embed } = post;
-        if (hasQuoteEmbed(embed)) {
-            icon = 'quote';
-        }
-        if (hasImageEmbed(embed)) icon = 'image';
-        if (hasVideoEmbed(embed)) icon = 'video';
-        if (hasExternalEmbed(embed)) icon = 'link';
-
-        if (!snippet) {
-            if (hasQuoteEmbed(embed)) snippet = t('feed.quoted', 'Quoted');
-            else if (hasImageEmbed(embed)) snippet = t('media.image', 'Sent an image');
-            else if (hasVideoEmbed(embed)) snippet = t('media.video', 'Sent a video');
-            else if (hasExternalEmbed(embed)) snippet = t('media.link', 'Shared a link');
-        }
-
-        const isRepost = AppBskyFeedDefs.isReasonRepost(reason);
-        if (isRepost) {
-            if (hasQuoteEmbed(embed)) {
-                snippet = `${t('feed.reposted', 'Reposted')}: ${t('feed.quoted', 'Quoted')}`;
-            } else {
-                snippet = `${t('feed.reposted', 'Reposted')}: ${snippet}`;
-            }
-        } else if (hasQuoteEmbed(embed)) {
-            snippet = `${t('feed.quoted', 'Quoted')}: ${snippet}`;
-        }
+        const { post } = feedItem;
+        const { author, embed } = post;
 
         if (variant === 'row') {
             return (
                 <PostRow
                     profile={author}
-                    subtitle={snippet}
-                    subtitleIcon={icon}
-                    time={timeString}
+                    subtitle={item.subtitle}
+                    subtitleIcon={item.subtitleIcon}
+                    time={item.timeString}
                     onPress={() => {
                         const postId = extractPostId(post.uri);
                         const handle = post.author?.handle;
@@ -499,7 +512,7 @@ export function ProfileFeed({
                 showBottomDivider={item.showDivider}
             />
         );
-    }, [router, theme, activePostUri, variant, t, width]);
+    }, [router, theme, activePostUri, variant, width]);
 
     const renderEmptyComponent = useCallback(() => {
         if (isLoading) return null;

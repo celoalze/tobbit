@@ -1,4 +1,4 @@
-import React, { memo, useState, useMemo } from 'react';
+import React, { memo, useState, useMemo, useCallback } from 'react';
 import { View, Platform, useWindowDimensions, RefreshControl } from 'react-native';
 import { TouchableRipple } from '@/design/components/buttons';
 import { useTheme } from '@/design/theme';
@@ -282,11 +282,11 @@ export function ProfileList({
         },
     });
 
-    const handleFollowToggle = (user: User) => {
+    const handleFollowToggle = useCallback((user: User) => {
         const isFollowing = !!user.viewer?.following;
         setPendingDid(user.did);
         followMutation.mutate({ did: user.did, follow: !isFollowing, followUri: user.viewer?.following as string | undefined });
-    };
+    }, [followMutation]);
 
     if (!isThemeReady || !theme || !theme.colors) {
         return (
@@ -296,13 +296,13 @@ export function ProfileList({
         );
     }
 
-    const handleUserPress = (user: User) => {
+    const handleUserPress = useCallback((user: User) => {
         if (onUserPress) {
             onUserPress(user);
         }
-    };
+    }, [onUserPress]);
 
-    const renderUser = ({ item: user }: { item: User }) => {
+    const renderUser = useCallback(({ item: user }: { item: User }) => {
         return (
             <ProfileCard
                 user={user}
@@ -314,9 +314,9 @@ export function ProfileList({
                 isPending={pendingDid === user.did && followMutation.isPending}
             />
         );
-    };
+    }, [agent, followMutation.isPending, handleFollowToggle, handleUserPress, onRemoveUser, pendingDid, showFollowButton, t]);
 
-    const renderEmpty = () => {
+    const renderEmpty = useCallback(() => {
         if (ListEmptyComponent) {
             return ListEmptyComponent;
         }
@@ -328,9 +328,9 @@ export function ProfileList({
                 </AppText>
             </Stack>
         );
-    };
+    }, [ListEmptyComponent, emptyMessage, t, theme.colors.textSecondary]);
 
-    const renderFooter = () => {
+    const renderFooter = useCallback(() => {
         const content = (() => {
             if (ListFooterComponent) return ListFooterComponent;
             if ((hasMore && !loading) || loading) {
@@ -345,7 +345,7 @@ export function ProfileList({
 
         if (!content) return null;
         return content;
-    };
+    }, [ListFooterComponent, hasMore, loading]);
 
     return (
         <View style={[{ flex: 1 }, style]}>
