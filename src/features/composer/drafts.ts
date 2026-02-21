@@ -1,5 +1,13 @@
 import { Platform } from 'react-native';
 import { AppBskyDraftDefs, BskyAgent } from '@atproto/api';
+import {
+  copyAsync,
+  documentDirectory,
+  EncodingType,
+  getInfoAsync,
+  makeDirectoryAsync,
+  writeAsStringAsync,
+} from 'expo-file-system/legacy';
 import { StorageService } from '@/core/services/StorageService';
 import { APP_ID } from '@/core/config';
 
@@ -24,6 +32,7 @@ export type Draft = {
 };
 
 const DEVICE_ID_KEY = `${APP_ID}_device_id`;
+const DRAFT_MEDIA_DIR = documentDirectory ? `${documentDirectory}tobbit-draft-media/` : null;
 
 async function getDeviceId(): Promise<string> {
   try {
@@ -69,18 +78,108 @@ function decodeLocalRef(
   };
 }
 
-function draftToServer(draft: Draft, deviceId: string): AppBskyDraftDefs.Draft {
+async function ensureDraftMediaDir() {
+  if (!DRAFT_MEDIA_DIR) return false;
+  try {
+    const info = await getInfoAsync(DRAFT_MEDIA_DIR);
+    if (!info.exists) {
+      await makeDirectoryAsync(DRAFT_MEDIA_DIR, { intermediates: true });
+    }
+    return true;
+  } catch (e) {
+    console.warn('[Drafts] Failed to prepare media directory', e);
+    return false;
+  }
+}
+
+function mimeToExt(mimeType: string, kind: 'image' | 'video') {
+  const value = mimeType.toLowerCase();
+  if (value.includes('jpeg') || value.includes('jpg')) return 'jpg';
+  if (value.includes('png')) return 'png';
+  if (value.includes('webp')) return 'webp';
+  if (value.includes('webm')) return 'webm';
+  if (value.includes('mpeg')) return 'mpeg';
+  if (value.includes('quicktime')) return 'mov';
+  if (value.includes('mp4')) return 'mp4';
+  return kind === 'video' ? 'mp4' : 'jpg';
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  const globalBuffer = (globalThis as any).Buffer;
+  if (globalBuffer?.from) {
+    return globalBuffer.from(bytes).toString('base64');
+  }
+
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, i + chunkSize);
+    for (let j = 0; j < chunk.length; j++) {
+      binary += String.fromCharCode(chunk[j]);
+    }
+  }
+  return btoa(binary);
+}
+
+async function persistMediaUri(
+  kind: 'image' | 'video',
+  uri: string,
+  mimeType: string,
+): Promise<string> {
+  if (!uri) return uri;
+  if (DRAFT_MEDIA_DIR && uri.startsWith(DRAFT_MEDIA_DIR)) return uri;
+
+  const canPersist = await ensureDraftMediaDir();
+  if (!canPersist) return uri;
+
+  const ext = mimeToExt(mimeType, kind);
+  const fileName = `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+  if (!DRAFT_MEDIA_DIR) return uri;
+  const targetUri = `${DRAFT_MEDIA_DIR}${fileName}`;
+
+  try {
+    if (uri.startsWith('file://')) {
+      await copyAsync({ from: uri, to: targetUri });
+      return targetUri;
+    }
+
+    const dataUriMatch = uri.match(/^data:([^;]+);base64,(.+)$/);
+    if (dataUriMatch?.[2]) {
+      await writeAsStringAsync(targetUri, dataUriMatch[2], { encoding: EncodingType.Base64 });
+      return targetUri;
+    }
+
+    const res = await fetch(uri);
+    const blob = await res.blob();
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const base64 = bytesToBase64(bytes);
+    await writeAsStringAsync(targetUri, base64, { encoding: EncodingType.Base64 });
+    return targetUri;
+  } catch (e) {
+    console.warn('[Drafts] Failed to persist media URI, keeping original', { uri, e });
+    return uri;
+  }
+}
+
+async function draftToServer(draft: Draft, deviceId: string): Promise<AppBskyDraftDefs.Draft> {
   const post: AppBskyDraftDefs.DraftPost = {
     $type: 'app.bsky.draft.defs#draftPost',
     text: draft.text ?? '',
   };
 
   if (draft.images.length > 0) {
-    post.embedImages = draft.images.map((img) => ({
+    const persistedImages = await Promise.all(
+      draft.images.map(async (img) => {
+        const mimeType = img.mimeType || 'image/jpeg';
+        const stableUri = await persistMediaUri('image', img.uri, mimeType);
+        return { stableUri, mimeType };
+      }),
+    );
+    post.embedImages = persistedImages.map((img) => ({
       $type: 'app.bsky.draft.defs#draftEmbedImage',
       localRef: {
         $type: 'app.bsky.draft.defs#draftEmbedLocalRef',
-        path: encodeLocalRef('image', img.mimeType || 'image/jpeg', img.uri),
+        path: encodeLocalRef('image', img.mimeType, img.stableUri),
       },
       alt: '',
     }));
@@ -88,12 +187,14 @@ function draftToServer(draft: Draft, deviceId: string): AppBskyDraftDefs.Draft {
 
   if (draft.videos.length > 0) {
     const vid = draft.videos[0];
+    const mimeType = vid.mimeType || 'video/mp4';
+    const stableUri = await persistMediaUri('video', vid.uri, mimeType);
     post.embedVideos = [
       {
         $type: 'app.bsky.draft.defs#draftEmbedVideo',
         localRef: {
           $type: 'app.bsky.draft.defs#draftEmbedLocalRef',
-          path: encodeLocalRef('video', vid.mimeType || 'video/mp4', vid.uri),
+          path: encodeLocalRef('video', mimeType, stableUri),
         },
         alt: '',
       },
@@ -158,7 +259,7 @@ export async function fetchDrafts(agent?: BskyAgent): Promise<Draft[]> {
 export async function createDraft(agent: BskyAgent, draft: Draft): Promise<string | null> {
   try {
     const deviceId = await getDeviceId();
-    const serverDraft = draftToServer(draft, deviceId);
+    const serverDraft = await draftToServer(draft, deviceId);
     const res = await agent.app.bsky.draft.createDraft({ draft: serverDraft });
     return res.data.id ?? null;
   } catch (e) {
@@ -174,7 +275,7 @@ export async function updateDraft(
 ): Promise<boolean> {
   try {
     const deviceId = await getDeviceId();
-    const serverDraft = draftToServer(draft, deviceId);
+    const serverDraft = await draftToServer(draft, deviceId);
     await agent.app.bsky.draft.updateDraft({
       draft: {
         $type: 'app.bsky.draft.defs#draftWithId',

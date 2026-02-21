@@ -177,6 +177,7 @@
     "invalidVideo": "Invalid video format",
     "videoNotSupported": "Video format not supported",
     "videoTooLarge": "Video is too large. Maximum size is 100MB",
+    "videoTooLong": "Video is too long. Maximum duration is 3 minutes",
     "networkError": "Network error",
     "tryAgain": "Try again",
     "close": "Close video",
@@ -347,7 +348,8 @@
   },
   "media": {
     "photo": "Photo",
-    "imageTooLarge": "Image is too large. Maximum size is 1MB",
+    "imageTooLarge": "Image is too large. Maximum size is 25MB",
+    "imageNotSupported": "Image format not supported",
     "video": "Video",
     "link": "Link",
     "image": "Image",

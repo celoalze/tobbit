@@ -21,7 +21,14 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import UniversalVideoPlayer from '@/core/utils/VideoPlayer';
 import * as VideoThumbnails from 'expo-video-thumbnails';
-import { MAX_IMAGE_SIZE_BYTES, MAX_VIDEO_SIZE_BYTES } from '@/core/config';
+import {
+  MAX_IMAGE_SIZE_BYTES,
+  MAX_VIDEO_SIZE_BYTES,
+  MAX_VIDEO_DURATION_MS,
+  MAX_POST_IMAGES,
+  SUPPORTED_IMAGE_MIME_TYPES,
+  SUPPORTED_VIDEO_MIME_TYPES,
+} from '@/core/config';
 
 import { Stack } from '@/design/components/lists';
 import { Row } from '@/design/components/lists';
@@ -44,7 +51,7 @@ interface ComposerProps {
 }
 
 const MAX_CHARACTERS = 300;
-const MAX_IMAGES = 4;
+const MAX_IMAGES = MAX_POST_IMAGES;
 
 type MediaStatus = 'idle' | 'uploading' | 'error' | 'done';
 
@@ -80,13 +87,29 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isLoadingDrafts, setIsLoadingDrafts] = useState(false);
 
-  // Supported video MIME types according to Bluesky docs
-  const SUPPORTED_VIDEO_MIME_TYPES = [
-    'video/mp4',
-    'video/mpeg',
-    'video/webm',
-    'video/quicktime', // .mov files
-  ];
+  const isSupportedImageType = (mimeType?: string | null) =>
+    !!mimeType && SUPPORTED_IMAGE_MIME_TYPES.includes(mimeType as (typeof SUPPORTED_IMAGE_MIME_TYPES)[number]);
+
+  const isSupportedVideoType = (mimeType?: string | null) =>
+    !!mimeType && SUPPORTED_VIDEO_MIME_TYPES.includes(mimeType as (typeof SUPPORTED_VIDEO_MIME_TYPES)[number]);
+
+  const resolveVideoDurationMs = async (asset: ImagePicker.ImagePickerAsset): Promise<number | undefined> => {
+    if (typeof asset.duration === 'number' && Number.isFinite(asset.duration) && asset.duration > 0) {
+      return asset.duration;
+    }
+
+    if (Platform.OS !== 'web') return undefined;
+
+    return await new Promise<number | undefined>((resolve) => {
+      const video = document.createElement('video');
+      video.preload = 'metadata';
+      video.onloadedmetadata = () => {
+        resolve(Number.isFinite(video.duration) ? video.duration * 1000 : undefined);
+      };
+      video.onerror = () => resolve(undefined);
+      video.src = asset.uri;
+    });
+  };
 
   // Opens the native/gallery picker and stores the selected media
   const pickMedia = async () => {
@@ -104,13 +127,18 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
           const fileSize = asset.fileSize ?? 0;
           if (asset.mimeType?.startsWith('video')) {
             // Validate video format
-            if (!SUPPORTED_VIDEO_MIME_TYPES.includes(asset.mimeType)) {
+            if (!isSupportedVideoType(asset.mimeType)) {
               Alert.alert(t('video.videoNotSupported'));
               continue;
             }
             // Validate video size
             if (fileSize && fileSize > MAX_VIDEO_SIZE_BYTES) {
               Alert.alert(t('video.videoTooLarge'));
+              continue;
+            }
+            const durationMs = await resolveVideoDurationMs(asset);
+            if (durationMs && durationMs > MAX_VIDEO_DURATION_MS) {
+              Alert.alert(t('video.videoTooLong'));
               continue;
             }
 
@@ -133,6 +161,10 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
             }]);
             break;
           } else {
+            if (!isSupportedImageType(asset.mimeType)) {
+              Alert.alert(t('media.imageNotSupported'));
+              continue;
+            }
             // Validate image size
             if (fileSize && fileSize > MAX_IMAGE_SIZE_BYTES) {
               Alert.alert(t('media.imageTooLarge'));
