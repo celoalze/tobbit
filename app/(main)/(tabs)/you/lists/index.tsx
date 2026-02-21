@@ -129,7 +129,7 @@ export default function ListsScreen() {
     return (
         <Screen noPadding>
             <Header
-                title={t('lists.title', 'Lists')}
+                title={t('lists.title')}
                 showBackButton
                 onBackPress={() => router.replace('/you')}
             />
@@ -149,21 +149,21 @@ export default function ListsScreen() {
                             {pinnedLists && pinnedLists.length > 0 && (
                                 <View>
                                     <AppText variant="label" style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm }} color={theme.colors.textSecondary}>
-                                        {t('lists.pinned', 'Pinned')}
+                                        {t('lists.pinned')}
                                     </AppText>
                                     {pinnedLists.map((item: any, index: number) => renderListItem(item, true, index))}
                                     <View style={{ height: 1, backgroundColor: theme.colors.outlineVariant, marginVertical: 8 }} />
                                 </View>
                             )}
                             <AppText variant="label" style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm }} color={theme.colors.textSecondary}>
-                                {t('lists.allLists', 'All Lists')}
+                                {t('lists.allLists')}
                             </AppText>
                         </View>
                     }
                     ListEmptyComponent={
                         <View style={{ padding: spacing.xl, alignItems: 'center' }}>
                             <AppText variant="body" color={theme.colors.textSecondary}>
-                                {t('lists.empty', 'You have no lists yet.')}
+                                {t('lists.empty')}
                             </AppText>
                         </View>
                     }

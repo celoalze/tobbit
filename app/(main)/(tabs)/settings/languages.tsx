@@ -8,13 +8,20 @@ import { List } from '@/design/components';
 
 export default function LanguagesSettingsScreen() {
   const theme = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+
+  const activeLanguage = i18n.resolvedLanguage?.split('-')[0] ?? 'en';
 
   const languages = [
-    { code: 'en', name: 'English', nativeName: 'English' },
-    { code: 'pt', name: 'Portuguese', nativeName: 'Português' },
-    { code: 'es', name: 'Spanish', nativeName: 'Español' },
+    { code: 'en', name: t('settings.languageNameEnglish'), nativeName: 'English' },
+    { code: 'pt', name: t('settings.languageNamePortuguese'), nativeName: 'Português' },
+    { code: 'es', name: t('settings.languageNameSpanish'), nativeName: 'Español' },
   ];
+
+  const handleChangeLanguage = async (languageCode: string) => {
+    if (languageCode === activeLanguage) return;
+    await i18n.changeLanguage(languageCode);
+  };
 
   return (
     <SettingsSubPage title={t('settings.languages')}>
@@ -25,9 +32,18 @@ export default function LanguagesSettingsScreen() {
               key={language.code}
               title={language.nativeName}
               description={language.name}
-              left={(props) => <Icon name="globe" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
-              right={(props) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
-              onPress={() => { }}
+              left={(props) => (
+                <Icon name="globe" size={props.size} color={theme.colors.textPrimary} style={props.style} />
+              )}
+              right={(props) => (
+                <Icon
+                  name={language.code === activeLanguage ? 'checkmark' : 'chevron-right'}
+                  size={props.size}
+                  color={theme.colors.textPrimary}
+                  style={props.style}
+                />
+              )}
+              onPress={() => handleChangeLanguage(language.code)}
             />
           ))}
         </List.Section>

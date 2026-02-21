@@ -30,12 +30,12 @@ export default function EmailSettingsScreen() {
       setTokenRequired(res.data.tokenRequired);
       showSnackbar({
         message: res.data.tokenRequired
-          ? t('settings.emailTokenSent', 'Enviamos um codigo para seu email atual')
-          : t('settings.emailTokenNotRequired', 'Voce pode atualizar o email sem token'),
+          ? t('settings.emailTokenSent')
+          : t('settings.emailTokenNotRequired'),
       });
     } catch (e) {
       console.error('[EmailSettings] requestEmailUpdate failed', e);
-      showSnackbar({ message: t('common.error', 'Erro ao solicitar atualizacao de email') });
+      showSnackbar({ message: t('common.error') });
     } finally {
       setIsRequesting(false);
     }
@@ -44,11 +44,11 @@ export default function EmailSettingsScreen() {
   const updateEmail = async () => {
     if (!agent) return;
     if (!email.trim()) {
-      showSnackbar({ message: t('settings.emailRequired', 'Informe seu email') });
+      showSnackbar({ message: t('settings.emailRequired') });
       return;
     }
     if (tokenRequired && !token.trim()) {
-      showSnackbar({ message: t('settings.emailTokenRequired', 'Informe o token enviado ao seu email') });
+      showSnackbar({ message: t('settings.emailTokenRequired') });
       return;
     }
     setIsSaving(true);
@@ -58,12 +58,12 @@ export default function EmailSettingsScreen() {
         token: tokenRequired ? token.trim() : undefined,
         emailAuthFactor,
       });
-      showSnackbar({ message: t('settings.emailUpdated', 'Email atualizado com sucesso') });
+      showSnackbar({ message: t('settings.emailUpdated') });
       setToken('');
       setTokenRequired(null);
     } catch (e) {
       console.error('[EmailSettings] updateEmail failed', e);
-      showSnackbar({ message: t('common.error', 'Erro ao atualizar email') });
+      showSnackbar({ message: t('common.error') });
     } finally {
       setIsSaving(false);
     }
@@ -73,10 +73,10 @@ export default function EmailSettingsScreen() {
     <SettingsSubPage title={t('settings.emailSettings')} contentStyle={{ paddingBottom: spacing.xl }}>
       <Stack gap="md">
         <List.Section bottomSpacing="xl">
-          <List.Subheader>{t('settings.emailSettings', 'Configuracoes de email')}</List.Subheader>
+          <List.Subheader>{t('settings.emailSettings')}</List.Subheader>
           <View style={styles.form}>
             <TextField
-              label={t('settings.email', 'Email')}
+              label={t('settings.email')}
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
@@ -85,13 +85,13 @@ export default function EmailSettingsScreen() {
             />
           </View>
           <List.Item
-            title={t('settings.emailAuthFactor', 'Usar email como fator de seguranca')}
-            description={t('settings.emailAuthFactorDescription', 'Solicitar confirmacao por email ao entrar')}
+            title={t('settings.emailAuthFactor')}
+            description={t('settings.emailAuthFactorDescription')}
             right={<List.Switch value={emailAuthFactor} onValueChange={setEmailAuthFactor} />}
           />
           <View style={styles.actions}>
             <Button
-              label={isRequesting ? t('common.sending', 'Enviando...') : t('settings.sendEmailToken', 'Enviar codigo')}
+              label={isRequesting ? t('common.sending') : t('settings.sendEmailToken')}
               onPress={requestToken}
               disabled={isRequesting}
               loading={isRequesting}
@@ -102,21 +102,21 @@ export default function EmailSettingsScreen() {
         </List.Section>
 
         <List.Section bottomSpacing="xl">
-          <List.Subheader>{t('settings.updateEmail', 'Atualizar email')}</List.Subheader>
+          <List.Subheader>{t('settings.updateEmail')}</List.Subheader>
           {tokenRequired && (
             <View style={styles.form}>
               <TextField
-                label={t('settings.resetToken', 'Token')}
+                label={t('settings.resetToken')}
                 value={token}
                 onChangeText={setToken}
                 autoCapitalize="none"
-                placeholder={t('settings.resetTokenPlaceholder', 'Codigo recebido por email')}
+                placeholder={t('settings.resetTokenPlaceholder')}
               />
             </View>
           )}
           <View style={styles.actions}>
             <Button
-              label={isSaving ? t('common.saving', 'Salvando...') : t('settings.saveEmail', 'Salvar email')}
+              label={isSaving ? t('common.saving') : t('settings.saveEmail')}
               onPress={updateEmail}
               disabled={isSaving}
               loading={isSaving}

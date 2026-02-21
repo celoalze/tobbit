@@ -121,7 +121,7 @@ export default function FollowersScreen() {
         loading={isLoading && !!data}
         onLoadMore={handleLoadMore}
         hasMore={!!hasNextPage}
-        emptyMessage={t('profile.noFollowers', 'No followers found')}
+        emptyMessage={t('profile.noFollowers')}
         onUserPress={handleUserPress}
         ListHeaderComponent={
           <Header titleKey="common.followers" showBackButton onBackPress={handleBack} variant="compact" />

@@ -38,7 +38,7 @@ export default function ListDetailsScreen() {
     return (
         <Screen noPadding>
             <Header
-                title={list?.name || t('lists.details', 'List Details')}
+                title={list?.name || t('lists.details')}
                 showBackButton
                 onBackPress={() => router.replace('/you/lists')}
                 rightActions={[{
@@ -71,7 +71,7 @@ export default function ListDetailsScreen() {
                                     <Stack style={{ flex: 1 }}>
                                         <AppText variant="h3" style={{ fontWeight: 'bold' }}>{list?.name}</AppText>
                                         <AppText variant="label" color={theme.colors.textSecondary}>
-                                            {t('lists.by', 'by @{{handle}}', { handle: list?.creator.handle })}
+                                            {t('lists.by', { handle: list?.creator.handle })}
                                         </AppText>
                                     </Stack>
                                 </Row>

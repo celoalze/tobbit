@@ -7,10 +7,12 @@ import { Button } from '@/design/components/buttons';
 import { useTheme } from '@/design/theme';
 import { Icon } from '@/design/components/icons';
 import { getBiometricsEnabled } from '@/core/sync/biometricPreference';
+import { useTranslation } from 'react-i18next';
 
 export function BiometricGuard({ children }: { children: React.ReactNode }) {
   const { session, loading } = useSession();
   const theme = useTheme();
+  const { t } = useTranslation();
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
   const [authFailed, setAuthFailed] = useState(false);
@@ -36,8 +38,8 @@ export function BiometricGuard({ children }: { children: React.ReactNode }) {
   const authenticate = async () => {
     try {
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Unlock Takaka',
-        fallbackLabel: 'Enter Password',
+        promptMessage: t('auth.unlockPrompt'),
+        fallbackLabel: t('auth.enterPassword'),
         disableDeviceFallback: false,
       });
       
@@ -90,20 +92,20 @@ export function BiometricGuard({ children }: { children: React.ReactNode }) {
           <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
               <Icon name="lock" size={64} color={theme.colors.primary} />
               <View style={{ height: 20 }} />
-              <AppText variant="h2" align="center">Takaka Locked</AppText>
+              <AppText variant="h2" align="center">{t('auth.lockedTitle')}</AppText>
               <AppText variant="body" color={theme.colors.textSecondary} align="center" style={{ marginBottom: 30 }}>
-                Please authenticate to continue
+                {t('auth.lockedMessage')}
               </AppText>
               
               <Button 
-                label="Unlock" 
+                label={t('auth.unlock')} 
                 onPress={authenticate} 
                 variant="primary" 
                 size="lg"
               />
               {authFailed && (
                  <AppText color={theme.colors.error} style={{ marginTop: 20 }}>
-                   Authentication failed. Please try again.
+                   {t('auth.authenticationFailed')}
                  </AppText>
               )}
           </View>

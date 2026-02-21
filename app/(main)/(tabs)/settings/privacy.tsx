@@ -36,8 +36,8 @@ export default function PrivacySettingsScreen() {
         <List.Section bottomSpacing="xl">
           {Platform.OS !== 'web' && (
             <List.Item
-              title={t('settings.biometricLock', 'App lock')}
-              description={t('settings.biometricLockDescription', 'Require Face ID/Touch ID to open the app')}
+              title={t('settings.biometricLock')}
+              description={t('settings.biometricLockDescription')}
               left={(props) => <Icon name="lock-closed" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
               right={<List.Switch value={biometricsLock} onValueChange={handleToggleBiometrics} />}
             />

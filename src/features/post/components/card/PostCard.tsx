@@ -439,7 +439,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                         indexedAt: value?.createdAt,
                     }}
                     icon="quote"
-                    actionText={t('feed.quoted', 'Quoted')}
+                    actionText={t('feed.quoted')}
                     onPress={() => navigateToPostByUri(rec.uri, rec.author?.handle)}
                 />
             );
@@ -465,7 +465,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                             indexedAt: value?.createdAt,
                         }}
                         icon="quote"
-                        actionText={t('feed.quoted', 'Quoted')}
+                        actionText={t('feed.quoted')}
                         onPress={() => navigateToPostByUri(rec.uri, rec.author?.handle)}
                     />
                 );
@@ -501,7 +501,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                             <Row align="center" gap="xxs" style={{ marginBottom: spacing.xxs }}>
                                 <Icon name="arrow-repeat-all" size={16} color={theme.colors.textSecondary} />
                                 <AppText style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary }}>
-                                    {t('feed.reposted', 'Reshared')} {t('common.by', 'by')} @{repostBy.handle}
+                                    {t('feed.reposted')} {t('common.by')} @{repostBy.handle}
                                 </AppText>
                                 <AppText style={{ fontSize: fontSize.smPlus, color: theme.colors.textSecondary }}>
                                     {' · '}{repostTimeAgo}

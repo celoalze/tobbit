@@ -51,7 +51,7 @@ export default function EditProfileSettingsScreen() {
   const pickImage = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      showSnackbar({ message: t('media.permissionRequired', 'Permissao necessaria para acessar fotos') });
+      showSnackbar({ message: t('media.permissionRequired') });
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -99,11 +99,11 @@ export default function EditProfileSettingsScreen() {
       });
 
       queryClient.invalidateQueries({ queryKey: ['my-profile', session?.did] });
-      showSnackbar({ message: t('settings.profileUpdated', 'Perfil atualizado') });
+      showSnackbar({ message: t('settings.profileUpdated') });
       setAvatarChanged(false);
     } catch (e) {
       console.error('[EditProfile] Failed to save profile', e);
-      showSnackbar({ message: t('common.error', 'Erro ao salvar alteracoes') });
+      showSnackbar({ message: t('common.error') });
     } finally {
       setIsSaving(false);
     }
@@ -115,10 +115,10 @@ export default function EditProfileSettingsScreen() {
     <SettingsSubPage title={t('settings.editProfile')} contentStyle={{ paddingBottom: spacing.xl }}>
       <Stack gap="md">
         <List.Section bottomSpacing="xl">
-          <List.Subheader>{t('settings.profilePhoto', 'Foto de perfil')}</List.Subheader>
+          <List.Subheader>{t('settings.profilePhoto')}</List.Subheader>
           <List.Item
-            title={t('settings.profilePhoto', 'Foto de perfil')}
-            description={t('settings.profilePhotoDescription', 'Atualize sua foto de perfil')}
+            title={t('settings.profilePhoto')}
+            description={t('settings.profilePhotoDescription')}
             left={() => (
               <Avatar
                 size={48}
@@ -128,7 +128,7 @@ export default function EditProfileSettingsScreen() {
             )}
             right={() => (
               <Button
-                label={t('common.change', 'Alterar')}
+                label={t('common.change')}
                 size="sm"
                 variant="outline"
                 onPress={pickImage}
@@ -138,7 +138,7 @@ export default function EditProfileSettingsScreen() {
           />
           {avatar?.uri && (
             <List.Item
-              title={t('common.remove', 'Remover')}
+              title={t('common.remove')}
               leftIcon="delete"
               onPress={removeImage}
             />
@@ -146,19 +146,19 @@ export default function EditProfileSettingsScreen() {
         </List.Section>
 
         <List.Section bottomSpacing="xl">
-          <List.Subheader>{t('settings.profileInfo', 'Informacoes')}</List.Subheader>
+          <List.Subheader>{t('settings.profileInfo')}</List.Subheader>
           <View style={styles.form}>
             <TextField
-              label={t('settings.displayName', 'Nome de exibicao')}
+              label={t('settings.displayName')}
               value={displayName}
               onChangeText={setDisplayName}
-              placeholder={t('settings.displayNamePlaceholder', 'Seu nome')}
+              placeholder={t('settings.displayNamePlaceholder')}
             />
             <TextField
-              label={t('settings.bio', 'Bio')}
+              label={t('settings.bio')}
               value={description}
               onChangeText={setDescription}
-              placeholder={t('settings.bioPlaceholder', 'Fale um pouco sobre voce')}
+              placeholder={t('settings.bioPlaceholder')}
               multiline
               numberOfLines={4}
               inputStyle={{ minHeight: 96, textAlignVertical: 'top' }}
@@ -168,7 +168,7 @@ export default function EditProfileSettingsScreen() {
 
         <View style={styles.actions}>
           <Button
-            label={isSaving ? t('common.saving', 'Salvando...') : t('common.save', 'Salvar')}
+            label={isSaving ? t('common.saving') : t('common.save')}
             onPress={saveProfile}
             disabled={!hasChanges || isSaving || isLoading}
             loading={isSaving}

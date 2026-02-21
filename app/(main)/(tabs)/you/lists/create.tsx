@@ -55,7 +55,7 @@ export default function CreateListScreen() {
     return (
         <Screen>
             <Header
-                title={t('lists.create', 'Create List')}
+                title={t('lists.create')}
                 showBackButton
                 onBackPress={() => router.replace('/you/lists')}
             />
@@ -76,12 +76,12 @@ export default function CreateListScreen() {
                             </View>
                         </View>
                         <AppText style={{ marginTop: 8, textAlign: 'center', color: theme.colors.primary }}>
-                            {t('lists.uploadAvatar', 'Upload Avatar')}
+                            {t('lists.uploadAvatar')}
                         </AppText>
                     </TouchableOpacity>
 
                     <TextField
-                        label={t('lists.namePlaceholder', 'List Name')}
+                        label={t('lists.namePlaceholder')}
                         value={name}
                         onChangeText={setName}
                         variant="outlined"
@@ -89,7 +89,7 @@ export default function CreateListScreen() {
                     />
 
                     <TextField
-                        label={t('lists.descPlaceholder', 'Description (optional)')}
+                        label={t('lists.descPlaceholder')}
                         value={description}
                         onChangeText={setDescription}
                         multiline
@@ -100,7 +100,7 @@ export default function CreateListScreen() {
 
                     <Button
                         variant="primary"
-                        label={t('common.save', 'Save')}
+                        label={t('common.save')}
                         onPress={handleSave}
                         loading={createList.isPending}
                         disabled={!name.trim() || createList.isPending}

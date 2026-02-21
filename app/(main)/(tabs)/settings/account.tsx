@@ -30,20 +30,20 @@ export default function AccountSettingsScreen() {
   const handleCopyDid = async () => {
     if (!session?.did) return;
     await Clipboard.setStringAsync(session.did);
-    showSnackbar({ message: t('common.copied', 'Copiado para a area de transferencia') });
+    showSnackbar({ message: t('common.copied') });
   };
 
   return (
     <>
       <SeoHead
         title={`${t('settings.account')} - ${APP_NAME}`}
-        description={`Manage your account settings on ${APP_NAME}.`}
+        description={t('settings.accountDescription', { appName: APP_NAME })}
       />
       <SettingsSubPage title={t('settings.account')}>
         <View style={styles.container}>
           <List.Section bottomSpacing="xl">
             <List.Item
-              title={session?.displayName || session?.handle || t('settings.account', 'Account')}
+              title={session?.displayName || session?.handle || t('settings.account')}
               description={session?.handle ? `@${session.handle}` : undefined}
               left={() => (
                 <Avatar

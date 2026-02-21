@@ -50,9 +50,9 @@ export const InboxFilterBar = ({ selectedFeed, onSelectFeed }: InboxFilterBarPro
     const items: ChipItem[] = useMemo(() => {
         // Base "All" chip
         const baseItems: ChipItem[] = [
-            { id: 'following', label: t('navigation.all', 'All') },
+            { id: 'following', label: t('navigation.all') },
             ...(DEFAULT_FRIENDS_FEED_URI
-                ? [{ id: DEFAULT_FRIENDS_FEED_URI, label: t('feed.friends', 'Friends') }]
+                ? [{ id: DEFAULT_FRIENDS_FEED_URI, label: t('feed.friends') }]
                 : []),
         ];
 

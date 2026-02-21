@@ -43,7 +43,7 @@ const SettingsScreen = () => {
     <Screen noPadding safeAreaEdges={['left', 'right', 'bottom']}>
       <SeoHead
         title={`${t('settings.title')} - ${APP_NAME}`}
-        description={`Manage your preferences on ${APP_NAME}.`}
+        description={t('settings.preferencesDescription', { appName: APP_NAME })}
       />
 
       {/* Header handles top safe area */}

@@ -101,7 +101,7 @@ export default function PostPage() {
   }
 
   if (!titlePrefix) {
-    titlePrefix = t('post.singlePost', 'Post');
+    titlePrefix = t('post.singlePost');
   }
 
   // Truncate removed as per SEO request to keep full title
@@ -112,7 +112,7 @@ export default function PostPage() {
   const seoTitle = `${titlePrefix} - ${APP_NAME}`;
 
   // Description: Caption -> Alt Text -> Fallback
-  const seoDescription = cleanText || altText || t('post.seoDescription', `View a post on ${APP_NAME}.`);
+  const seoDescription = cleanText || altText || t('post.seoDescription');
   const canonicalUrl = React.useMemo(() => {
     if (!post?.author?.handle || !uri) return undefined;
     const postId = extractPostId(uri);

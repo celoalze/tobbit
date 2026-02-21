@@ -23,7 +23,6 @@
     "profile": "Perfil",
     "feed": "Feed",
     "me": "Yo",
-    "more": "MÃ¡s",
     "login": "Iniciar sesiÃ³n",
     "logout": "Cerrar sesiÃ³n",
     "register": "Registrarse",
@@ -33,7 +32,18 @@
     "noUsersFound": "No se encontraron usuarios",
     "loadMore": "Cargar mÃ¡s",
     "create": "Crear",
-    "tryAgain": "Intentar de nuevo"
+    "tryAgain": "Intentar de nuevo",
+    "followers": "Seguidores",
+    "remove": "Eliminar",
+    "change": "Cambiar",
+    "sending": "Enviando...",
+    "saving": "Guardando...",
+    "copied": "Copiado al portapapeles",
+    "or": "o",
+    "by": "por",
+    "copyLink": "Copiar enlace",
+    "options": "Opciones",
+    "errorLoading": "Error al cargar"
   },
   "modal": {
     "close": "Cerrar",
@@ -55,7 +65,16 @@
     "settings": "ConfiguraciÃ³n",
     "lists": "Listas",
     "bookmarks": "Guardados",
-    "liked": "Me gusta"
+    "liked": "Me gusta",
+    "home": "Inicio",
+    "all": "Todos",
+    "feeds": "Feeds",
+    "followers": "Seguidores",
+    "following": "Siguiendo",
+    "inviteFriends": "Invitar amigos",
+    "profile": "Perfil",
+    "welcomeApp": "Bienvenido a {{appName}}",
+    "selectConversation": "Selecciona una conversaci?n para empezar a leer"
   },
   "auth": {
     "login": "Iniciar sesiÃ³n",
@@ -67,11 +86,31 @@
     "dontHaveAccount": "Â¿No tienes una cuenta?",
     "alreadyHaveAccount": "Â¿Ya tienes una cuenta?",
     "signUp": "Registrarse",
-    "signIn": "Iniciar sesiÃ³n"
+    "signIn": "Iniciar sesiÃ³n",
+    "loginRequired": "Inicia sesi?n para ver tu feed",
+    "loginRequiredAction": "Debes iniciar sesi?n para realizar esta acci?n.",
+    "loginRequiredTitle": "Inicia sesi?n para continuar",
+    "loginRequiredMessage": "Con?ctate a {{appName}} para compartir tus ideas, descubrir qu? est? pasando, seguir personas y m?s.",
+    "createAccount": "Crear cuenta",
+    "enterAccount": "Inicia sesi?n con tu cuenta",
+    "handleOrEmail": "Usuario, correo o tel?fono",
+    "hideAdvanced": "Ocultar avanzado",
+    "loginError": "Credenciales inv?lidas",
+    "loginWithBluesky": "Continuar con OAuth",
+    "serviceUrl": "URL del servicio",
+    "serviceUrlInvalid": "La URL del servicio no es v?lida.",
+    "serviceUrlRequired": "La URL del servicio es obligatoria.",
+    "showAdvanced": "Mostrar avanzado",
+    "unlockPrompt": "Desbloquear app",
+    "enterPassword": "Ingresar contrase?a",
+    "lockedTitle": "App bloqueada",
+    "lockedMessage": "Autent?cate para continuar",
+    "unlock": "Desbloquear",
+    "authenticationFailed": "La autenticaci?n fall?. Int?ntalo de nuevo."
   },
   "profile": {
     "followers": "seguidores",
-    "following": "siguiendo",
+    "following": "Siguiendo",
     "posts": "publicaciones",
     "follow": "Seguir",
     "unfollow": "Dejar de seguir",
@@ -87,7 +126,6 @@
     "muteDescription": "La funciÃ³n de silenciar usuario serÃ¡ implementada",
     "blockTitle": "Bloquear Usuario",
     "blockConfirm": "Â¿Seguro que deseas bloquear a este usuario?",
-    "block": "Bloquear",
     "blockedTitle": "Usuario Bloqueado",
     "blockedSuccess": "Usuario bloqueado con Ã©xito",
     "reportTitle": "Reportar",
@@ -103,16 +141,35 @@
     "profilePrivacy": "Privacidad del perfil",
     "privacyDesc": "Este canal ofrece mayor privacidad para tu perfil y nÃºmero de telÃ©fono.",
     "reportChannel": "Denunciar canal",
-    "following": "Siguiendo",
-    "follow": "Seguir",
-    "followers": "seguidores",
     "people": "personas",
     "links": "Enlaces",
     "lists": "Listas",
     "similarChannels": "Perfiles similares",
     "media": "Medios",
-    "noSimilarProfiles": "No hay perfiles similares"
-    ,"similarProfilesLoginRequired": "Inicia sesiÃ³n para ver perfiles similares"
+    "noSimilarProfiles": "No hay perfiles similares",
+    "similarProfilesLoginRequired": "Inicia sesiÃ³n para ver perfiles similares",
+    "activityNotifications": "Notificaciones de actividad",
+    "activityNotificationsDescription": "Elige qu? notificaciones recibir de @{{handle}}.",
+    "activityNotificationsError": "No se pudieron guardar los cambios.",
+    "activityPosts": "Publicaciones",
+    "activityReplies": "Respuestas",
+    "activityRepliesHint": "Incluye respuestas cuando sigues publicaciones.",
+    "addToLists": "Agregar a listas",
+    "blockAccount": "Bloquear cuenta",
+    "copyProfileLink": "Copiar enlace del perfil",
+    "details": "Detalles",
+    "edit": "Editar",
+    "followCallToAction": "Sigue a {{name}} para no perderte ninguna actualizaci?n.",
+    "muteAccount": "Silenciar cuenta",
+    "muteNotifications": "Silenciar notificaciones",
+    "noFollowers": "No se encontraron seguidores",
+    "noFollowing": "No sigue a nadie",
+    "noMedia": "Sin medios",
+    "notificationsOff": "Notificaciones desactivadas",
+    "notificationsOn": "Notificaciones activadas",
+    "profileDetails": "Detalles del perfil",
+    "reportAccount": "Reportar cuenta",
+    "seoDescription": "Ver perfil de @{{actor}} en {{appName}}."
   },
   "post": {
     "like": "Me gusta",
@@ -133,7 +190,29 @@
     "externalLink": "Enlace externo",
     "testVideoPost": "Â¡Este es un post de prueba con video! ðŸŽ¬",
     "testVideoPostAlt": "Â¡Este es otro post de prueba con video! ðŸŽ¥",
-    "thread": "PublicaciÃ³n"
+    "thread": "PublicaciÃ³n",
+    "translate": "Traducir",
+    "copyLink": "Copiar enlace",
+    "copyText": "Copiar texto",
+    "showMore": "Mostrar m?s de esto",
+    "showLess": "Mostrar menos de esto",
+    "muteAccount": "Silenciar cuenta",
+    "blockAccount": "Bloquear cuenta",
+    "reportPost": "Reportar publicaci?n",
+    "deletePost": "Eliminar publicaci?n",
+    "noTrendingPosts": "No hay publicaciones en tendencia",
+    "loginToSee": "Inicia sesi?n para ver recomendaciones",
+    "follow": "Seguir",
+    "unfollow": "Dejar de seguir",
+    "creator": "Creador",
+    "hide": "Ocultar",
+    "relatedPosts": "Publicaciones relacionadas",
+    "seoDescription": "Ver una publicaci?n en {{appName}}.",
+    "singlePost": "Publicaci?n",
+    "unlike": "Quitar me gusta",
+    "viewMoreReplies": "Ver m?s respuestas",
+    "viewReplies": "Ver respuestas",
+    "missingRouteParams": "Falta actor o rkey"
   },
   "feed": {
     "loadingPosts": "Cargando publicaciones...",
@@ -142,7 +221,16 @@
     "pullToRefresh": "Desliza para actualizar",
     "shared": "Compartido",
     "quoted": "Citado",
-    "markAllAsRead": "Marcar todo como leÃ­do"
+    "markAllAsRead": "Marcar todo como leÃ­do",
+    "friends": "Amigos",
+    "reposted": "Republicado",
+    "repostedBy": "Republicado por {{name}}",
+    "description": "El feed muestra actualizaciones de las personas que sigues",
+    "discovery": "Descubrir",
+    "all": "Todos",
+    "markAllAsReadSuccess": "Todo marcado como le?do",
+    "reachedEnd": "Llegaste al final",
+    "seoDescription": "?ltimas publicaciones de personas que sigues en {{appName}}."
   },
   "recommendations": {
     "title": "Recomendaciones",
@@ -186,7 +274,9 @@
     "serverError": "Error del servidor",
     "unknownError": "Error desconocido",
     "tryAgain": "Intentar de nuevo",
-    "connectionFailed": "FallÃ³ la conexiÃ³n"
+    "connectionFailed": "FallÃ³ la conexiÃ³n",
+    "boundaryTitle": "Ups, algo sali? mal.",
+    "unexpectedErrorDetailed": "Ocurri? un error inesperado."
   },
   "time": {
     "now": "Ahora",
@@ -224,7 +314,27 @@
       "link": "Enlaces",
       "profile": "Perfiles"
     },
-    "noResults": "Sin resultados para \"{{query}}\""
+    "noResults": "Sin resultados para \"{{query}}\"",
+    "loginToSearch": "Inicia sesi?n para buscar publicaciones",
+    "publicSearchLimited": "La b?squeda de publicaciones solo est? disponible para usuarios con sesi?n iniciada.",
+    "whatsHappening": "?Qu? est? pasando?",
+    "trending": "Tendencias",
+    "categories": {
+      "sports": "Deportes",
+      "politics": "Pol?tica",
+      "music": "M?sica",
+      "video-games": "Videojuegos",
+      "pop-culture": "Cultura pop",
+      "news": "Noticias",
+      "science": "Ciencia",
+      "technology": "Tecnolog?a",
+      "arts": "Artes",
+      "business": "Negocios",
+      "entertainment": "Entretenimiento"
+    },
+    "noResultsFound": "No se encontraron resultados",
+    "showMore": "Mostrar m?s",
+    "postsSuffix": "publicaciones"
   },
   "notifications": {
     "title": "Notificaciones",
@@ -237,7 +347,8 @@
       "quotes": "Citas",
       "reposts": "Reposts",
       "followers": "Seguidores"
-    }
+    },
+    "seoDescription": "Mantente al d?a con las notificaciones en {{appName}}."
   },
   "composer": {
     "post": "Publicar",
@@ -262,13 +373,35 @@
     "link": "Enlace",
     "image": "Imagen",
     "images": "ImÃ¡genes",
-    "media": "Medios"
+    "media": "Medios",
+    "video_description": "Envi? un video",
+    "image_description": "Envi? una imagen",
+    "link_description": "Comparti? un enlace",
+    "permissionRequired": "Se requiere permiso para acceder a las fotos",
+    "noImageAvailable": "No hay imagen disponible"
   },
   "shortcuts": {
     "title": "Accesos directos"
   },
   "lists": {
-    "title": "Listas"
+    "title": "Listas",
+    "addMember": "Agregar miembro",
+    "allLists": "Todas las listas",
+    "by": "por @{{handle}}",
+    "copyLink": "Copiar enlace",
+    "create": "Crear lista",
+    "delete": "Eliminar lista",
+    "descPlaceholder": "Descripci?n (opcional)",
+    "details": "Detalles de la lista",
+    "edit": "Editar lista",
+    "empty": "A?n no tienes listas.",
+    "memberCount": "{{count}} miembros",
+    "namePlaceholder": "Nombre de la lista",
+    "pinned": "Fijadas",
+    "report": "Reportar lista",
+    "searchUsers": "Buscar usuarios...",
+    "typeToSearch": "Escribe para buscar usuarios",
+    "uploadAvatar": "Subir avatar"
   },
   "liked": {
     "title": "Publicaciones que te gustan",
@@ -333,9 +466,54 @@
     "appDescription": "Un cliente moderno para la red social Bluesky",
     "termsOfService": "TÃ©rminos de Servicio",
     "privacyPolicy": "PolÃ­tica de Privacidad",
-    "licenses": "Licencias"
+    "licenses": "Licencias",
+    "biometricLock": "Bloqueo de la app",
+    "biometricLockDescription": "Solicitar Face ID/Touch ID para abrir la app",
+    "preferencesDescription": "Administra tus preferencias en {{appName}}.",
+    "accountDescription": "Administra la configuraci?n de tu cuenta en {{appName}}.",
+    "languageNameEnglish": "Ingl?s",
+    "languageNamePortuguese": "Portugu?s",
+    "languageNameSpanish": "Espa?ol",
+    "background": "Fondo",
+    "bio": "Bio",
+    "bioPlaceholder": "Cu?ntanos un poco sobre ti",
+    "confirmPassword": "Confirmar contrase?a",
+    "displayName": "Nombre para mostrar",
+    "displayNamePlaceholder": "Tu nombre",
+    "email": "Correo electr?nico",
+    "emailAuthFactor": "Usar correo como factor de seguridad",
+    "emailAuthFactorDescription": "Solicitar confirmaci?n por correo al iniciar sesi?n",
+    "emailRequired": "Ingresa tu correo",
+    "emailTokenNotRequired": "Puedes actualizar el correo sin token",
+    "emailTokenRequired": "Ingresa el token enviado a tu correo",
+    "emailTokenSent": "Enviamos un c?digo a tu correo actual",
+    "emailUpdated": "Correo actualizado con ?xito",
+    "enterResetCode": "Confirmar cambio",
+    "newPassword": "Nueva contrase?a",
+    "passwordMismatch": "Las contrase?as no coinciden",
+    "passwordReset": "Restablecimiento de contrase?a",
+    "passwordResetFields": "Completa token y nueva contrase?a",
+    "passwordResetSent": "Enviamos un c?digo a tu correo",
+    "passwordUpdated": "Contrase?a actualizada con ?xito",
+    "profileInfo": "Informaci?n",
+    "profilePhoto": "Foto de perfil",
+    "profilePhotoDescription": "Actualiza tu foto de perfil",
+    "profileUpdated": "Perfil actualizado",
+    "resetToken": "Token",
+    "resetTokenPlaceholder": "C?digo recibido por correo",
+    "saveEmail": "Guardar correo",
+    "sendEmailToken": "Enviar c?digo",
+    "sendResetCode": "Enviar c?digo",
+    "updateEmail": "Actualizar correo",
+    "updatePassword": "Actualizar contrase?a"
+  },
+  "more": {
+    "seoDescription": "Explora m?s funciones en {{appName}}."
+  },
+  "others": {
+    "title": "Otros"
+  },
+  "sidebar": {
+    "suggestions": "Perfiles sugeridos"
   }
 }
-
-
-

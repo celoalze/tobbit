@@ -74,7 +74,7 @@ export const MoreScreen: React.FC = () => {
   const content = (
     <Stack gap="sm">
       <Header
-        title={t('navigation.more', 'More')}
+        title={t('navigation.more')}
         variant="large"
         rightActions={[{
           icon: 'qrcode',
@@ -88,7 +88,7 @@ export const MoreScreen: React.FC = () => {
       <List.Section>
         <List.Item
           title={
-            myProfile?.displayName ?? session?.displayName ?? t('navigation.profile', 'Your profile')
+            myProfile?.displayName ?? session?.displayName ?? t('navigation.profile')
           }
           description={session?.handle ? `@${session.handle}` : undefined}
           left={() => (
@@ -103,17 +103,17 @@ export const MoreScreen: React.FC = () => {
         />
 
         <List.Item
-          title={t('navigation.following', 'Following')}
+          title={t('navigation.following')}
           left={(props) => <Icon name="person-add" size="md" color={theme.colors.textPrimary} style={props.style} />}
           onPress={gotoFollowing}
         />
         <List.Item
-          title={t('navigation.followers', 'Followers')}
+          title={t('navigation.followers')}
           left={(props) => <Icon name="people" size="md" color={theme.colors.textPrimary} style={props.style} />}
           onPress={gotoFollowers}
         />
         <List.Item
-          title={t('settings.title', 'Settings')}
+          title={t('settings.title')}
           left={(props) => <Icon name="settings" size="md" color={theme.colors.textPrimary} style={props.style} />}
           onPress={gotoSettings}
         />
@@ -121,25 +121,25 @@ export const MoreScreen: React.FC = () => {
 
       {/* Shortcuts */}
       <List.Section>
-        <List.Subheader style={{ color: theme.colors.textSecondary }}>{t('shortcuts.title', 'Shortcuts')}</List.Subheader>
+        <List.Subheader style={{ color: theme.colors.textSecondary }}>{t('shortcuts.title')}</List.Subheader>
 
         <List.Item
-          title={t('navigation.feeds', 'Feeds')}
+          title={t('navigation.feeds')}
           left={(props) => <Icon name="pound" size="md" color={theme.colors.textPrimary} style={props.style} />}
           onPress={() => router.push('/feeds' as any)}
         />
         <List.Item
-          title={t('navigation.bookmarks', 'Bookmarks')}
+          title={t('navigation.bookmarks')}
           left={(props) => <Icon name="bookmark" size="md" color={theme.colors.textPrimary} style={props.style} />}
           onPress={() => router.push('/you/bookmarks' as any)}
         />
         <List.Item
-          title={t('lists.title', 'Lists')}
+          title={t('lists.title')}
           left={(props) => <Icon name="list" size="md" color={theme.colors.textPrimary} style={props.style} />}
           onPress={() => router.push('/you/lists' as any)}
         />
         <List.Item
-          title={t('liked.title', 'Liked')}
+          title={t('liked.title')}
           left={(props) => <Icon name="heart" size="md" color={theme.colors.textPrimary} style={props.style} />}
           onPress={() => router.push('/liked' as any)}
         />
@@ -147,14 +147,14 @@ export const MoreScreen: React.FC = () => {
 
       {/* Others */}
       <List.Section>
-        <List.Subheader style={{ color: theme.colors.textSecondary }}>{t('others.title', 'Others')}</List.Subheader>
+        <List.Subheader style={{ color: theme.colors.textSecondary }}>{t('others.title')}</List.Subheader>
         <List.Item
-          title={t('navigation.inviteFriends', 'Invite Friends')}
+          title={t('navigation.inviteFriends')}
           left={(props) => <Icon name="person-add" size="md" color={theme.colors.textPrimary} style={props.style} />}
           onPress={() => router.push('/invite' as any)}
         />
         <List.Item
-          title={t('common.logout', 'Logout')}
+          title={t('common.logout')}
           titleStyle={{ color: theme.colors.error }}
           left={(props) => <Icon name="logout" size="md" color={theme.colors.error} style={props.style} />}
           onPress={() => {

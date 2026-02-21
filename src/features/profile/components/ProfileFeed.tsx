@@ -368,21 +368,21 @@ export function ProfileFeed({
             if (hasExternalEmbed(embed)) subtitleIcon = 'link';
 
             if (!snippet) {
-                if (hasQuoteEmbed(embed)) snippet = t('feed.quoted', 'Quoted');
-                else if (hasImageEmbed(embed)) snippet = t('media.image', 'Sent an image');
-                else if (hasVideoEmbed(embed)) snippet = t('media.video', 'Sent a video');
-                else if (hasExternalEmbed(embed)) snippet = t('media.link', 'Shared a link');
+                if (hasQuoteEmbed(embed)) snippet = t('feed.quoted');
+                else if (hasImageEmbed(embed)) snippet = t('media.image');
+                else if (hasVideoEmbed(embed)) snippet = t('media.video');
+                else if (hasExternalEmbed(embed)) snippet = t('media.link');
             }
 
             const isRepost = AppBskyFeedDefs.isReasonRepost(reason);
             if (isRepost) {
                 if (hasQuoteEmbed(embed)) {
-                    snippet = `${t('feed.reposted', 'Reposted')}: ${t('feed.quoted', 'Quoted')}`;
+                    snippet = `${t('feed.reposted')}: ${t('feed.quoted')}`;
                 } else {
-                    snippet = `${t('feed.reposted', 'Reposted')}: ${snippet}`;
+                    snippet = `${t('feed.reposted')}: ${snippet}`;
                 }
             } else if (hasQuoteEmbed(embed)) {
-                snippet = `${t('feed.quoted', 'Quoted')}: ${snippet}`;
+                snippet = `${t('feed.quoted')}: ${snippet}`;
             }
 
             processed.push({
@@ -519,7 +519,7 @@ export function ProfileFeed({
         if (error) {
             return (
                 <Stack flex={1} justify="center" align="center" style={{ minHeight: 200, padding: spacing.lg }}>
-                    <AppText color={theme.colors.error} align="center">{t('common.errorLoading', 'Error loading feed')}</AppText>
+                    <AppText color={theme.colors.error} align="center">{t('common.errorLoading')}</AppText>
                     <AppText variant="caption" color={theme.colors.surface} align="center">{(error as Error).message}</AppText>
                 </Stack>
             );
@@ -527,7 +527,7 @@ export function ProfileFeed({
         return (
             <Stack flex={1} justify="center" align="center" style={{ minHeight: 200, padding: spacing.lg }}>
                 <AppText color={theme.colors.surface} align="center">
-                    {type === 'search' ? t('search.noResults', 'No results found') : t('feed.noPosts', 'No posts yet')}
+                    {type === 'search' ? t('search.noResults') : t('feed.noPosts')}
                 </AppText>
             </Stack>
         );

@@ -38,7 +38,7 @@ const NotificationsScreenComponent = () => {
     <Screen contentContainerStyle={{ flex: 1, backgroundColor: theme.colors.background }}>
       <SeoHead
         title={`${t('navigation.notifications')} - ${APP_NAME}`}
-        description={t('notifications.seoDescription', `Stay updated with notifications on ${APP_NAME}.`)}
+        description={t('notifications.seoDescription')}
       />
       <NotificationList selectedFilter={selectedFilter} ListHeaderComponent={renderHeader} />
     </Screen>

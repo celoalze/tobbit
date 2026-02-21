@@ -147,8 +147,8 @@ export default function ListDetailsScreen() {
                         </View>
                     )
                 }
-                title={list?.name || t('lists.details', 'List Details')}
-                subtitle={list?.creator.handle ? t('lists.by', 'by @{{handle}}', { handle: list?.creator.handle }) : undefined}
+                title={list?.name || t('lists.details')}
+                subtitle={list?.creator.handle ? t('lists.by', { handle: list?.creator.handle }) : undefined}
                 rightContent={
                     <Row align="center">
                         {resolvedUri && isOwner && (
@@ -169,14 +169,14 @@ export default function ListDetailsScreen() {
                                 />
                             }
                         >
-                            <MenuItem onPress={handleCopyLink} title={t('lists.copyLink', 'Copy Link')} icon="CopyIcon" />
+                            <MenuItem onPress={handleCopyLink} title={t('lists.copyLink')} icon="CopyIcon" />
                             {isOwner ? (
                                 <>
-                                    <MenuItem onPress={() => { }} title={t('lists.edit', 'Edit List')} icon="EditIcon" />
-                                    <MenuItem onPress={handleDelete} title={t('lists.delete', 'Delete List')} icon="DeleteIcon" />
+                                    <MenuItem onPress={() => { }} title={t('lists.edit')} icon="EditIcon" />
+                                    <MenuItem onPress={handleDelete} title={t('lists.delete')} icon="DeleteIcon" />
                                 </>
                             ) : (
-                                <MenuItem onPress={() => { }} title={t('lists.report', 'Report List')} icon="FlagIcon" />
+                                <MenuItem onPress={() => { }} title={t('lists.report')} icon="FlagIcon" />
                             )}
                         </Menu>
                     </Row>
@@ -218,9 +218,9 @@ export default function ListDetailsScreen() {
                 >
                     <View style={{ flex: 1, maxHeight: '80%' }}>
                         <View style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: theme.colors.outlineVariant }}>
-                            <AppText variant="h3" style={{ marginBottom: 8 }}>{t('lists.addMember', 'Add Member')}</AppText>
+                            <AppText variant="h3" style={{ marginBottom: 8 }}>{t('lists.addMember')}</AppText>
                             <Searchbar
-                                placeholder={t('lists.searchUsers', 'Search users...')}
+                                placeholder={t('lists.searchUsers')}
                                 onChangeText={(text) => {
                                     setSearchQuery(text);
                                     if (text.length > 2) performSearch(text);
@@ -238,7 +238,7 @@ export default function ListDetailsScreen() {
                                 />
                             ) : (
                                 <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-                                    <AppText color={theme.colors.textSecondary}>{t('lists.typeToSearch', 'Type to search users')}</AppText>
+                                    <AppText color={theme.colors.textSecondary}>{t('lists.typeToSearch')}</AppText>
                                 </View>
                             )}
                         </View>

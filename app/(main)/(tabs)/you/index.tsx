@@ -22,7 +22,7 @@ export default function MoreTab() {
     <>
       <SeoHead
         title={`${t('navigation.more')} - ${APP_NAME}`}
-        description={t('more.seoDescription', `Explore more features on ${APP_NAME}.`)}
+        description={t('more.seoDescription')}
       />
       <MoreScreen />
     </>

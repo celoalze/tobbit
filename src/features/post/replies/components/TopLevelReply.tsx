@@ -147,7 +147,7 @@ export const TopLevelReply = React.memo(function TopLevelReply({
                 >
                     <View style={[styles.expandLine, { backgroundColor: theme.colors.border }]} />
                     <AppText variant="caption" style={{ color: theme.colors.textPrimary, fontWeight: '500' }}>
-                        {t('post.hide', 'Hide')}
+                        {t('post.hide')}
                     </AppText>
                     <Icon
                         name="chevron-up"
@@ -184,7 +184,7 @@ export const TopLevelReply = React.memo(function TopLevelReply({
                         >
                             <View style={[styles.expandLine, { width: 10, backgroundColor: theme.colors.textPrimary }]} />
                             <AppText variant="caption" style={{ color: theme.colors.textPrimary, fontWeight: '500' }}>
-                                {t('post.viewMoreReplies', 'View more replies')}
+                                {t('post.viewMoreReplies')}
                             </AppText>
                         </TouchableOpacity>
                     )}

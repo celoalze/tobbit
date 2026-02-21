@@ -707,19 +707,19 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
             if (isQuotePost) {
                 subtitleIcon = 'quote';
                 if (!snippet) {
-                    if (hasImageEmbed(embed)) snippet = t('media.photo', 'Photo');
-                    else if (hasVideoEmbed(embed)) snippet = t('media.video', 'Video');
-                    else if (hasExternalEmbed(embed)) snippet = t('media.link', 'Link');
-                    else snippet = t('feed.quoted', 'Quoted');
+                    if (hasImageEmbed(embed)) snippet = t('media.photo');
+                    else if (hasVideoEmbed(embed)) snippet = t('media.video');
+                    else if (hasExternalEmbed(embed)) snippet = t('media.link');
+                    else snippet = t('feed.quoted');
                 }
             } else {
                 if (hasImageEmbed(embed)) subtitleIcon = 'image';
                 if (hasVideoEmbed(embed)) subtitleIcon = 'video';
                 if (hasExternalEmbed(embed)) subtitleIcon = 'link';
                 if (!snippet) {
-                    if (hasImageEmbed(embed)) snippet = t('media.image', 'Sent an image');
-                    else if (hasVideoEmbed(embed)) snippet = t('media.video', 'Sent a video');
-                    else if (hasExternalEmbed(embed)) snippet = t('media.link', 'Shared a link');
+                    if (hasImageEmbed(embed)) snippet = t('media.image');
+                    else if (hasVideoEmbed(embed)) snippet = t('media.video');
+                    else if (hasExternalEmbed(embed)) snippet = t('media.link');
                 }
             }
 
@@ -801,7 +801,7 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
         if (error) {
             return (
                 <Stack flex={1} justify="center" align="center" style={{ minHeight: 200, padding: spacing.lg }}>
-                    <AppText color={theme.colors.error} align="center">{t('common.errorLoading', 'Error loading feed')}</AppText>
+                    <AppText color={theme.colors.error} align="center">{t('common.errorLoading')}</AppText>
                     <AppText variant="caption" color={theme.colors.surface} align="center">{(error as Error).message}</AppText>
                 </Stack>
             );
@@ -809,7 +809,7 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
         return (
             <Stack flex={1} justify="center" align="center" style={{ minHeight: 200, padding: spacing.lg }}>
                 <AppText color={theme.colors.surface} align="center">
-                    {type === 'search' ? t('search.noResults', 'No results found') : t('feed.noPosts', 'No posts yet')}
+                    {type === 'search' ? t('search.noResults') : t('feed.noPosts')}
                 </AppText>
             </Stack>
         );

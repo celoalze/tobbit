@@ -84,14 +84,14 @@ export default function ProfilePostPage({ actorOverride, rkeyOverride }: Profile
     const record = (postView ?? cachedPost)?.record as AppBskyFeedPost.Record | undefined;
     const cleanText = record?.text?.trim();
 
-    let titlePrefix = cleanText || t('post.singlePost', 'Post');
+    let titlePrefix = cleanText || t('post.singlePost');
     // Truncate removed as per SEO request to keep full title
     // if (titlePrefix.length > 50) {
     //     titlePrefix = `${titlePrefix.substring(0, 50)}...`;
     // }
 
     const seoTitle = `${titlePrefix} - ${APP_NAME}`;
-    const seoDescription = cleanText || t('post.seoDescription', `View a post on ${APP_NAME}.`);
+    const seoDescription = cleanText || t('post.seoDescription');
     const canonicalUrl = React.useMemo(() => {
         const actorStr = Array.isArray(actor) ? actor[0] : actor;
         const rkeyStr = Array.isArray(rkey) ? rkey[0] : rkey;
@@ -122,7 +122,7 @@ export default function ProfilePostPage({ actorOverride, rkeyOverride }: Profile
                 justifyContent: 'center',
                 alignItems: 'center'
             }}>
-                <AppText style={{ color: theme.colors.error }}>Missing actor or rkey</AppText>
+                <AppText style={{ color: theme.colors.error }}>{t('post.missingRouteParams')}</AppText>
             </View>
         );
     }
@@ -140,7 +140,7 @@ export default function ProfilePostPage({ actorOverride, rkeyOverride }: Profile
                     <>
                         <Spinner />
                         <AppText style={{ color: theme.colors.textSecondary, marginTop: 16 }}>
-                            Loading post...
+                            {t('post.loadingPost')}
                         </AppText>
                     </>
                 ) : (

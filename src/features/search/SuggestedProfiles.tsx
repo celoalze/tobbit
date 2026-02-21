@@ -31,7 +31,7 @@ export const SuggestedProfiles = React.memo(({ variant = 'list', limit = 5, onFo
     return (
         <Stack gap={variant === 'sidebar' ? 'sm' : 'xs'}>
             <AppText variant="h3" style={{ marginBottom: variant === 'sidebar' ? spacing.sm : spacing.xs }}>
-                {t('sidebar.suggestions', 'Suggested Profiles')}
+                {t('sidebar.suggestions')}
             </AppText>
 
             {suggestions.map((profile) => (
@@ -49,7 +49,7 @@ export const SuggestedProfiles = React.memo(({ variant = 'list', limit = 5, onFo
                         <Button
                             variant="primary" // Logic for following state to be added
                             size="sm"
-                            label={t('common.follow', 'Follow')}
+                            label={t('common.follow')}
                             onPress={() => onFollow?.(profile.did)}
                             style={{ borderRadius: 20, minWidth: 80 }}
                         />

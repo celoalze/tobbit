@@ -11,11 +11,13 @@ import { AppText } from '@/design/components/typography/AppText';
 import { Button } from '@/design/components/buttons';
 import { useTheme } from '@/design/theme';
 import { spacing } from '@/design/tokens/spacing';
+import { useTranslation } from 'react-i18next';
 
 const LoginScreen = () => {
   const { login } = useSession();
   const router = useRouter();
   const theme = useTheme();
+  const { t } = useTranslation();
 
   const [handle, setHandle] = useState('');
   const [password, setPassword] = useState('');
@@ -31,7 +33,7 @@ const LoginScreen = () => {
       await login(handle, password, serviceUrl);
       router.replace('/(main)/(tabs)/inbox');
     } catch (e) {
-      setError('Invalid credentials. Please try again.');
+      setError(t('auth.loginError'));
       console.error(e);
     } finally {
       setLoading(false);
@@ -49,13 +51,13 @@ const LoginScreen = () => {
           {/* Could add Logo here */}
           <AppText variant="h1" align="center" color={theme.colors.primary}>{APP_NAME}</AppText>
           <AppText variant="body" align="center" color={theme.colors.textSecondary}>
-            Sign in to your account
+            {t('auth.enterAccount')}
           </AppText>
         </Stack>
 
         <Stack gap="md">
           <TextField
-            label="Handle or Email"
+            label={t('auth.handleOrEmail')}
             value={handle}
             onChangeText={setHandle}
             autoCapitalize="none"
@@ -63,7 +65,7 @@ const LoginScreen = () => {
             variant="outlined"
           />
           <TextField
-            label="App Password"
+            label={t('auth.password')}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -72,14 +74,14 @@ const LoginScreen = () => {
           
           <Button 
             variant="ghost" 
-            label={showAdvanced ? "Hide Advanced Options" : "Advanced Options"} 
+            label={showAdvanced ? t('auth.hideAdvanced') : t('auth.showAdvanced')} 
             onPress={() => setShowAdvanced(!showAdvanced)} 
             size="sm"
           />
 
           {showAdvanced && (
              <TextField
-              label="Service URL (PDS)"
+              label={t('auth.serviceUrl')}
               value={serviceUrl}
               onChangeText={setServiceUrl}
               autoCapitalize="none"
@@ -97,7 +99,7 @@ const LoginScreen = () => {
         <Button
           variant="primary"
           size="lg"
-          label={loading ? "Logging in..." : "Login"}
+          label={loading ? t('common.loading') : t('auth.login')}
           onPress={handleLogin}
           loading={loading}
           disabled={loading || !handle || !password}

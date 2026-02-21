@@ -33,7 +33,17 @@
     "loadMore": "Load more",
     "create": "Create",
     "tryAgain": "Try again",
-    "followers": "Followers"
+    "followers": "Followers",
+    "remove": "Remove",
+    "change": "Change",
+    "sending": "Sending...",
+    "saving": "Saving...",
+    "copied": "Copied to clipboard",
+    "or": "or",
+    "by": "by",
+    "copyLink": "Copy link",
+    "options": "Options",
+    "errorLoading": "Error loading"
   },
   "feed": {
     "loadingPosts": "Loading posts...",
@@ -47,7 +57,11 @@
     "repostedBy": "Reposted by {{name}}",
     "description": "The feed shows updates from people you follow",
     "discovery": "Discovery",
-    "markAllAsRead": "Mark all as read"
+    "markAllAsRead": "Mark all as read",
+    "all": "All",
+    "markAllAsReadSuccess": "Marked all as read",
+    "reachedEnd": "You reached the end",
+    "seoDescription": "Latest posts from people you follow on {{appName}}."
   },
   "modal": {
     "close": "Close",
@@ -70,7 +84,15 @@
     "settings": "Settings",
     "lists": "Lists",
     "bookmarks": "Bookmarks",
-    "liked": "Liked"
+    "liked": "Liked",
+    "all": "All",
+    "feeds": "Feeds",
+    "followers": "Followers",
+    "following": "Following",
+    "inviteFriends": "Invite Friends",
+    "profile": "Profile",
+    "welcomeApp": "Welcome to {{appName}}",
+    "selectConversation": "Select a conversation to start reading"
   },
   "auth": {
     "login": "Login",
@@ -86,11 +108,27 @@
     "loginRequired": "Please log in to view your feed",
     "loginRequiredAction": "You need to log in to perform this action.",
     "loginRequiredTitle": "Log in to continue",
-    "loginRequiredMessage": "Connect to {{appName}} to share your thoughts, discover what's happening, follow people, and more."
+    "loginRequiredMessage": "Connect to {{appName}} to share your thoughts, discover what's happening, follow people, and more.",
+    "createAccount": "Create Account",
+    "enterAccount": "Log in with your account",
+    "handleOrEmail": "Username, email or phone",
+    "hideAdvanced": "Hide advanced",
+    "loginError": "Invalid credentials",
+    "loginWithBluesky": "Continue with OAuth",
+    "serviceUrl": "Service URL",
+    "serviceUrlInvalid": "Service URL is invalid.",
+    "serviceUrlRequired": "Service URL is required.",
+    "showAdvanced": "Show advanced",
+    "unlockPrompt": "Unlock app",
+    "enterPassword": "Enter password",
+    "lockedTitle": "App locked",
+    "lockedMessage": "Please authenticate to continue",
+    "unlock": "Unlock",
+    "authenticationFailed": "Authentication failed. Please try again."
   },
   "profile": {
     "followers": "followers",
-    "following": "following",
+    "following": "Following",
     "posts": "posts",
     "follow": "Follow",
     "unfollow": "Unfollow",
@@ -121,16 +159,35 @@
     "profilePrivacy": "Profile privacy",
     "privacyDesc": "This channel offers greater privacy for your profile and phone number.",
     "reportChannel": "Report channel",
-    "following": "Following",
-    "follow": "Follow",
-    "followers": "followers",
     "people": "people",
     "links": "Links",
     "lists": "Lists",
     "similarChannels": "Similar Profiles",
     "media": "Media",
-    "noSimilarProfiles": "No similar profiles"
-    ,"similarProfilesLoginRequired": "Log in to see similar profiles"
+    "noSimilarProfiles": "No similar profiles",
+    "similarProfilesLoginRequired": "Log in to see similar profiles",
+    "activityNotifications": "Activity notifications",
+    "activityNotificationsDescription": "Choose which notifications to receive from @{{handle}}.",
+    "activityNotificationsError": "Could not save your changes.",
+    "activityPosts": "Posts",
+    "activityReplies": "Replies",
+    "activityRepliesHint": "Includes replies when you follow posts.",
+    "addToLists": "Add to lists",
+    "blockAccount": "Block account",
+    "copyProfileLink": "Copy profile link",
+    "details": "Details",
+    "edit": "Edit",
+    "followCallToAction": "Follow {{name}} so you do not miss any updates!",
+    "muteAccount": "Mute account",
+    "muteNotifications": "Mute notifications",
+    "noFollowers": "No followers found",
+    "noFollowing": "No following found",
+    "noMedia": "No media",
+    "notificationsOff": "Notifications off",
+    "notificationsOn": "Notifications on",
+    "profileDetails": "Profile Details",
+    "reportAccount": "Report account",
+    "seoDescription": "View profile of @{{actor}} on {{appName}}."
   },
   "post": {
     "like": "Like",
@@ -160,7 +217,20 @@
     "blockAccount": "Block account",
     "reportPost": "Report post",
     "deletePost": "Delete post",
-    "thread": "Thread"
+    "thread": "Thread",
+    "noTrendingPosts": "No trending posts",
+    "loginToSee": "Login to see recommendations",
+    "follow": "Follow",
+    "unfollow": "Unfollow",
+    "creator": "Creator",
+    "hide": "Hide",
+    "relatedPosts": "Related Posts",
+    "seoDescription": "View a post on {{appName}}.",
+    "singlePost": "Post",
+    "unlike": "Unlike",
+    "viewMoreReplies": "View more replies",
+    "viewReplies": "View replies",
+    "missingRouteParams": "Missing actor or rkey"
   },
   "video": {
     "play": "Play",
@@ -239,7 +309,46 @@
     "appDescription": "A modern client for Bluesky social network",
     "termsOfService": "Terms of Service",
     "privacyPolicy": "Privacy Policy",
-    "licenses": "Licenses"
+    "licenses": "Licenses",
+    "biometricLock": "App lock",
+    "biometricLockDescription": "Require Face ID/Touch ID to open the app",
+    "preferencesDescription": "Manage your preferences on {{appName}}.",
+    "accountDescription": "Manage your account settings on {{appName}}.",
+    "languageNameEnglish": "English",
+    "languageNamePortuguese": "Portuguese",
+    "languageNameSpanish": "Spanish",
+    "background": "Background",
+    "bio": "Bio",
+    "bioPlaceholder": "Tell us a bit about yourself",
+    "confirmPassword": "Confirm password",
+    "displayName": "Display name",
+    "displayNamePlaceholder": "Your name",
+    "email": "Email",
+    "emailAuthFactor": "Use email as a security factor",
+    "emailAuthFactorDescription": "Require email confirmation when signing in",
+    "emailRequired": "Enter your email",
+    "emailTokenNotRequired": "You can update your email without token",
+    "emailTokenRequired": "Enter the token sent to your email",
+    "emailTokenSent": "We sent a code to your current email",
+    "emailUpdated": "Email updated successfully",
+    "enterResetCode": "Confirm change",
+    "newPassword": "New password",
+    "passwordMismatch": "Passwords do not match",
+    "passwordReset": "Password reset",
+    "passwordResetFields": "Fill token and new password",
+    "passwordResetSent": "We sent a code to your email",
+    "passwordUpdated": "Password updated successfully",
+    "profileInfo": "Information",
+    "profilePhoto": "Profile photo",
+    "profilePhotoDescription": "Update your profile photo",
+    "profileUpdated": "Profile updated",
+    "resetToken": "Token",
+    "resetTokenPlaceholder": "Code received by email",
+    "saveEmail": "Save email",
+    "sendEmailToken": "Send code",
+    "sendResetCode": "Send code",
+    "updateEmail": "Update email",
+    "updatePassword": "Update password"
   },
   "recommendations": {
     "title": "Recommendations",
@@ -261,7 +370,9 @@
     "serverError": "Server error",
     "unknownError": "Unknown error",
     "tryAgain": "Try again",
-    "connectionFailed": "Connection failed"
+    "connectionFailed": "Connection failed",
+    "boundaryTitle": "Oops, something went wrong.",
+    "unexpectedErrorDetailed": "An unexpected error occurred."
   },
   "time": {
     "now": "Now",
@@ -316,7 +427,10 @@
       "arts": "Arts",
       "business": "Business",
       "entertainment": "Entertainment"
-    }
+    },
+    "noResultsFound": "No results found",
+    "showMore": "Show more",
+    "postsSuffix": "posts"
   },
   "notifications": {
     "title": "Notifications",
@@ -329,7 +443,8 @@
       "quotes": "Quotes",
       "reposts": "Reposts",
       "followers": "Followers"
-    }
+    },
+    "seoDescription": "Stay updated with notifications on {{appName}}."
   },
   "composer": {
     "post": "Post",
@@ -357,13 +472,32 @@
     "media": "Media",
     "video_description": "Sent a video",
     "image_description": "Sent an image",
-    "link_description": "Shared a link"
+    "link_description": "Shared a link",
+    "permissionRequired": "Permission required to access photos",
+    "noImageAvailable": "No image available"
   },
   "shortcuts": {
     "title": "Shortcuts"
   },
   "lists": {
-    "title": "Lists"
+    "title": "Lists",
+    "addMember": "Add Member",
+    "allLists": "All Lists",
+    "by": "by @{{handle}}",
+    "copyLink": "Copy Link",
+    "create": "Create List",
+    "delete": "Delete List",
+    "descPlaceholder": "Description (optional)",
+    "details": "List Details",
+    "edit": "Edit List",
+    "empty": "You have no lists yet.",
+    "memberCount": "{{count}} members",
+    "namePlaceholder": "List Name",
+    "pinned": "Pinned",
+    "report": "Report List",
+    "searchUsers": "Search users...",
+    "typeToSearch": "Type to search users",
+    "uploadAvatar": "Upload Avatar"
   },
   "liked": {
     "title": "Liked posts",
@@ -372,5 +506,14 @@
   "bookmarks": {
     "title": "Bookmarks",
     "none": "No bookmarks yet."
+  },
+  "more": {
+    "seoDescription": "Explore more features on {{appName}}."
+  },
+  "others": {
+    "title": "Others"
+  },
+  "sidebar": {
+    "suggestions": "Suggested Profiles"
   }
 }

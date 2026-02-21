@@ -71,12 +71,12 @@ export const FollowBar: React.FC<FollowBarProps> = ({ profile }) => {
         >
             <View style={[styles.contentWrapper, isDesktop ? styles.contentDesktop : styles.contentMobile]}>
                 <AppText variant="body" style={styles.text}>
-                    {t('profile.followCallToAction', 'Siga {{name}} para não perder nenhuma das atualizações!', { name: profile.displayName || profile.handle })}
+                    {t('profile.followCallToAction', { name: profile.displayName || profile.handle })}
                 </AppText>
 
                 <Button
                     variant="primary"
-                    label={t('common.follow', 'Seguir')}
+                    label={t('common.follow')}
                     onPress={handleFollow}
                     loading={followMutation.isPending}
                     disabled={followMutation.isPending}

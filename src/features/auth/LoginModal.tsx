@@ -57,11 +57,11 @@ export const LoginModal = () => {
 
                     <Stack align="center" gap="sm">
                         <AppText variant="h2" style={{ fontWeight: 'bold', textAlign: 'center' }}>
-                            {modalMessage || t('auth.loginRequiredTitle', 'Log in to continue')}
+                            {modalMessage || t('auth.loginRequiredTitle')}
                         </AppText>
 
                         <AppText variant="body" color={theme.colors.textSecondary} style={{ textAlign: 'center', paddingHorizontal: spacing.md }}>
-                            {t('auth.loginRequiredMessage', { appName: APP_NAME }, `Connect to ${APP_NAME} to share your thoughts, discover what's happening, follow people, and more.`)}
+                            {t('auth.loginRequiredMessage', { appName: APP_NAME })}
                         </AppText>
                     </Stack>
 
@@ -71,7 +71,7 @@ export const LoginModal = () => {
                             onPress={handleLoginNavigation}
                             fullWidth
                         >
-                            {t('auth.login', 'Log In')}
+                            {t('auth.login')}
                         </Button>
 
                         <Button
@@ -79,7 +79,7 @@ export const LoginModal = () => {
                             onPress={handleCreateAccount}
                             fullWidth
                         >
-                            {t('auth.createAccount', 'Create Account')}
+                            {t('auth.createAccount')}
                         </Button>
                     </Stack>
                 </Stack>

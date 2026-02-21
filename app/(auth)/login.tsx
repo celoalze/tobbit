@@ -136,15 +136,15 @@ const LoginScreen = () => {
   const validateServiceUrl = (value: string) => {
     const trimmed = value.trim();
     if (!trimmed) {
-      return t('auth.serviceUrlRequired', 'Service URL is required.');
+      return t('auth.serviceUrlRequired');
     }
     try {
       const parsed = new URL(trimmed);
       if (!['http:', 'https:'].includes(parsed.protocol)) {
-        return t('auth.serviceUrlInvalid', 'Service URL must be http or https.');
+        return t('auth.serviceUrlInvalid');
       }
     } catch {
-      return t('auth.serviceUrlInvalid', 'Service URL is invalid.');
+      return t('auth.serviceUrlInvalid');
     }
     return null;
   };
@@ -165,7 +165,7 @@ const LoginScreen = () => {
     } catch (e: any) {
       console.error(e);
       const msg = e.message || e.toString();
-      setError(msg || t('auth.loginError', 'Invalid credentials'));
+      setError(msg || t('auth.loginError'));
     } finally {
       setLoading(false);
     }
@@ -180,11 +180,11 @@ const LoginScreen = () => {
         <View style={styles.card}>
 
           <AppText variant="h3" style={[styles.headerTitle, { color: theme.colors.textPrimary }]}>
-            {t('auth.enterAccount', 'Log in with your account')}
+            {t('auth.enterAccount')}
           </AppText>
 
           <TextField
-            placeholder={t('auth.handleOrEmail', 'Username, email or phone')}
+            placeholder={t('auth.handleOrEmail')}
             value={handle}
             onChangeText={setHandle}
             autoCapitalize="none"
@@ -195,7 +195,7 @@ const LoginScreen = () => {
           />
 
           <TextField
-            placeholder={t('auth.password', 'Password')}
+            placeholder={t('auth.password')}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -205,12 +205,12 @@ const LoginScreen = () => {
           />
 
           <TouchableOpacity onPress={() => setShowAdvanced(!showAdvanced)} style={{ marginBottom: 12, alignSelf: 'flex-start' }}>
-            <AppText style={{ color: theme.colors.primary }}>{showAdvanced ? t('auth.hideAdvanced', 'Hide Advanced') : t('auth.showAdvanced', 'Show Advanced')}</AppText>
+            <AppText style={{ color: theme.colors.primary }}>{showAdvanced ? t('auth.hideAdvanced') : t('auth.showAdvanced')}</AppText>
           </TouchableOpacity>
 
           {showAdvanced && (
             <TextField
-              placeholder={t('auth.serviceUrl', 'Service URL')}
+              placeholder={t('auth.serviceUrl')}
               value={serviceUrl}
               onChangeText={setServiceUrl}
               autoCapitalize="none"
@@ -229,7 +229,7 @@ const LoginScreen = () => {
               <ActivityIndicator color={theme.colors.onPrimary} />
             ) : (
               <AppText variant="body" style={[styles.loginButtonText, { color: theme.colors.onPrimary }]}>
-                {t('auth.login', 'Log In')}
+                {t('auth.login')}
               </AppText>
             )}
           </TouchableOpacity>
@@ -242,14 +242,14 @@ const LoginScreen = () => {
 
           <TouchableOpacity style={styles.forgotPassword}>
             <AppText variant="caption" style={[styles.forgotPasswordText, { color: theme.colors.primary }]}>
-              {t('auth.forgotPassword', 'Forgot password?')}
+              {t('auth.forgotPassword')}
             </AppText>
           </TouchableOpacity>
 
           <View style={styles.dividerContainer}>
             <View style={[styles.dividerLine, { backgroundColor: theme.colors.outlineVariant || '#333' }]} />
             <AppText variant="caption" style={[styles.orText, { color: theme.colors.textSecondary }]}>
-              {t('common.or', 'or')}
+              {t('common.or')}
             </AppText>
             <View style={[styles.dividerLine, { backgroundColor: theme.colors.outlineVariant || '#333' }]} />
           </View>
@@ -314,7 +314,7 @@ const LoginScreen = () => {
               contentFit="contain"
             />
             <AppText variant="body" style={[styles.oauthButtonText, { color: theme.colors.textPrimary }]}>
-              {t('auth.loginWithBluesky', 'Continue with OAuth')}
+              {t('auth.loginWithBluesky')}
             </AppText>
             <AppText style={[styles.arrow, { color: theme.colors.textSecondary, fontSize: fontSize.xl }]}>›</AppText>
           </TouchableOpacity>

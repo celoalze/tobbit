@@ -196,7 +196,7 @@ export const ReplyItem = React.memo(function ReplyItem({
                                     style={styles.creatorBadge}
                                     numberOfLines={1}
                                 >
-                                    {t('post.creator', 'Criador')}
+                                    {t('post.creator')}
                                 </AppText>
                             )}
                         </View>

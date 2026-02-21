@@ -239,9 +239,9 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
     ]);
 
     const tabsConfig = React.useMemo(() => ([
-        { id: 'media', label: t('profile.media', 'Media') },
-        { id: 'lists', label: t('profile.lists', 'Lists') },
-        { id: 'similar-channels', label: t('profile.similarChannels', 'Similar Profiles') },
+        { id: 'media', label: t('profile.media') },
+        { id: 'lists', label: t('profile.lists') },
+        { id: 'similar-channels', label: t('profile.similarChannels') },
     ]), [t]);
 
     const mediaListEmpty = React.useMemo(() => {
@@ -255,7 +255,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
         return (
             <View style={styles.mediaState}>
                 <AppText variant="body" color={theme.colors.textSecondary}>
-                    {t('profile.noMedia', 'Sem mídias')}
+                    {t('profile.noMedia')}
                 </AppText>
             </View>
         );
@@ -502,7 +502,7 @@ const ProfileDetailsHeader = React.memo(({
                 )}
 
                 <AppText variant="body" color={theme.colors.textSecondary} style={{ marginTop: spacing.xs }}>
-                    {formatNumber(profile.followersCount || 0)} {t('profile.followers', 'followers')}
+                    {formatNumber(profile.followersCount || 0)} {t('profile.followers')}
                 </AppText>
             </View>
 
@@ -514,7 +514,7 @@ const ProfileDetailsHeader = React.memo(({
                     >
                         <Icon name="edit" size={24} color={theme.colors.textPrimary} />
                         <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: theme.colors.textPrimary }}>
-                            {t('profile.editProfile', 'Edit profile')}
+                            {t('profile.editProfile')}
                         </AppText>
                     </TouchableOpacity>
                 ) : (
@@ -525,7 +525,7 @@ const ProfileDetailsHeader = React.memo(({
                     >
                         <Icon name={isFollowing ? "check" : "add-filled"} size={24} color={isFollowing ? theme.colors.primary : theme.colors.textPrimary} />
                         <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: isFollowing ? theme.colors.primary : theme.colors.textPrimary }}>
-                            {isFollowing ? t('profile.following', 'Following') : t('profile.follow', 'Follow')}
+                            {isFollowing ? t('profile.following') : t('profile.follow')}
                         </AppText>
                     </TouchableOpacity>
                 )}
@@ -540,7 +540,7 @@ const ProfileDetailsHeader = React.memo(({
                         color={isMuted ? theme.colors.primary : theme.colors.textPrimary}
                     />
                     <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: isMuted ? theme.colors.primary : theme.colors.textPrimary }}>
-                        {t('profile.muted', 'Muted')}
+                        {t('profile.muted')}
                     </AppText>
                 </TouchableOpacity>
 
@@ -550,7 +550,7 @@ const ProfileDetailsHeader = React.memo(({
                 >
                     <Icon name="arrow-forward" size={24} color={theme.colors.textPrimary} />
                     <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: theme.colors.textPrimary }}>
-                        {t('profile.forward', 'Forward')}
+                        {t('profile.forward')}
                     </AppText>
                 </TouchableOpacity>
 
@@ -564,13 +564,13 @@ const ProfileDetailsHeader = React.memo(({
                         >
                             <Icon name="more-horizontal" size={24} color={theme.colors.textPrimary} />
                             <AppText numberOfLines={1} variant="label" style={{ marginTop: spacing.xs, color: theme.colors.textPrimary }}>
-                                {t('common.options', 'Options')}
+                                {t('common.options')}
                             </AppText>
                         </TouchableOpacity>
                     }
                 >
                     <MenuItem
-                        title={t('profile.copyProfileLink', 'Copiar link do perfil')}
+                        title={t('profile.copyProfileLink')}
                         leadingIcon="clipboard-link"
                         onPress={() => {
                             void onCopyProfileLink();
@@ -578,7 +578,7 @@ const ProfileDetailsHeader = React.memo(({
                         }}
                     />
                     <MenuItem
-                        title={t('profile.addToLists', 'Adicionar às listas')}
+                        title={t('profile.addToLists')}
                         leadingIcon="list"
                         onPress={() => {
                             console.log('Add to lists');
@@ -586,7 +586,7 @@ const ProfileDetailsHeader = React.memo(({
                         }}
                     />
                     <MenuItem
-                        title={t('profile.muteAccount', 'Silenciar conta')}
+                        title={t('profile.muteAccount')}
                         leadingIcon="speaker-mute"
                         onPress={() => {
                             onMuteToggle();
@@ -594,7 +594,7 @@ const ProfileDetailsHeader = React.memo(({
                         }}
                     />
                     <MenuItem
-                        title={t('profile.blockAccount', 'Bloquear conta')}
+                        title={t('profile.blockAccount')}
                         leadingIcon="block"
                         onPress={() => {
                             console.log('Block account');
@@ -602,7 +602,7 @@ const ProfileDetailsHeader = React.memo(({
                         }}
                     />
                     <MenuItem
-                        title={t('profile.reportAccount', 'Reportar conta')}
+                        title={t('profile.reportAccount')}
                         leadingIcon="flag"
                         onPress={() => {
                             console.log('Report account');
@@ -632,7 +632,7 @@ const ProfileDetailsHeader = React.memo(({
                                 {!isDescriptionExpanded && shouldShowMore && (
                                     <TouchableOpacity onPress={() => setIsDescriptionExpanded(true)}>
                                         <AppText variant="body" color={theme.colors.primary}>
-                                            ver mais
+                                            {t('post.showMore')}
                                         </AppText>
                                     </TouchableOpacity>
                                 )}
@@ -644,7 +644,7 @@ const ProfileDetailsHeader = React.memo(({
                             <Icon name="calendar-ltr" size={20} color={theme.colors.textSecondary} />
                             <Stack gap="xxs" style={{ flex: 1, marginLeft: spacing.xs }}>
                                 <AppText variant="body" color={theme.colors.textSecondary}>
-                                    {t('profile.createdOn', 'Criado em')} {createdAt}
+                                    {t('profile.createdOn')} {createdAt}
                                 </AppText>
                             </Stack>
                         </View>

@@ -44,7 +44,7 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
             feedRef.current?.markAllAsRead();
         }
         showSnackbar({
-            message: t('feed.markAllAsReadSuccess', 'Marked all as read'),
+            message: t('feed.markAllAsReadSuccess'),
         });
         closeMenu();
     };
@@ -102,13 +102,13 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
     const feedContent = (
         <>
             <SeoHead
-                title={`${t('navigation.inbox', 'Inbox')} - ${APP_NAME}`}
-                description={t('feed.seoDescription', `Latest posts from people you follow on ${APP_NAME}.`)}
+                title={`${t('navigation.inbox')} - ${APP_NAME}`}
+                description={t('feed.seoDescription')}
             />
 
             <View>
                 <Header
-                    title={t('navigation.inbox', 'Inbox')}
+                    title={t('navigation.inbox')}
                     showSearch
                     searchInput={{
                         placeholder: t('common.search'),
@@ -125,11 +125,11 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
                                 </TouchableOpacity>
                             }
                         >
-                            <MenuItem onPress={() => { router.push('/you/lists'); closeMenu(); }} title={t('navigation.lists', 'Lists')} leadingIcon="list" />
-                            <MenuItem onPress={() => { router.push('/you/bookmarks'); closeMenu(); }} title={t('navigation.bookmarks', 'Bookmarks')} leadingIcon="bookmark" />
-                            <MenuItem onPress={() => { router.push('/liked'); closeMenu(); }} title={t('navigation.liked', 'Liked')} leadingIcon="heart" />
-                            <MenuItem onPress={() => { router.push('/settings'); closeMenu(); }} title={t('navigation.settings', 'Settings')} leadingIcon="settings" />
-                            <MenuItem onPress={handleMarkAllRead} title={t('feed.markAllAsRead', 'Mark all as read')} leadingIcon="checkmark-circle" />
+                            <MenuItem onPress={() => { router.push('/you/lists'); closeMenu(); }} title={t('navigation.lists')} leadingIcon="list" />
+                            <MenuItem onPress={() => { router.push('/you/bookmarks'); closeMenu(); }} title={t('navigation.bookmarks')} leadingIcon="bookmark" />
+                            <MenuItem onPress={() => { router.push('/liked'); closeMenu(); }} title={t('navigation.liked')} leadingIcon="heart" />
+                            <MenuItem onPress={() => { router.push('/settings'); closeMenu(); }} title={t('navigation.settings')} leadingIcon="settings" />
+                            <MenuItem onPress={handleMarkAllRead} title={t('feed.markAllAsRead')} leadingIcon="checkmark-circle" />
                         </Menu>
                     }
                 />

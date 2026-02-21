@@ -19,6 +19,7 @@ import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { extractPostId, getPostPath, getProfilePath } from '@/core/config';
 import { queryClient } from '@/core/state/queryClient';
 import { upsertProfileCache } from '@/core/state/profileCache';
+import { useTranslation } from 'react-i18next';
 
 interface SearchResultsProps {
   query: string;
@@ -114,6 +115,7 @@ const getEmbedPreview = (embed: any) => {
 
 export default function SearchResults({ query, filter, onProfilePress, ListHeaderComponent, contentContainerStyle }: SearchResultsProps) {
   const { theme } = useAppTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const { api, agent } = useSession();
 
@@ -228,7 +230,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
       const indexedAtTs = Date.parse(post.indexedAt);
       const diff = (nowTs - indexedAtTs) / 1000;
       let timeString = '';
-      if (diff < 60) timeString = 'Now';
+      if (diff < 60) timeString = t('time.now');
       else if (diff < 3600) timeString = `${Math.floor(diff / 60)}m`;
       else if (diff < 86400) timeString = `${Math.floor(diff / 3600)}h`;
       else timeString = Number.isFinite(indexedAtTs)
@@ -241,9 +243,9 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
       if (hasVideoEmbed(embed)) subtitleIcon = 'video';
       if (hasExternalEmbed(embed)) subtitleIcon = 'link';
       if (!snippet) {
-        if (hasImageEmbed(embed)) snippet = 'Sent an image';
-        else if (hasVideoEmbed(embed)) snippet = 'Sent a video';
-        else if (hasExternalEmbed(embed)) snippet = 'Shared a link';
+        if (hasImageEmbed(embed)) snippet = t('media.image_description');
+        else if (hasVideoEmbed(embed)) snippet = t('media.video_description');
+        else if (hasExternalEmbed(embed)) snippet = t('media.link_description');
       }
 
       return {
@@ -448,7 +450,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
             ) : (
               <View style={{ padding: spacing.xl, alignItems: 'center' }}>
                 <AppText style={{ color: theme.colors.onSurfaceVariant }}>
-                  No results found
+                  {t('search.noResultsFound')}
                 </AppText>
               </View>
             )
@@ -484,7 +486,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
             ) : (
               <View style={{ padding: spacing.xl, alignItems: 'center' }}>
                 <AppText style={{ color: theme.colors.onSurfaceVariant }}>
-                  No results found
+                  {t('search.noResultsFound')}
                 </AppText>
               </View>
             )

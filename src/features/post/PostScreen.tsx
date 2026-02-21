@@ -329,7 +329,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
       content = (
         <View style={{ padding: spacing.md, paddingBottom: spacing.sm, marginTop: spacing.lg, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' }}>
           <AppText variant="h3">
-            {t('post.relatedPosts', 'Related Posts')}
+            {t('post.relatedPosts')}
           </AppText>
         </View>
       );

@@ -126,7 +126,7 @@ export const SimilarProfiles: React.FC<SimilarProfilesProps> = ({ did }) => {
         return (
             <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.xl, alignItems: 'center' }}>
                 <AppText variant="body" color={theme.colors.textSecondary}>
-                    {t('profile.similarProfilesLoginRequired', 'Faça login para ver perfis similares')}
+                    {t('profile.similarProfilesLoginRequired')}
                 </AppText>
             </View>
         );
@@ -136,7 +136,7 @@ export const SimilarProfiles: React.FC<SimilarProfilesProps> = ({ did }) => {
         return (
             <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.xl, alignItems: 'center' }}>
                 <AppText variant="body" color={theme.colors.textSecondary}>
-                    {t('profile.noSimilarProfiles', 'No similar profiles')}
+                    {t('profile.noSimilarProfiles')}
                 </AppText>
             </View>
         );
@@ -150,13 +150,13 @@ export const SimilarProfiles: React.FC<SimilarProfilesProps> = ({ did }) => {
                     <List.Item
                         key={profileItem.did}
                         title={profileItem.displayName || profileItem.handle}
-                        description={`${formatNumber(profileItem.followersCount || 0)} ${t('profile.followers', 'followers')}`}
+                        description={`${formatNumber(profileItem.followersCount || 0)} ${t('profile.followers')}`}
                         left={<List.Avatar src={profileItem.avatar} name={profileItem.displayName || profileItem.handle} size={40} />}
                         right={(
                             <Button
                                 variant={isFollowing ? 'secondary' : 'primary'}
                                 size="sm"
-                                label={isFollowing ? t('common.following', 'Following') : t('common.follow', 'Follow')}
+                                label={isFollowing ? t('common.following') : t('common.follow')}
                                 onPress={() => handleFollowToggle(profileItem)}
                                 loading={pendingDid === profileItem.did && followMutation.isPending}
                                 disabled={!canFollow || (pendingDid === profileItem.did && followMutation.isPending)}

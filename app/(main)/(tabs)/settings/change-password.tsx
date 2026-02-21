@@ -25,16 +25,16 @@ export default function ChangePasswordSettingsScreen() {
   const requestReset = async () => {
     if (!agent) return;
     if (!email.trim()) {
-      showSnackbar({ message: t('settings.emailRequired', 'Informe seu email') });
+      showSnackbar({ message: t('settings.emailRequired') });
       return;
     }
     setIsRequesting(true);
     try {
       await agent.com.atproto.server.requestPasswordReset({ email: email.trim() });
-      showSnackbar({ message: t('settings.passwordResetSent', 'Enviamos um codigo para o seu email') });
+      showSnackbar({ message: t('settings.passwordResetSent') });
     } catch (e) {
       console.error('[ChangePassword] requestPasswordReset failed', e);
-      showSnackbar({ message: t('common.error', 'Erro ao solicitar reset de senha') });
+      showSnackbar({ message: t('common.error') });
     } finally {
       setIsRequesting(false);
     }
@@ -43,11 +43,11 @@ export default function ChangePasswordSettingsScreen() {
   const resetPassword = async () => {
     if (!agent) return;
     if (!token.trim() || !password) {
-      showSnackbar({ message: t('settings.passwordResetFields', 'Preencha token e nova senha') });
+      showSnackbar({ message: t('settings.passwordResetFields') });
       return;
     }
     if (password !== confirmPassword) {
-      showSnackbar({ message: t('settings.passwordMismatch', 'As senhas nao conferem') });
+      showSnackbar({ message: t('settings.passwordMismatch') });
       return;
     }
     setIsResetting(true);
@@ -56,13 +56,13 @@ export default function ChangePasswordSettingsScreen() {
         token: token.trim(),
         password,
       });
-      showSnackbar({ message: t('settings.passwordUpdated', 'Senha atualizada com sucesso') });
+      showSnackbar({ message: t('settings.passwordUpdated') });
       setPassword('');
       setConfirmPassword('');
       setToken('');
     } catch (e) {
       console.error('[ChangePassword] resetPassword failed', e);
-      showSnackbar({ message: t('common.error', 'Erro ao atualizar senha') });
+      showSnackbar({ message: t('common.error') });
     } finally {
       setIsResetting(false);
     }
@@ -72,10 +72,10 @@ export default function ChangePasswordSettingsScreen() {
     <SettingsSubPage title={t('settings.changePassword')} contentStyle={{ paddingBottom: spacing.xl }}>
       <Stack gap="md">
         <List.Section bottomSpacing="xl">
-          <List.Subheader>{t('settings.passwordReset', 'Redefinicao de senha')}</List.Subheader>
+          <List.Subheader>{t('settings.passwordReset')}</List.Subheader>
           <View style={styles.form}>
             <TextField
-              label={t('settings.email', 'Email')}
+              label={t('settings.email')}
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
@@ -85,7 +85,7 @@ export default function ChangePasswordSettingsScreen() {
           </View>
           <View style={styles.actions}>
             <Button
-              label={isRequesting ? t('common.sending', 'Enviando...') : t('settings.sendResetCode', 'Enviar codigo')}
+              label={isRequesting ? t('common.sending') : t('settings.sendResetCode')}
               onPress={requestReset}
               disabled={isRequesting}
               loading={isRequesting}
@@ -95,24 +95,24 @@ export default function ChangePasswordSettingsScreen() {
         </List.Section>
 
         <List.Section bottomSpacing="xl">
-          <List.Subheader>{t('settings.enterResetCode', 'Confirmar alteracao')}</List.Subheader>
+          <List.Subheader>{t('settings.enterResetCode')}</List.Subheader>
           <View style={styles.form}>
             <TextField
-              label={t('settings.resetToken', 'Token')}
+              label={t('settings.resetToken')}
               value={token}
               onChangeText={setToken}
               autoCapitalize="none"
-              placeholder={t('settings.resetTokenPlaceholder', 'Codigo recebido por email')}
+              placeholder={t('settings.resetTokenPlaceholder')}
             />
             <TextField
-              label={t('settings.newPassword', 'Nova senha')}
+              label={t('settings.newPassword')}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
               placeholder="********"
             />
             <TextField
-              label={t('settings.confirmPassword', 'Confirmar senha')}
+              label={t('settings.confirmPassword')}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               secureTextEntry
@@ -121,7 +121,7 @@ export default function ChangePasswordSettingsScreen() {
           </View>
           <View style={styles.actions}>
             <Button
-              label={isResetting ? t('common.saving', 'Salvando...') : t('settings.updatePassword', 'Atualizar senha')}
+              label={isResetting ? t('common.saving') : t('settings.updatePassword')}
               onPress={resetPassword}
               disabled={isResetting}
               loading={isResetting}

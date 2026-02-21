@@ -115,7 +115,7 @@ export default function FollowingScreen() {
         loading={isLoading && !!data}
         onLoadMore={handleLoadMore}
         hasMore={!!hasNextPage}
-        emptyMessage={t('profile.noFollowing', 'No following found')}
+        emptyMessage={t('profile.noFollowing')}
         onUserPress={handleUserPress}
         ListHeaderComponent={
           <Header titleKey="common.following" showBackButton onBackPress={handleBack} variant="compact" />

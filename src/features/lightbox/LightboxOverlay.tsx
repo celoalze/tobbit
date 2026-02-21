@@ -18,12 +18,14 @@ import { ZoomableImage } from './components/ZoomableImage';
 import { AppText } from '@/design/components';
 import { useTheme } from '@/design/theme';
 import UniversalVideoPlayer from '@/core/utils/VideoPlayer';
+import { useTranslation } from 'react-i18next';
 
 const { width: SCREEN_WIDTH_OLD, height: SCREEN_HEIGHT_OLD } = Dimensions.get('window'); // Renamed to avoid conflict
 
 export const LightboxOverlay = () => {
     const { isVisible, media, currentIndex, closeLightbox } = useLightbox();
     const theme = useTheme();
+    const { t } = useTranslation();
     const flatListRef = useRef<FlatList>(null);
     const [activeIndex, setActiveIndex] = useState(currentIndex);
     const { width, height } = useWindowDimensions();
@@ -114,7 +116,7 @@ export const LightboxOverlay = () => {
                     windowSize={3}
                     ListEmptyComponent={
                         <View style={{ width, height, justifyContent: 'center', alignItems: 'center' }}>
-                            <AppText style={{ color: 'white' }}>No Image Available</AppText>
+                            <AppText style={{ color: 'white' }}>{t('media.noImageAvailable')}</AppText>
                         </View>
                     }
                 />

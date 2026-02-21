@@ -89,23 +89,20 @@ export const ActivitySubscriptionModal = ({
       >
         <View style={styles.header}>
           <AppText variant="h3" style={{ color: theme.colors.textPrimary }}>
-            {t('profile.activityNotifications', 'Notificacoes de atividade')}
+            {t('profile.activityNotifications')}
           </AppText>
           <AppText
             variant="body"
             style={{ color: theme.colors.textSecondary, marginTop: spacing.xs }}
           >
-            {t(
-              'profile.activityNotificationsDescription',
-              `Escolha quais notificacoes deseja receber de @${profile.handle}.`,
-            )}
+            {t('profile.activityNotificationsDescription', { handle: profile.handle })}
           </AppText>
         </View>
 
         <View style={styles.row}>
           <View style={styles.rowText}>
             <AppText variant="body" style={{ color: theme.colors.textPrimary }}>
-              {t('profile.activityPosts', 'Posts')}
+              {t('profile.activityPosts')}
             </AppText>
           </View>
           <Switch value={state.post} onValueChange={handlePostToggle} />
@@ -114,13 +111,10 @@ export const ActivitySubscriptionModal = ({
         <View style={styles.row}>
           <View style={styles.rowText}>
             <AppText variant="body" style={{ color: theme.colors.textPrimary }}>
-              {t('profile.activityReplies', 'Replies')}
+              {t('profile.activityReplies')}
             </AppText>
             <AppText variant="caption" style={{ color: theme.colors.textSecondary }}>
-              {t(
-                'profile.activityRepliesHint',
-                'Inclui respostas quando voce acompanha os posts.',
-              )}
+              {t('profile.activityRepliesHint')}
             </AppText>
           </View>
           <Switch
@@ -135,23 +129,20 @@ export const ActivitySubscriptionModal = ({
             variant="body"
             style={{ color: theme.colors.error, marginTop: spacing.md }}
           >
-            {t(
-              'profile.activityNotificationsError',
-              'Nao foi possivel salvar as alteracoes.',
-            )}
+            {t('profile.activityNotificationsError')}
           </AppText>
         )}
 
         <View style={styles.actions}>
           <Button
-            label={t('common.cancel', 'Cancelar')}
+            label={t('common.cancel')}
             variant="secondary"
             size="md"
             onPress={onDismiss}
             style={{ flex: 1 }}
           />
           <Button
-            label={t('common.save', 'Salvar')}
+            label={t('common.save')}
             variant={state.post || state.reply ? 'primary' : 'danger'}
             size="md"
             onPress={handleSave}

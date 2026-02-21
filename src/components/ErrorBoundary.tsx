@@ -4,6 +4,7 @@ import { Button } from "@/design/components/buttons";
 import { AppText } from "@/design/components/typography/AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { fontSize } from "@/design/tokens/typography";
+import i18n from "@/languages";
 
 interface Props {
   children: ReactNode;
@@ -43,12 +44,12 @@ export class ErrorBoundary extends Component<Props, State> {
                <AppText variant="h1" style={styles.emoji}>😵</AppText>
             </View>
             <AppText variant="h2" style={styles.title}>
-              Oops, something went wrong.
+              {i18n.t('errors.boundaryTitle')}
             </AppText>
             <AppText variant="body" style={styles.message}>
-              {this.state.error?.message || "An unexpected error occurred."}
+              {this.state.error?.message || i18n.t('errors.unexpectedErrorDetailed')}
             </AppText>
-            <Button label="Try Again" onPress={this.handleRetry} variant="primary" size="lg" />
+            <Button label={i18n.t('errors.tryAgain')} onPress={this.handleRetry} variant="primary" size="lg" />
           </ScrollView>
         </SafeAreaView>
       );

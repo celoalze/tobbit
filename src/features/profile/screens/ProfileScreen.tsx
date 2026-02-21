@@ -63,7 +63,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
     }
     if (action === 'notification') {
       if (!agent?.session) {
-        openModal(t('auth.loginRequiredAction', 'Faca login para continuar.'));
+        openModal(t('auth.loginRequiredAction'));
         return;
       }
       setActivityModalVisible(true);
@@ -108,7 +108,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
               />
             }
             title={profile.displayName || profile.handle}
-            subtitle={profile.followersCount !== undefined ? `${formatNumber(profile.followersCount)} ${t('profile.followers', 'followers')}` : undefined}
+            subtitle={profile.followersCount !== undefined ? `${formatNumber(profile.followersCount)} ${t('profile.followers')}` : undefined}
             rightContent={
               isCurrentUser ? (
                 <Button
@@ -117,7 +117,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
                   onPress={() => handleHeaderAction('edit')}
                   style={{ marginRight: spacing.xs }}
                 >
-                  {t('profile.edit', 'Edit')}
+                  {t('profile.edit')}
                 </Button>
               ) : undefined
             }
@@ -126,8 +126,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
                 icon: (isSubscribed ? 'alert-on-filled' : 'alert') as any,
                 onPress: () => handleHeaderAction('notification'),
                 accessibilityLabel: isSubscribed
-                  ? t('profile.notificationsOn', 'Notifications on')
-                  : t('profile.notificationsOff', 'Notifications off'),
+                  ? t('profile.notificationsOn')
+                  : t('profile.notificationsOff'),
               }]),
               {
                 icon: 'search' as any,

@@ -79,7 +79,7 @@ export default function ProfilePage({ actorOverride }: ProfilePageProps = {}) {
   }, [profileIsPartial, profileIsFetching, refetchProfile]);
 
   const seoTitle = profile?.displayName ? `${profile.displayName} (@${profile.handle}) - ${APP_NAME}` : `@${actor} - ${APP_NAME}`;
-  const seoDescription = profile?.description || t('profile.seoDescription', { actor: actor, defaultValue: `View profile of @${actor} on ${APP_NAME}.` });
+  const seoDescription = profile?.description || t('profile.seoDescription', { actor, appName: APP_NAME });
 
   const handleOpenDetails = () => {
     setShowDetailsPanel(true);

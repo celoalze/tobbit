@@ -113,8 +113,8 @@ export default function ProfileDetailsPage() {
     };
 
     const seoTitle = profile?.displayName
-        ? `${t('profile.details', 'Details')} - ${profile.displayName} - ${APP_NAME}`
-        : `${t('profile.details', 'Details')} - @${actor} - ${APP_NAME}`;
+        ? `${t('profile.details')} - ${profile.displayName} - ${APP_NAME}`
+        : `${t('profile.details')} - @${actor} - ${APP_NAME}`;
 
     if (isLoading) {
         return (
@@ -128,7 +128,7 @@ export default function ProfileDetailsPage() {
         return (
             <Stack flex={1} justify="center" align="center" style={{ backgroundColor: theme.colors.background }}>
                 <AppText color={theme.colors.error}>
-                    {t('common.errorLoading', 'Error loading profile')}
+                    {t('common.errorLoading')}
                 </AppText>
             </Stack>
         );
@@ -147,7 +147,7 @@ export default function ProfileDetailsPage() {
                     <Icon name="DismissIcon" size={24} color={theme.colors.textPrimary} />
                 </TouchableOpacity>
                 <AppText variant="h4" style={{ marginLeft: spacing.md }}>
-                    {t('profile.profileDetails', 'Profile Details')}
+                    {t('profile.profileDetails')}
                 </AppText>
             </View>
 
@@ -168,7 +168,7 @@ export default function ProfileDetailsPage() {
                     </AppText>
 
                     <AppText variant="body" color={theme.colors.textSecondary} style={{ marginTop: spacing.xs }}>
-                        {formatNumber(profile.followersCount || 0)} {t('profile.followers', 'followers')}
+                        {formatNumber(profile.followersCount || 0)} {t('profile.followers')}
                     </AppText>
                 </View>
 
@@ -180,7 +180,7 @@ export default function ProfileDetailsPage() {
                         >
                             <Icon name="CheckmarkIcon" size={20} color={theme.colors.primary} />
                             <AppText variant="label" style={{ marginTop: spacing.xs }}>
-                                {t('profile.following', 'Following')}
+                                {t('profile.following')}
                             </AppText>
                         </TouchableOpacity>
                     )}
@@ -191,7 +191,7 @@ export default function ProfileDetailsPage() {
                     >
                         <Icon name="ShareIcon" size={20} color={theme.colors.textPrimary} />
                         <AppText variant="label" style={{ marginTop: spacing.xs }}>
-                            {t('common.share', 'Share')}
+                            {t('common.share')}
                         </AppText>
                     </TouchableOpacity>
 
@@ -201,7 +201,7 @@ export default function ProfileDetailsPage() {
                     >
                         <Icon name="LinkIcon" size={20} color={theme.colors.textPrimary} />
                         <AppText variant="label" style={{ marginTop: spacing.xs }}>
-                            {t('common.copyLink', 'Copy Link')}
+                            {t('common.copyLink')}
                         </AppText>
                     </TouchableOpacity>
                 </Row>
@@ -217,7 +217,7 @@ export default function ProfileDetailsPage() {
                 <View style={styles.infoSection}>
                     {createdAt && (
                         <AppText variant="caption" color={theme.colors.textSecondary}>
-                            {t('profile.createdOn', 'Created on')} {createdAt}
+                            {t('profile.createdOn')} {createdAt}
                         </AppText>
                     )}
                 </View>
@@ -230,7 +230,7 @@ export default function ProfileDetailsPage() {
                     >
                         <Row align="center" gap="sm" style={{ flex: 1 }}>
                             <Icon name="AlertIcon" size={24} color={theme.colors.textPrimary} />
-                            <AppText variant="body">{t('profile.muteNotifications', 'Mute notifications')}</AppText>
+                            <AppText variant="body">{t('profile.muteNotifications')}</AppText>
                         </Row>
                         <Switch value={isMuted} onValueChange={setIsMuted} />
                     </TouchableOpacity>
@@ -242,9 +242,9 @@ export default function ProfileDetailsPage() {
                         <Row align="center" gap="sm" style={{ flex: 1 }}>
                             <Icon name="PeopleIcon" size={24} color={theme.colors.textPrimary} />
                             <Stack gap="xxs">
-                                <AppText variant="body">{t('profile.followers', 'Followers')}</AppText>
+                                <AppText variant="body">{t('profile.followers')}</AppText>
                                 <AppText variant="caption" color={theme.colors.textSecondary}>
-                                    {formatNumber(profile.followersCount || 0)} {t('profile.people', 'people')}
+                                    {formatNumber(profile.followersCount || 0)} {t('profile.people')}
                                 </AppText>
                             </Stack>
                         </Row>
@@ -258,9 +258,9 @@ export default function ProfileDetailsPage() {
                         <Row align="center" gap="sm" style={{ flex: 1 }}>
                             <Icon name="PeopleIcon" size={24} color={theme.colors.textPrimary} />
                             <Stack gap="xxs">
-                                <AppText variant="body">{t('profile.following', 'Following')}</AppText>
+                                <AppText variant="body">{t('profile.following')}</AppText>
                                 <AppText variant="caption" color={theme.colors.textSecondary}>
-                                    {formatNumber(profile.followsCount || 0)} {t('profile.people', 'people')}
+                                    {formatNumber(profile.followsCount || 0)} {t('profile.people')}
                                 </AppText>
                             </Stack>
                         </Row>
@@ -274,7 +274,7 @@ export default function ProfileDetailsPage() {
                         <TouchableOpacity style={styles.dangerRow} onPress={handleUnfollow}>
                             <Icon name="SignOutIcon" size={24} color={theme.colors.error} />
                             <AppText variant="body" color={theme.colors.error} style={{ marginLeft: spacing.sm }}>
-                                {t('profile.unfollow', 'Unfollow')}
+                                {t('profile.unfollow')}
                             </AppText>
                         </TouchableOpacity>
                     )}
@@ -282,7 +282,7 @@ export default function ProfileDetailsPage() {
                     <TouchableOpacity style={styles.dangerRow}>
                         <Icon name="FlagIcon" size={24} color={theme.colors.error} />
                         <AppText variant="body" color={theme.colors.error} style={{ marginLeft: spacing.sm }}>
-                            {t('profile.report', 'Report profile')}
+                            {t('profile.report')}
                         </AppText>
                     </TouchableOpacity>
                 </View>

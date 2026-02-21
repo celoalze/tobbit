@@ -116,7 +116,7 @@ export const ProfileCard = memo(({
 
                     <AppText variant="caption" color={theme.colors.textSecondary} numberOfLines={1}>
                         {user.followersCount !== undefined
-                            ? `${formatNumber(user.followersCount)} ${t('profile.followers', 'followers')}`
+                            ? `${formatNumber(user.followersCount)} ${t('profile.followers')}`
                             : `@${user.handle}`}
                     </AppText>
                 </Stack>
@@ -125,7 +125,7 @@ export const ProfileCard = memo(({
                     <Button
                         variant="ghost"
                         size="sm"
-                        label={t('common.remove', 'Remove')}
+                        label={t('common.remove')}
                         onPress={() => onRemoveUser(user)}
                         loading={isPending}
                         disabled={isPending}
@@ -138,7 +138,7 @@ export const ProfileCard = memo(({
                     <Button
                         variant={user.viewer?.following ? "secondary" : "primary"}
                         size="sm"
-                        label={user.viewer?.following ? t('common.following', 'Following') : t('common.follow', 'Follow')}
+                        label={user.viewer?.following ? t('common.following') : t('common.follow')}
                         onPress={() => onFollowToggle(user)}
                         loading={isPending}
                         disabled={isPending}

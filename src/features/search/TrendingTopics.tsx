@@ -40,9 +40,9 @@ export function TrendingTopics({ onTopicPress, limit = 5 }: TrendingTopicsProps)
 
   const formatPostCount = (count?: number) => {
     if (!count) return '';
-    if (count >= 1000000) return `${(count / 1000000).toFixed(1)}M posts`;
-    if (count >= 1000) return `${(count / 1000).toFixed(1)}K posts`;
-    return `${count.toLocaleString()} posts`;
+    if (count >= 1000000) return `${(count / 1000000).toFixed(1)}M ${t('search.postsSuffix')}`;
+    if (count >= 1000) return `${(count / 1000).toFixed(1)}K ${t('search.postsSuffix')}`;
+    return `${count.toLocaleString()} ${t('search.postsSuffix')}`;
   };
 
   return (
@@ -85,7 +85,7 @@ export function TrendingTopics({ onTopicPress, limit = 5 }: TrendingTopicsProps)
       })}
 
       <TouchableRipple onPress={() => { /* Navigate to show all */ }} style={{ padding: spacing.lg }}>
-        <AppText color={theme.colors.primary}>Show more</AppText>
+        <AppText color={theme.colors.primary}>{t('search.showMore')}</AppText>
       </TouchableRipple>
     </Stack >
   );

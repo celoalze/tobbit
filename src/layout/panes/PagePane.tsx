@@ -6,6 +6,7 @@ import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { AppText } from '@/design/components/typography/AppText';
 import { spacing } from '@/design/tokens/spacing';
 import { APP_NAME } from '@/core/config';
+import { useTranslation } from 'react-i18next';
 
 interface PagePaneProps {
     /** Children to render (page content from Slot) */
@@ -26,6 +27,7 @@ export const PagePane = React.memo<PagePaneProps>(({
     showPlaceholder = false,
 }) => {
     const { theme } = useAppTheme();
+    const { t } = useTranslation();
 
     return (
         <Pane
@@ -52,10 +54,10 @@ export const PagePane = React.memo<PagePaneProps>(({
                 <View style={[styles.placeholder, { backgroundColor: theme.colors.surface }]}>
                     <View style={styles.placeholderContent}>
                         <AppText variant="h3" style={{ marginBottom: spacing.sm }}>
-                            Welcome to {APP_NAME}
+                            {t('navigation.welcomeApp', { appName: APP_NAME })}
                         </AppText>
                         <AppText variant="body" color={theme.colors.textSecondary}>
-                            Select a conversation to start reading
+                            {t('navigation.selectConversation')}
                         </AppText>
                     </View>
                 </View>
