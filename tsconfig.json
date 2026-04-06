@@ -38,6 +38,7 @@
     "src/features/auth/screens"
   ],
   "exclude": [
+    "bluesky-source-code/**",
     "**/__tests__/**",
     "**/*.test.ts",
     "**/*.test.tsx",
