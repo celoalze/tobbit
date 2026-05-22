@@ -26,8 +26,8 @@ export default function HelpSettingsScreen() {
               key={index}
               title={item.title}
               description={item.description}
-              left={(props) => <Icon name={item.icon} size={props.size} color={theme.colors.textPrimary} style={props.style} />}
-              right={(props) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+              left={(props: any) => <Icon name={item.icon} size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+              right={(props: any) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
               onPress={() => { }}
             />
           ))}

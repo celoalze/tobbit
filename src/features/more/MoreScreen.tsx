@@ -1,5 +1,5 @@
-﻿import React from 'react';
-import { View, ScrollView, Platform } from 'react-native';
+import React from 'react';
+import { ScrollView, Platform } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { List } from '@/design/components';
 import { useTranslation } from 'react-i18next';
@@ -7,12 +7,12 @@ import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { queryClient } from '@/core/state/queryClient';
 import { upsertProfileCache } from '@/core/state/profileCache';
-
 import { useSession } from '@/core/state/session';
 import { Header } from '@/design/components/header';
 import { Stack, Icon, Avatar, Screen } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
 import { getProfilePath } from '@/core/config';
+import { AppText } from '@/design/components/typography/AppText';
 
 /**
  * MoreScreen
@@ -32,15 +32,13 @@ export const MoreScreen: React.FC = () => {
     queryFn: async () => {
       if (!agent || !session?.handle) return null;
       const { data } = await agent.getProfile({ actor: session.handle });
+      if (data) {
+        upsertProfileCache(data);
+      }
       return data;
     },
     enabled: !!agent && !!session?.handle,
-    placeholderData: () => {
-      if (!session?.handle) return undefined;
-      return queryClient.getQueryData(['profile', session.handle]);
-    },
-    keepPreviousData: true,
-    onSuccess: (data) => upsertProfileCache(data),
+    placeholderData: (prev) => prev ?? (session?.handle ? queryClient.getQueryData(['profile', session.handle]) as any : undefined),
   });
 
   const gotoProfile = () => {
@@ -77,7 +75,7 @@ export const MoreScreen: React.FC = () => {
         title={t('navigation.more')}
         variant="large"
         rightActions={[{
-          icon: 'qrcode',
+          icon: 'qr-code',
           onPress: () => console.log('QR Code placeholder'),
           accessibilityLabel: 'QR Code',
         }]}
@@ -88,7 +86,7 @@ export const MoreScreen: React.FC = () => {
       <List.Section>
         <List.Item
           title={
-            myProfile?.displayName ?? session?.displayName ?? t('navigation.profile')
+            myProfile?.displayName ?? session?.handle ?? t('navigation.profile')
           }
           description={session?.handle ? `@${session.handle}` : undefined}
           left={() => (
@@ -104,17 +102,17 @@ export const MoreScreen: React.FC = () => {
 
         <List.Item
           title={t('navigation.following')}
-          left={(props) => <Icon name="person-add" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          left={() => <Icon name="person-add" size="md" color={theme.colors.textPrimary} />}
           onPress={gotoFollowing}
         />
         <List.Item
           title={t('navigation.followers')}
-          left={(props) => <Icon name="people" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          left={() => <Icon name="people" size="md" color={theme.colors.textPrimary} />}
           onPress={gotoFollowers}
         />
         <List.Item
           title={t('settings.title')}
-          left={(props) => <Icon name="settings" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          left={() => <Icon name="settings" size="md" color={theme.colors.textPrimary} />}
           onPress={gotoSettings}
         />
       </List.Section>
@@ -125,22 +123,22 @@ export const MoreScreen: React.FC = () => {
 
         <List.Item
           title={t('navigation.feeds')}
-          left={(props) => <Icon name="pound" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          left={() => <Icon name="number-symbol" size="md" color={theme.colors.textPrimary} />}
           onPress={() => router.push('/feeds' as any)}
         />
         <List.Item
           title={t('navigation.bookmarks')}
-          left={(props) => <Icon name="bookmark" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          left={() => <Icon name="bookmark" size="md" color={theme.colors.textPrimary} />}
           onPress={() => router.push('/you/bookmarks' as any)}
         />
         <List.Item
           title={t('lists.title')}
-          left={(props) => <Icon name="list" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          left={() => <Icon name="list" size="md" color={theme.colors.textPrimary} />}
           onPress={() => router.push('/you/lists' as any)}
         />
         <List.Item
           title={t('liked.title')}
-          left={(props) => <Icon name="heart" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          left={() => <Icon name="heart" size="md" color={theme.colors.textPrimary} />}
           onPress={() => router.push('/liked' as any)}
         />
       </List.Section>
@@ -150,13 +148,16 @@ export const MoreScreen: React.FC = () => {
         <List.Subheader style={{ color: theme.colors.textSecondary }}>{t('others.title')}</List.Subheader>
         <List.Item
           title={t('navigation.inviteFriends')}
-          left={(props) => <Icon name="person-add" size="md" color={theme.colors.textPrimary} style={props.style} />}
+          left={() => <Icon name="person-add" size="md" color={theme.colors.textPrimary} />}
           onPress={() => router.push('/invite' as any)}
         />
         <List.Item
-          title={t('common.logout')}
-          titleStyle={{ color: theme.colors.error }}
-          left={(props) => <Icon name="logout" size="md" color={theme.colors.error} style={props.style} />}
+          title={
+            <AppText style={{ color: theme.colors.error }}>
+              {t('common.logout')}
+            </AppText>
+          }
+          left={() => <Icon name="sign-out" size="md" color={theme.colors.error} />}
           onPress={() => {
             logout();
             router.replace('/(auth)/login' as any);
@@ -182,4 +183,3 @@ export const MoreScreen: React.FC = () => {
 };
 
 export default MoreScreen;
-

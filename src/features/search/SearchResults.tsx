@@ -74,10 +74,10 @@ const getEmbedPreview = (embed: any) => {
   let isVideo = false;
   let isGallery = false;
 
-  const hasImage = (e: any) => AppBskyEmbedImages.isView(e) || (e.$type === 'app.bsky.embed.images#view');
-  const hasVideo = (e: any) => AppBskyEmbedVideo.isView(e) || (e.$type === 'app.bsky.embed.video#view');
-  const hasExternal = (e: any) => AppBskyEmbedExternal.isView(e) || (e.$type === 'app.bsky.embed.external#view');
-  const hasRecordWithMedia = (e: any) => AppBskyEmbedRecordWithMedia.isView(e) || (e.$type === 'app.bsky.embed.recordWithMedia#view');
+  const hasImage = (e: any) => AppBskyEmbedImages.isView(e) || ((e as any)?.$type === 'app.bsky.embed.images#view');
+  const hasVideo = (e: any) => AppBskyEmbedVideo.isView(e) || ((e as any)?.$type === 'app.bsky.embed.video#view');
+  const hasExternal = (e: any) => AppBskyEmbedExternal.isView(e) || ((e as any)?.$type === 'app.bsky.embed.external#view');
+  const hasRecordWithMedia = (e: any) => AppBskyEmbedRecordWithMedia.isView(e) || ((e as any)?.$type === 'app.bsky.embed.recordWithMedia#view');
 
   if (hasImage(embed)) {
     thumb = embed.images?.[0]?.thumb;
@@ -361,7 +361,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
     // For now, render empty view or generic placeholder?
     // Filtering logic in query ensures we mostly have them, but let's be safe.
     if (!preview?.thumb) {
-      return <View style={{ flex: 1, aspectRatio: 1, backgroundColor: theme.colors.surfaceAlt }} />;
+      return <View style={{ flex: 1, aspectRatio: 1, backgroundColor: theme.colors.surface }} />;
     }
 
     return (
@@ -449,7 +449,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
               </View>
             ) : (
               <View style={{ padding: spacing.xl, alignItems: 'center' }}>
-                <AppText style={{ color: theme.colors.onSurfaceVariant }}>
+                <AppText style={{ color: theme.colors.textSecondary }}>
                   {t('search.noResultsFound')}
                 </AppText>
               </View>
@@ -462,7 +462,6 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
         <FlashList
           data={preparedPosts}
           renderItem={renderPostItem}
-          estimatedItemSize={100}
           keyExtractor={(item) => item.id}
           onEndReached={() => {
             if (postsHasNext && !postsFetchingNext) {
@@ -485,7 +484,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
               </View>
             ) : (
               <View style={{ padding: spacing.xl, alignItems: 'center' }}>
-                <AppText style={{ color: theme.colors.onSurfaceVariant }}>
+                <AppText style={{ color: theme.colors.textSecondary }}>
                   {t('search.noResultsFound')}
                 </AppText>
               </View>

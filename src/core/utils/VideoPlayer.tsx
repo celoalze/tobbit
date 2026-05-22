@@ -78,7 +78,7 @@ export function UniversalVideoPlayer({
 
   // 2. Playback State Management
   const [userPaused, setUserPaused] = useState(false);
-  const [isMuted, setIsMuted] = useState(false); // Default to unmuted (or muted if autoplay requires it)
+  const [isMuted, setIsMuted] = useState(false); // Default to unmuted
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -192,7 +192,6 @@ export function UniversalVideoPlayer({
     }
   }, [effectivePaused, isMuted]);
 
-
   // 7. Progress Tracking
   useEffect(() => {
     if (!onProgressUpdate) return;
@@ -218,24 +217,12 @@ export function UniversalVideoPlayer({
     return () => clearInterval(interval);
   }, [onProgressUpdate, shouldUseWebHls, videoPlayer, effectivePaused, isActive]);
 
-  // Loading State helper (native)
-  const isBuffering = !shouldUseWebHls && isLoadingUrl; // Simplified
-
-  // Render Content
-  let content: React.ReactNode = null;
-
-  if (playerError) {
-    content = (
-      <View style={{ ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center', zIndex: 5 }}>
-        <Icon name="alert-circle" size="xl" color={theme.colors.error} />
-        <AppText style={{ color: 'white', marginTop: 8 }}>{playerError}</AppText>
-      </View>
-    );
-  } else if (Platform.OS === 'web' && shouldUseWebHls) {
+  let content;
+  if (shouldUseWebHls) {
     content = (
       <video
         ref={htmlVideoRef}
-        style={{ width: '100%', height: '100%', objectFit: 'contain' } as any}
+        style={{ width: '100%', height: '100%', objectFit: 'contain' }}
         playsInline
         muted={isMuted}
       />
@@ -287,7 +274,7 @@ export function UniversalVideoPlayer({
             justifyContent: 'center',
           }}>
             <Icon
-              name={isMuted ? "volume-off" : "volume-high"}
+              name={isMuted ? "speaker-off" : "speaker2"}
               size="sm"
               color="white"
             />
@@ -299,4 +286,5 @@ export function UniversalVideoPlayer({
     </View>
   );
 }
+
 export default UniversalVideoPlayer;

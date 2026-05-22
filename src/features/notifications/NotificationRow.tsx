@@ -86,7 +86,7 @@ const NotificationRow = ({ notification }: Props) => {
       const text = (post.record as any).text;
       if (!text) return null;
       return (
-        <AppText variant="body" style={{ color: theme.colors.textMuted }} numberOfLines={2}>
+        <AppText variant="body" style={{ color: theme.colors.textSecondary }} numberOfLines={2}>
           "{text}"
         </AppText>
       );

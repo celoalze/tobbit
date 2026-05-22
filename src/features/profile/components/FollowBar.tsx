@@ -80,8 +80,7 @@ export const FollowBar: React.FC<FollowBarProps> = ({ profile }) => {
                     onPress={handleFollow}
                     loading={followMutation.isPending}
                     disabled={followMutation.isPending}
-                    style={isDesktop ? styles.buttonDesktop : styles.buttonMobile}
-                    contentStyle={{ height: 44 }}
+                    style={StyleSheet.flatten([isDesktop ? styles.buttonDesktop : styles.buttonMobile, { height: 44 }])}
                 />
             </View>
         </View>

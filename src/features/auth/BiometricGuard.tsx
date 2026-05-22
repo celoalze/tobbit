@@ -90,7 +90,7 @@ export function BiometricGuard({ children }: { children: React.ReactNode }) {
   if (session && isSupported && biometricsEnabled === true && !isUnlocked) {
       return (
           <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-              <Icon name="lock" size={64} color={theme.colors.primary} />
+              <Icon name="fingerprint" size={64} color={theme.colors.primary} />
               <View style={{ height: 20 }} />
               <AppText variant="h2" align="center">{t('auth.lockedTitle')}</AppText>
               <AppText variant="body" color={theme.colors.textSecondary} align="center" style={{ marginBottom: 30 }}>

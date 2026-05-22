@@ -61,7 +61,7 @@ export const ActivitySubscriptionModal = ({
   const handleSave = () => {
     mutate(
       {
-        profile,
+        profile: profile as any,
         activitySubscription: {
           post: state.post,
           reply: state.reply,

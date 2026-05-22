@@ -126,7 +126,7 @@ export function ProfileFeed({
     variant = 'card',
     onScroll,
     feedRef, // Custom prop for ref
-}: FeedProps & { feedRef?: React.RefObject<ProfileFeedRef> }) {
+}: FeedProps & { feedRef?: React.RefObject<ProfileFeedRef | null> }) {
     const { listRef, onViewableItemsChanged: onReadViewableItemsChanged } = useReadTracking(type === 'author' ? authorDid ?? null : null);
 
     // Expose method via custom ref prop
@@ -542,7 +542,6 @@ export function ProfileFeed({
             data={posts}
             keyExtractor={(item: ProfileFeedItem) => item.id}
             renderItem={renderItem}
-            estimatedItemSize={80} // ProfileRow height average
             ListHeaderComponent={ListHeaderComponent}
             ListEmptyComponent={renderEmptyComponent}
             refreshControl={

@@ -49,7 +49,7 @@ export default function OAuthCallback() {
             }
 
             try {
-                window.localStorage?.setItem(
+                (window as any).localStorage?.setItem(
                     OAUTH_STORAGE_KEY,
                     JSON.stringify({ url, serviceUrl, ts: Date.now() })
                 );
@@ -75,7 +75,7 @@ export default function OAuthCallback() {
                 } else if (hasCode) {
                     // Redirect flow (Opener lost or blocked). Notify main window and close.
                     const url = window.location.href;
-                    const storedServiceUrl = window.localStorage?.getItem(OAUTH_SERVICE_KEY);
+                    const storedServiceUrl = (window as any).localStorage?.getItem(OAUTH_SERVICE_KEY);
                     const notified = notifyMainWindow(url, storedServiceUrl);
                     if (notified) {
                         setStatus("Login complete. Closing...");
@@ -110,7 +110,7 @@ export default function OAuthCallback() {
 
     return (
         <Screen style={styles.container}>
-            <Spinner size="large" />
+            <Spinner />
             <AppText variant="body" style={styles.text}>
                 {status}
             </AppText>

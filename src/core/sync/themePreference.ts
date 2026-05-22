@@ -83,7 +83,7 @@ export const getStoredThemePreference = async (): Promise<StoredThemeConfig | nu
 
     // Return whatever we have stored
     return {
-      mode: (mode === 'off' || mode === 'on' || mode === 'system') ? mode : null,
+      mode: (mode === 'off' || mode === 'on' || mode === 'system') ? mode : "system",
       palette,
       fontScale,
     };

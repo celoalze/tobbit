@@ -40,7 +40,7 @@ async function getDPoPKeyPair(options?: { jkt?: string; forceNew?: boolean }): P
   if (privateJwkString) {
     try {
       const jwk = JSON.parse(privateJwkString);
-      const privateKey = await importJWK(jwk, 'ES256');
+      const privateKey = (await importJWK(jwk, 'ES256')) as CryptoKey;
       const { d, ...publicJwk } = jwk; // Derive public JWK by removing private 'd' param
       const jkt = options?.jkt ?? await calculateJwkThumbprint(publicJwk, 'sha256');
       return { privateKey, publicJwk, jkt };
@@ -56,7 +56,7 @@ async function getDPoPKeyPair(options?: { jkt?: string; forceNew?: boolean }): P
 
   // Generate new key
   // Fix: Must be extractable for DPoP usage (exportJWK)
-  const { privateKey } = await generateKeyPair('ES256', { extractable: true });
+  const { privateKey } = (await generateKeyPair('ES256', { extractable: true })) as { privateKey: CryptoKey };
   const jwk = await exportJWK(privateKey);
   // Explicitly destructure to ensure we don't leak private key if the spread behaves unexpectedly
   const publicJwk = {
@@ -646,7 +646,7 @@ export async function applyOAuthToAgent(agent: BskyAgent, dpopJkt?: string) {
 
             // Retry original request with NEW token
             // We need to pass the new token explicitly because headers object is stale
-            response = await performRequest(nextNonce, newToken.access_token);
+            response = await performRequest(nextNonce || undefined, newToken.access_token);
 
           } catch (refreshErr) {
             console.error('[OAuth] Parse/Refresh failed:', refreshErr);

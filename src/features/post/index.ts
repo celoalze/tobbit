@@ -1,2 +1,1 @@
-export { default } from './test';
-
+export * from './PostScreen';

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dimensions } from 'react-native';
+import { Dimensions, Linking } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { Modal, Portal } from '@/design/components/dialogs';
 import { Button } from '@/design/components/buttons';
@@ -27,7 +27,7 @@ export const LoginModal = () => {
 
     const handleCreateAccount = () => {
         closeModal();
-        router.push(BSKY_APP_BASE); // Redirect to Bluesky signup for now
+        Linking.openURL(BSKY_APP_BASE); // Redirect to Bluesky signup for now
     };
 
     return (
@@ -42,7 +42,7 @@ export const LoginModal = () => {
             >
                 <Row justify="flex-end" style={{ marginBottom: spacing.sm }}>
                     <IconButton
-                        icon="DismissIcon"
+                        icon="dismiss"
                         size={24}
                         onPress={closeModal}
                     />
@@ -67,20 +67,18 @@ export const LoginModal = () => {
 
                     <Stack style={{ width: '100%' }} gap="md">
                         <Button
-                            variant="filled"
+                            variant="primary"
                             onPress={handleLoginNavigation}
                             fullWidth
-                        >
-                            {t('auth.login')}
-                        </Button>
+                            label={t('auth.login')}
+                        />
 
                         <Button
-                            variant="outlined"
+                            variant="outline"
                             onPress={handleCreateAccount}
                             fullWidth
-                        >
-                            {t('auth.createAccount')}
-                        </Button>
+                            label={t('auth.createAccount')}
+                        />
                     </Stack>
                 </Stack>
             </Modal>

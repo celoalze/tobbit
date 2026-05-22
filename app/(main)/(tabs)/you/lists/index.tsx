@@ -49,7 +49,7 @@ export default function ListsScreen() {
             );
             const results = await Promise.all(promises);
             const mapped = results.filter(Boolean);
-            return pinnedUris.map(uri => mapped.find(l => l.uri === uri)).filter(Boolean);
+            return pinnedUris.map(uri => mapped.find((l: any) => l?.uri === uri)).filter(Boolean);
         },
         enabled: !!agent && !!pinnedUris && pinnedUris.length > 0
     });
@@ -59,8 +59,9 @@ export default function ListsScreen() {
         const visibleIndex = pinnedLists.findIndex((l: any) => l.uri === uri);
         if (visibleIndex === -1) return;
         const targetVisibleIndex = direction === 'up' ? visibleIndex - 1 : visibleIndex + 1;
-        if (targetVisibleIndex < 0 || targetVisibleIndex >= pinnedLists.length) return;
-        const targetUri = pinnedLists[targetVisibleIndex].uri;
+        if (targetVisibleIndex < 0 || targetVisibleIndex >= (pinnedLists as any[]).length) return;
+        const targetUri = (pinnedLists as any[])[targetVisibleIndex]?.uri;
+        if (!targetUri) return;
         const fromRealIndex = pinnedUris.indexOf(uri);
         const toRealIndex = pinnedUris.indexOf(targetUri);
         if (fromRealIndex === -1 || toRealIndex === -1) return;
@@ -86,7 +87,7 @@ export default function ListsScreen() {
                     />
                 ) : (
                     <View style={{ width: 40, height: 40, borderRadius: 4, marginRight: spacing.md, backgroundColor: theme.colors.surfaceVariant, alignItems: 'center', justifyContent: 'center' }}>
-                        <Icon name="ListIcon" size={20} color={theme.colors.textSecondary} />
+                        <Icon name="list" size={20} color={theme.colors.textSecondary} />
                     </View>
                 )}
 
@@ -101,21 +102,21 @@ export default function ListsScreen() {
                     {isPinned && index !== undefined && (
                         <>
                             <IconButton
-                                icon="ArrowUpIcon"
+                                icon="arrow-up"
                                 size={20}
                                 disabled={index === 0}
                                 onPress={() => handleReorder(item.uri, 'up')}
                             />
                             <IconButton
-                                icon="ArrowDownIcon"
+                                icon="arrow-down"
                                 size={20}
-                                disabled={!pinnedLists || index === (pinnedLists.length - 1)}
+                                disabled={!pinnedLists || index === ((pinnedLists as any[]).length - 1)}
                                 onPress={() => handleReorder(item.uri, 'down')}
                             />
                         </>
                     )}
                     <IconButton
-                        icon={isPinned ? "PinIcon" : "PinOffIcon"}
+                        icon={isPinned ? "pin" : "pin-off"}
                         size={20}
                         onPress={() => togglePin.mutate(item.uri)}
                     />
@@ -190,7 +191,7 @@ export default function ListsScreen() {
                     shadowRadius: 4,
                 }}
             >
-                <Icon name="AddIcon" size={24} color={theme.colors.onPrimary} />
+                <Icon name="add" size={24} color={theme.colors.onPrimary} />
             </TouchableOpacity>
         </Screen>
     );

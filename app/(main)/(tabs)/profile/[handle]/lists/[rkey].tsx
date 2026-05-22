@@ -16,7 +16,7 @@ import { Icon } from '@/design/components/icons';
 import { IconButton } from '@/design/components/buttons';
 import { Menu, MenuItem } from '@/design/components/menus';
 import { Modal, Portal } from '@/design/components/dialogs';
-import { Searchbar } from '@/design/components/search';
+import { SearchBar } from '@/design/components/search';
 import { Avatar } from '@/design/components/icons';
 import { useListMembers } from '@/features/list/hooks/useListMembers';
 import { usePinnedItems } from '@/features/list/hooks/usePinnedItems';
@@ -48,12 +48,13 @@ export default function ListDetailsScreen() {
         queryFn: async () => {
             if (!agent || !handle) return null;
             const res = await agent.getProfile({ actor: handle });
+            if (res.data) {
+                upsertProfileCache(res.data);
+            }
             return res.data;
         },
         enabled: !!agent && !!handle,
-        placeholderData: () => queryClient.getQueryData(['profile', handle]),
-        keepPreviousData: true,
-        onSuccess: (data) => upsertProfileCache(data),
+        placeholderData: (prev) => prev ?? (queryClient.getQueryData(['profile', handle]) as any),
     });
 
     useEffect(() => {
@@ -143,7 +144,7 @@ export default function ListDetailsScreen() {
                         <Avatar uri={list.avatar} size={32} />
                     ) : (
                         <View style={{ width: 32, height: 32, borderRadius: 4, backgroundColor: theme.colors.surfaceVariant, alignItems: 'center', justifyContent: 'center' }}>
-                            <Icon name="ListIcon" size={16} color={theme.colors.textSecondary} />
+                            <Icon name="list" size={16} color={theme.colors.textSecondary} />
                         </View>
                     )
                 }
@@ -153,7 +154,7 @@ export default function ListDetailsScreen() {
                     <Row align="center">
                         {resolvedUri && isOwner && (
                             <IconButton
-                                icon="PersonAddIcon"
+                                icon="person-add"
                                 size={24}
                                 onPress={() => setAddMemberModalVisible(true)}
                             />
@@ -163,20 +164,20 @@ export default function ListDetailsScreen() {
                             onDismiss={() => setMenuVisible(false)}
                             anchor={
                                 <IconButton
-                                    icon="MoreVerticalIcon"
+                                    icon="more-vertical"
                                     size={24}
                                     onPress={() => setMenuVisible(true)}
                                 />
                             }
                         >
-                            <MenuItem onPress={handleCopyLink} title={t('lists.copyLink')} icon="CopyIcon" />
+                            <MenuItem onPress={handleCopyLink} title={t('lists.copyLink')} leadingIcon="copy" />
                             {isOwner ? (
                                 <>
-                                    <MenuItem onPress={() => { }} title={t('lists.edit')} icon="EditIcon" />
-                                    <MenuItem onPress={handleDelete} title={t('lists.delete')} icon="DeleteIcon" />
+                                    <MenuItem onPress={() => { }} title={t('lists.edit')} leadingIcon="edit" />
+                                    <MenuItem onPress={handleDelete} title={t('lists.delete')} leadingIcon="delete" />
                                 </>
                             ) : (
-                                <MenuItem onPress={() => { }} title={t('lists.report')} icon="FlagIcon" />
+                                <MenuItem onPress={() => { }} title={t('lists.report')} leadingIcon="flag" />
                             )}
                         </Menu>
                     </Row>
@@ -219,7 +220,7 @@ export default function ListDetailsScreen() {
                     <View style={{ flex: 1, maxHeight: '80%' }}>
                         <View style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: theme.colors.outlineVariant }}>
                             <AppText variant="h3" style={{ marginBottom: 8 }}>{t('lists.addMember')}</AppText>
-                            <Searchbar
+                            <SearchBar
                                 placeholder={t('lists.searchUsers')}
                                 onChangeText={(text) => {
                                     setSearchQuery(text);
@@ -243,7 +244,7 @@ export default function ListDetailsScreen() {
                             )}
                         </View>
                         <View style={{ padding: 8, alignItems: 'flex-end' }}>
-                            <IconButton icon="DismissIcon" size={24} onPress={() => setAddMemberModalVisible(false)} />
+                            <IconButton icon="dismiss" size={24} onPress={() => setAddMemberModalVisible(false)} />
                         </View>
                     </View>
                 </Modal>

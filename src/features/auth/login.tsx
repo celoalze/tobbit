@@ -21,7 +21,7 @@ const LoginScreen = () => {
 
   const [handle, setHandle] = useState('');
   const [password, setPassword] = useState('');
-  const [serviceUrl, setServiceUrl] = useState(DEFAULT_PDS);
+  const [serviceUrl, setServiceUrl] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

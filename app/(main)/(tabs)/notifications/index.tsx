@@ -35,7 +35,7 @@ const NotificationsScreenComponent = () => {
   );
 
   return (
-    <Screen contentContainerStyle={{ flex: 1, backgroundColor: theme.colors.background }}>
+    <Screen style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <SeoHead
         title={`${t('navigation.notifications')} - ${APP_NAME}`}
         description={t('notifications.seoDescription')}

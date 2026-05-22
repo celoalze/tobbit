@@ -46,7 +46,6 @@ export interface ProfileCardProps {
     onRemoveUser?: (user: User) => void;
     showFollowButton?: boolean;
     isPending?: boolean;
-    t: (key: string, defaultValue?: string) => string;
 }
 
 export interface ProfileListProps {
@@ -79,10 +78,10 @@ export const ProfileCard = memo(({
     onFollowToggle,
     onRemoveUser,
     showFollowButton = true,
-    isPending,
-    t
+    isPending
 }: ProfileCardProps) => {
     const { theme } = useAppTheme();
+    const { t } = useTranslation();
 
     return (
         <TouchableRipple
@@ -231,7 +230,7 @@ export function ProfileList({
             };
 
             ["profile-followers", "profile-following"].forEach((prefix) => {
-                const queries = queryClient.getQueriesData().filter(
+                const queries = queryClient.getQueriesData({}).filter(
                     ([key]) => Array.isArray(key) && key[0] === prefix
                 );
                 queries.forEach(([key, qData]) => {
@@ -310,11 +309,10 @@ export function ProfileList({
                 onFollowToggle={handleFollowToggle}
                 onRemoveUser={onRemoveUser}
                 showFollowButton={showFollowButton && !!agent}
-                t={t}
                 isPending={pendingDid === user.did && followMutation.isPending}
             />
         );
-    }, [agent, followMutation.isPending, handleFollowToggle, handleUserPress, onRemoveUser, pendingDid, showFollowButton, t]);
+    }, [agent, followMutation.isPending, handleFollowToggle, handleUserPress, onRemoveUser, pendingDid, showFollowButton]);
 
     const renderEmpty = useCallback(() => {
         if (ListEmptyComponent) {
@@ -354,7 +352,6 @@ export function ProfileList({
                 data={users}
                 renderItem={renderUser}
                 keyExtractor={(item) => item.did}
-                estimatedItemSize={variant === 'grid' ? 180 : 80}
                 getItemType={(item) => 'user'}
                 numColumns={variant === 'grid' ? numColumns : 1}
                 contentContainerStyle={[

@@ -264,11 +264,11 @@ export function getPostPath(handle: string, postId: string): string {
  * Use this when you specifically want to link to the external network.
  */
 export function getExternalProfileUrl(handle: string): string {
-    return `${WEB_APP_BASE}/profile/${handle}`;
+    return `${BASE_URL}/profile/${handle}`;
 }
 
 export function getExternalPostUrl(handle: string, postId: string): string {
-    return `${WEB_APP_BASE}/profile/${handle}/post/${postId}`;
+    return `${BASE_URL}/profile/${handle}/post/${postId}`;
 }
 
 /**

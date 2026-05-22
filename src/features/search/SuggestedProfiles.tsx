@@ -1,15 +1,11 @@
-import React, { useCallback } from 'react';
-import { View } from 'react-native';
+import React from 'react';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSuggestedFollows } from '@/features/search/hooks/useSuggestedFollows';
-import { User, ProfileListProps, ProfileCard } from '@/features/user';
 import { Stack, List } from '@/design/components/lists';
 import { AppText } from '@/design/components/typography/AppText';
 import { spacing } from '@/design/tokens/spacing';
 import { Button } from '@/design/components/buttons';
-import { useTheme } from '@/design/theme';
-import { formatNumber } from '@/core/utils';
 import { getProfilePath } from '@/core/config';
 
 interface SuggestedProfilesProps {
@@ -22,7 +18,6 @@ export const SuggestedProfiles = React.memo(({ variant = 'list', limit = 5, onFo
     const { t } = useTranslation();
     const router = useRouter();
     const { data: suggestions } = useSuggestedFollows(limit);
-    const { theme } = useTheme();
 
     if (!suggestions || suggestions.length === 0) {
         return null;

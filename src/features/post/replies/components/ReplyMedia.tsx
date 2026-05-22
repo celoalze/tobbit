@@ -35,7 +35,7 @@ export const ReplyMedia = React.memo(function ReplyMedia({
             <TouchableOpacity
                 onPress={onPress}
                 activeOpacity={0.8}
-                style={[styles.container, { backgroundColor: theme.colors.surfaceVariant }]}
+                style={[styles.container, { backgroundColor: theme.colors.surface }]}
                 accessibilityRole="button"
                 accessibilityLabel="Video thumbnail, tap to play"
             >
@@ -60,7 +60,7 @@ export const ReplyMedia = React.memo(function ReplyMedia({
             <TouchableOpacity
                 onPress={onPress}
                 activeOpacity={0.8}
-                style={[styles.container, { backgroundColor: theme.colors.surfaceVariant }]}
+                style={[styles.container, { backgroundColor: theme.colors.surface }]}
                 accessibilityRole="image"
                 accessibilityLabel={images[0].alt || "Image attachment"}
             >
@@ -80,7 +80,7 @@ export const ReplyMedia = React.memo(function ReplyMedia({
             <TouchableOpacity
                 onPress={onPress}
                 activeOpacity={0.8}
-                style={[styles.container, { backgroundColor: theme.colors.surfaceVariant }]}
+                style={[styles.container, { backgroundColor: theme.colors.surface }]}
                 accessibilityRole="button"
                 accessibilityLabel={`Gallery with ${images.length} images`}
             >

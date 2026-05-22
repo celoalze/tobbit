@@ -45,7 +45,7 @@ interface SessionContextType {
   unreadCounts: UnreadCounts;
   loading: boolean;
   login: (handleOrEmail: string, appPasword: string, serviceUrl?: string) => Promise<void>;
-  loginOAuth: (serviceUrl?: string) => Promise<void>;
+  loginOAuth: (handle?: string, serviceUrlOverride?: string) => Promise<void>;
   completeOAuth: (token: TokenResponse) => Promise<void>;
   logout: () => Promise<void>;
   setReadState: (did: string, lastRead: string, lastReadUri: string) => void;
@@ -469,8 +469,26 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
   }, [agent]);
 
   const login = async (handleOrEmail: string, appPasword: string, serviceUrl?: string) => {
+    let finalServiceUrl = serviceUrl;
+    if (!finalServiceUrl) {
+      if (handleOrEmail.includes('@') && !handleOrEmail.startsWith('@')) {
+         finalServiceUrl = DEFAULT_PDS;
+      } else {
+         try {
+           const cleanHandle = handleOrEmail.replace(/^@/, '');
+           const res = await adapter.publicAgent.resolveHandle({ handle: cleanHandle });
+           if (res.data.did) {
+             const pdsUrl = await resolvePdsEndpointForDid(res.data.did);
+             finalServiceUrl = pdsUrl || DEFAULT_PDS;
+           }
+         } catch (e) {
+           console.warn('[Session] Handle resolution failed, falling back to DEFAULT_PDS', e);
+           finalServiceUrl = DEFAULT_PDS;
+         }
+      }
+    }
     try {
-      const sessionData = await adapter.login(handleOrEmail, appPasword, serviceUrl);
+      const sessionData = await adapter.login(handleOrEmail, appPasword, finalServiceUrl);
 
       // Update local state
       setSession(sessionData as Session);
@@ -544,8 +562,23 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
   };
 
 
-  const loginOAuth = async (serviceUrl?: string) => {
-    const endpoints = getOAuthEndpoints(serviceUrl || DEFAULT_PDS || PUBLIC_PDS);
+  const loginOAuth = async (handle?: string, serviceUrlOverride?: string) => {
+    let finalServiceUrl = serviceUrlOverride || DEFAULT_PDS || PUBLIC_PDS;
+    
+    if (handle && !serviceUrlOverride) {
+      try {
+        const cleanHandle = handle.replace(/^@/, '');
+        const res = await adapter.publicAgent.resolveHandle({ handle: cleanHandle });
+        if (res.data.did) {
+          const pdsUrl = await resolvePdsEndpointForDid(res.data.did);
+          if (pdsUrl) finalServiceUrl = pdsUrl;
+        }
+      } catch (e) {
+        console.warn('[Session] OAuth Handle resolution failed', e);
+      }
+    }
+
+    const endpoints = getOAuthEndpoints(finalServiceUrl);
     const token = await authorizeWithPKCE({
       authorizationEndpoint: endpoints.authorizationEndpoint,
       pushedAuthorizationRequestEndpoint: endpoints.parEndpoint,
@@ -558,7 +591,7 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
   const logout = async () => {
     await adapter.logout();
     setSession(null);
-    setReadStateInternal({});
+    setReadStateInternal({ channels: {} });
     setUnreadCounts({});
     await StorageService.general.removeItem(READ_STATE_PENDING_KEY);
     queryClient.clear();

@@ -56,12 +56,12 @@ export default function ProfileDetailsPage() {
         queryFn: async () => {
             if (!actor || !api) return null;
             const { data } = await api.getProfile({ actor });
-            return data as AppBskyActorDefs.ProfileViewDetailed;
+            const detailed = data as AppBskyActorDefs.ProfileViewDetailed;
+            upsertProfileCache(detailed);
+            return detailed;
         },
         enabled: !!actor && !!api,
-        placeholderData: () => queryClient.getQueryData(['profile', actor]) as AppBskyActorDefs.ProfileViewDetailed | undefined,
-        keepPreviousData: true,
-        onSuccess: (data) => upsertProfileCache(data),
+        placeholderData: (prev) => prev ?? (queryClient.getQueryData(['profile', actor]) as AppBskyActorDefs.ProfileViewDetailed | undefined),
     });
 
     const profileIsPartial = !!profile && (
@@ -144,7 +144,7 @@ export default function ProfileDetailsPage() {
             {/* Header with close button */}
             <View style={[styles.header, { borderBottomColor: theme.colors.border }]}>
                 <TouchableOpacity onPress={handleClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                    <Icon name="DismissIcon" size={24} color={theme.colors.textPrimary} />
+                    <Icon name="dismiss" size={24} color={theme.colors.textPrimary} />
                 </TouchableOpacity>
                 <AppText variant="h4" style={{ marginLeft: spacing.md }}>
                     {t('profile.profileDetails')}
@@ -178,7 +178,7 @@ export default function ProfileDetailsPage() {
                         <TouchableOpacity
                             style={[styles.actionButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}
                         >
-                            <Icon name="CheckmarkIcon" size={20} color={theme.colors.primary} />
+                            <Icon name="checkmark" size={20} color={theme.colors.primary} />
                             <AppText variant="label" style={{ marginTop: spacing.xs }}>
                                 {t('profile.following')}
                             </AppText>
@@ -189,7 +189,7 @@ export default function ProfileDetailsPage() {
                         style={[styles.actionButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}
                         onPress={handleShare}
                     >
-                        <Icon name="ShareIcon" size={20} color={theme.colors.textPrimary} />
+                        <Icon name="share" size={20} color={theme.colors.textPrimary} />
                         <AppText variant="label" style={{ marginTop: spacing.xs }}>
                             {t('common.share')}
                         </AppText>
@@ -199,7 +199,7 @@ export default function ProfileDetailsPage() {
                         style={[styles.actionButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}
                         onPress={handleCopyLink}
                     >
-                        <Icon name="LinkIcon" size={20} color={theme.colors.textPrimary} />
+                        <Icon name="link" size={20} color={theme.colors.textPrimary} />
                         <AppText variant="label" style={{ marginTop: spacing.xs }}>
                             {t('common.copyLink')}
                         </AppText>
@@ -229,7 +229,7 @@ export default function ProfileDetailsPage() {
                         onPress={() => setIsMuted(!isMuted)}
                     >
                         <Row align="center" gap="sm" style={{ flex: 1 }}>
-                            <Icon name="AlertIcon" size={24} color={theme.colors.textPrimary} />
+                            <Icon name="alert" size={24} color={theme.colors.textPrimary} />
                             <AppText variant="body">{t('profile.muteNotifications')}</AppText>
                         </Row>
                         <Switch value={isMuted} onValueChange={setIsMuted} />
@@ -240,7 +240,7 @@ export default function ProfileDetailsPage() {
                         onPress={() => actor && router.push(`${getProfilePath(actor)}/followers` as any)}
                     >
                         <Row align="center" gap="sm" style={{ flex: 1 }}>
-                            <Icon name="PeopleIcon" size={24} color={theme.colors.textPrimary} />
+                            <Icon name="people" size={24} color={theme.colors.textPrimary} />
                             <Stack gap="xxs">
                                 <AppText variant="body">{t('profile.followers')}</AppText>
                                 <AppText variant="caption" color={theme.colors.textSecondary}>
@@ -248,7 +248,7 @@ export default function ProfileDetailsPage() {
                                 </AppText>
                             </Stack>
                         </Row>
-                        <Icon name="ChevronRightIcon" size={24} color={theme.colors.textSecondary} />
+                        <Icon name="chevron-right" size={24} color={theme.colors.textSecondary} />
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -256,7 +256,7 @@ export default function ProfileDetailsPage() {
                         onPress={() => actor && router.push(`${getProfilePath(actor)}/following` as any)}
                     >
                         <Row align="center" gap="sm" style={{ flex: 1 }}>
-                            <Icon name="PeopleIcon" size={24} color={theme.colors.textPrimary} />
+                            <Icon name="people" size={24} color={theme.colors.textPrimary} />
                             <Stack gap="xxs">
                                 <AppText variant="body">{t('profile.following')}</AppText>
                                 <AppText variant="caption" color={theme.colors.textSecondary}>
@@ -264,7 +264,7 @@ export default function ProfileDetailsPage() {
                                 </AppText>
                             </Stack>
                         </Row>
-                        <Icon name="ChevronRightIcon" size={24} color={theme.colors.textSecondary} />
+                        <Icon name="chevron-right" size={24} color={theme.colors.textSecondary} />
                     </TouchableOpacity>
                 </View>
 
@@ -272,7 +272,7 @@ export default function ProfileDetailsPage() {
                 <View style={styles.dangerSection}>
                     {isFollowing && (
                         <TouchableOpacity style={styles.dangerRow} onPress={handleUnfollow}>
-                            <Icon name="SignOutIcon" size={24} color={theme.colors.error} />
+                            <Icon name="sign-out" size={24} color={theme.colors.error} />
                             <AppText variant="body" color={theme.colors.error} style={{ marginLeft: spacing.sm }}>
                                 {t('profile.unfollow')}
                             </AppText>
@@ -280,7 +280,7 @@ export default function ProfileDetailsPage() {
                     )}
 
                     <TouchableOpacity style={styles.dangerRow}>
-                        <Icon name="FlagIcon" size={24} color={theme.colors.error} />
+                        <Icon name="flag" size={24} color={theme.colors.error} />
                         <AppText variant="body" color={theme.colors.error} style={{ marginLeft: spacing.sm }}>
                             {t('profile.report')}
                         </AppText>
@@ -293,7 +293,7 @@ export default function ProfileDetailsPage() {
     // Desktop: Side-by-side layout (Profile | Details)
     if (isDesktop) {
         return (
-            <View style={styles.desktopContainer}>
+            <View style={[styles.desktopContainer, { backgroundColor: theme.colors.background }]}>
                 <SeoHead title={seoTitle} />
 
                 {/* Column 2: Profile Content */}
@@ -302,18 +302,20 @@ export default function ProfileDetailsPage() {
                         actor={actor!}
                         profile={profile}
                         profileIsLoading={isLoading}
-                        headerComponent={
-                            <Header
-                                title={profile?.handle ?? actor}
-                                showBackButton={true}
-                                rightActions={[
-                                    {
-                                        icon: 'information-outline',
-                                        onPress: () => { }, // Already on details
-                                    }
-                                ]}
-                            />
-                        }
+                        {...{
+                            headerComponent: (
+                                <Header
+                                    title={profile?.handle ?? actor}
+                                    showBackButton={true}
+                                    rightActions={[
+                                        {
+                                            icon: 'info' as any,
+                                            onPress: () => { }, // Already on details
+                                        }
+                                    ]}
+                                />
+                            )
+                        } as any}
                     />
                 </View>
 

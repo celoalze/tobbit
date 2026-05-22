@@ -12,7 +12,7 @@ import { useTheme } from '@/design/theme';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
 import { fontSize } from '@/design/tokens/typography';
-import { SearchIcon, CloseIcon } from '@/design/tokens/iconography';
+import { SearchIcon } from '@/design/tokens/iconography';
 import { IconButton } from '@/design/components/buttons';
 
 export interface SearchBarProps {
@@ -25,6 +25,7 @@ export interface SearchBarProps {
     style?: ViewStyle;
     inputStyle?: TextStyle;
     editable?: boolean;
+    onSubmitEditing?: () => void;
 }
 
 export const SearchBar = ({
@@ -37,6 +38,7 @@ export const SearchBar = ({
     style,
     inputStyle,
     editable = true,
+    onSubmitEditing,
 }: SearchBarProps) => {
     const theme = useTheme();
     const inputRef = useRef<RNTextInput>(null);
@@ -52,7 +54,7 @@ export const SearchBar = ({
             style={[
                 styles.container,
                 {
-                    backgroundColor: theme.colors.surfaceVariant,
+                    backgroundColor: theme.colors.surface,
                     borderRadius: radius.full,
                 },
                 style,
@@ -79,6 +81,8 @@ export const SearchBar = ({
                 autoFocus={autoFocus}
                 editable={editable}
                 selectionColor={theme.colors.primary}
+                onSubmitEditing={onSubmitEditing}
+                returnKeyType="search"
             />
 
             <View style={styles.trailingContainer}>
@@ -86,12 +90,11 @@ export const SearchBar = ({
                     <ActivityIndicator size="small" color={theme.colors.primary} />
                 ) : value.length > 0 ? (
                     <IconButton
-                        icon={CloseIcon}
+                        icon="dismiss"
                         size={20}
                         onPress={handleClear}
-                        color={theme.colors.textSecondary}
+                        iconColor={theme.colors.textSecondary}
                         accessibilityLabel="Clear search"
-                        accessibilityRole="button"
                     />
                 ) : null}
             </View>

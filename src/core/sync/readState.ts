@@ -1,7 +1,6 @@
 import { BskyAgent } from "@atproto/api";
 
 // The shape of the read state object
-// The shape of the read state object
 export type ChannelState = {
   lastRead: string; // ISO string of the last read post's indexedAt
   lastReadUri: string; // URI of the last read post
@@ -48,10 +47,10 @@ export const loadReadState = async (agent: BskyAgent): Promise<ReadState> => {
         console.log('[ReadState] No remote record found (404), starting fresh.');
       }
     }
-    return {};
+    return { channels: {} };
   } catch (error) {
     console.error('Failed to load read state:', error);
-    return {};
+    return { channels: {} };
   }
 };
 
@@ -70,12 +69,12 @@ export const loadReadStateRecord = async (
     if (raw && typeof raw === 'object' && 'state' in raw) {
       return { state: raw.state as ReadState, updatedAt: raw.updatedAt };
     }
-    return { state: {} };
+    return { state: { channels: {} } };
   } catch (e: any) {
     if (e.status !== 404) {
       console.warn('Error loading read state record from repo:', e);
     }
-    return { state: {} };
+    return { state: { channels: {} } };
   }
 };
 

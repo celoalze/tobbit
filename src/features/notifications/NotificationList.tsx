@@ -1,5 +1,5 @@
 import React, { useMemo, useCallback } from 'react';
-import { View, Platform, useWindowDimensions, RefreshControl } from 'react-native';
+import { View, Platform, useWindowDimensions, RefreshControl, ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { FlashList } from '@shopify/flash-list';
 import { useTheme } from '@/design/theme';
@@ -12,7 +12,7 @@ import { shouldKeepNotification } from '@/core/services/ContentFilterService';
 
 interface Props {
   selectedFilter: string;
-  ListHeaderComponent?: React.ReactNode;
+  ListHeaderComponent?: React.ReactElement | null;
 }
 
 const NotificationList = ({ selectedFilter, ListHeaderComponent }: Props) => {
@@ -43,15 +43,15 @@ const NotificationList = ({ selectedFilter, ListHeaderComponent }: Props) => {
   const showSidebar = Platform.OS === 'web' && width >= 1280;
   const sidebarWidth = 334;
 
-  const rowStyle = useMemo(() => {
+  const rowStyle = useMemo<ViewStyle | undefined>(() => {
     if (Platform.OS !== 'web') return undefined;
     return {
       width: '100%',
-      alignItems: 'center' as const,
+      alignItems: 'center',
     };
   }, []);
 
-  const contentStyle = useMemo(() => {
+  const contentStyle = useMemo<ViewStyle | undefined>(() => {
     if (Platform.OS !== 'web') return undefined;
     return {
       width: '100%',
@@ -115,7 +115,6 @@ const NotificationList = ({ selectedFilter, ListHeaderComponent }: Props) => {
       style={{ flex: 1 }}
       onEndReached={loadMore}
       onEndReachedThreshold={0.5}
-      estimatedItemSize={100}
       getItemType={(item) => 'notification'}
       ListHeaderComponent={
         ListHeaderComponent && Platform.OS === 'web' ? (

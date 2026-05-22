@@ -1,7 +1,7 @@
 // Custom useTheme Hook
 // Replaces react-native-paper's useTheme
 
-import { useContext, useMemo } from 'react';
+import { useContext } from 'react';
 import { ThemeContext } from './ThemeContext';
 import {
     lightColors,
@@ -60,6 +60,8 @@ export function createTheme(isDark: boolean, fontScale: FontScale = '0'): AppThe
             onError: '#FFFFFF',
             // Legacy compatibility
             outline: palette.border,
+            outlineVariant: palette.border,
+            surfaceVariant: palette.surface,
             scrim: isDark ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.3)',
             disabled: isDark ? '#444444' : '#e0e0e0',
             onDisabled: isDark ? '#888888' : '#a0a0a0',

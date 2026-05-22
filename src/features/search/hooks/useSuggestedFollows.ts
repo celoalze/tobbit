@@ -9,9 +9,9 @@ export function useSuggestedFollows(limit = 5) {
     return useQuery({
         queryKey: ['suggested-follows', limit, !!session],
         queryFn: async () => {
-            const cacheProfiles = (profiles: AppBskyActorDefs.ProfileView[]) => {
-                profiles.forEach((profile) => upsertProfileCache(profile));
-                return profiles;
+            const cacheProfiles = (profiles: (AppBskyActorDefs.ProfileView | AppBskyActorDefs.ProfileViewDetailed)[]) => {
+                profiles.forEach((profile) => upsertProfileCache(profile as any));
+                return profiles as AppBskyActorDefs.ProfileView[];
             };
             // If no session, go straight to generic suggestions
             if (!session) {

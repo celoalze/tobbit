@@ -32,10 +32,10 @@ export default function LanguagesSettingsScreen() {
               key={language.code}
               title={language.nativeName}
               description={language.name}
-              left={(props) => (
+              left={(props: any) => (
                 <Icon name="globe" size={props.size} color={theme.colors.textPrimary} style={props.style} />
               )}
-              right={(props) => (
+              right={(props: any) => (
                 <Icon
                   name={language.code === activeLanguage ? 'checkmark' : 'chevron-right'}
                   size={props.size}

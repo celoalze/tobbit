@@ -39,7 +39,7 @@ export const InboxProfileRow = React.memo(({ profile, onPress, rightElement, sub
                 style
             ]}
         >
-            <Row align="start" gap="sm">
+            <Row align="flex-start" gap="sm">
                 <Avatar uri={profile.avatar} size={48} />
 
                 <Stack
@@ -70,7 +70,7 @@ export const InboxProfileRow = React.memo(({ profile, onPress, rightElement, sub
                         <AppText
                             variant="body"
                             style={{
-                                color: (subtitle && isUnread !== false) ? theme.colors.text : theme.colors.textSecondary,
+                                color: (subtitle && isUnread !== false) ? theme.colors.textPrimary : theme.colors.textSecondary,
                                 fontSize: fontSize.md,
                                 flex: 1,
                                 lineHeight: 24,

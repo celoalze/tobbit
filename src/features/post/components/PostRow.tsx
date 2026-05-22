@@ -30,10 +30,10 @@ const getEmbedPreview = (embed: any) => {
 
     // Helper functions within scope or loose logic
     // We reuse the robust logic logic here
-    const hasImage = (e: any) => AppBskyEmbedImages.isView(e) || (e.$type === 'app.bsky.embed.images#view');
-    const hasVideo = (e: any) => AppBskyEmbedVideo.isView(e) || (e.$type === 'app.bsky.embed.video#view');
-    const hasExternal = (e: any) => AppBskyEmbedExternal.isView(e) || (e.$type === 'app.bsky.embed.external#view');
-    const hasRecordWithMedia = (e: any) => AppBskyEmbedRecordWithMedia.isView(e) || (e.$type === 'app.bsky.embed.recordWithMedia#view');
+    const hasImage = (e: any) => AppBskyEmbedImages.isView(e) || ((e as any)?.$type === 'app.bsky.embed.images#view');
+    const hasVideo = (e: any) => AppBskyEmbedVideo.isView(e) || ((e as any)?.$type === 'app.bsky.embed.video#view');
+    const hasExternal = (e: any) => AppBskyEmbedExternal.isView(e) || ((e as any)?.$type === 'app.bsky.embed.external#view');
+    const hasRecordWithMedia = (e: any) => AppBskyEmbedRecordWithMedia.isView(e) || ((e as any)?.$type === 'app.bsky.embed.recordWithMedia#view');
 
     if (hasImage(embed)) {
         thumb = embed.images?.[0]?.thumb;
@@ -73,7 +73,7 @@ export const PostRow = React.memo(({ profile, onPress, rightElement, subtitle, s
             return { ...raw, optimized, original: raw.thumb };
         }
 
-        return { ...raw, original: raw.thumb };
+        return { ...raw, optimized: undefined as string | undefined, original: raw.thumb };
     }, [embed]);
 
     return (
@@ -113,7 +113,7 @@ export const PostRow = React.memo(({ profile, onPress, rightElement, subtitle, s
                         <AppText
                             variant="body"
                             style={{
-                                color: subtitle ? theme.colors.text : theme.colors.textSecondary,
+                                color: subtitle ? theme.colors.textPrimary : theme.colors.textSecondary,
                                 fontSize: fontSize.sm,
                                 flex: 1,
                                 lineHeight: 24,

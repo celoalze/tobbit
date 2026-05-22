@@ -24,7 +24,7 @@ export const SimilarProfiles: React.FC<SimilarProfilesProps> = ({ did }) => {
     const router = useRouter();
     const { api, agent, session } = useSession();
     const [pendingDid, setPendingDid] = React.useState<string | null>(null);
-    const [profilesState, setProfilesState] = React.useState<AppBskyActorDefs.ProfileView[]>([]);
+    const [profilesState, setProfilesState] = React.useState<(AppBskyActorDefs.ProfileView & { followersCount?: number })[]>([]);
 
     const { data, isLoading } = useQuery({
         queryKey: ['similar-profiles', did],
@@ -42,7 +42,7 @@ export const SimilarProfiles: React.FC<SimilarProfilesProps> = ({ did }) => {
         refetchOnReconnect: false,
     });
 
-    const profiles = profilesState.length ? profilesState : (data?.suggestions ?? []);
+    const profiles = profilesState.length ? profilesState : ((data?.suggestions ?? []) as (AppBskyActorDefs.ProfileView & { followersCount?: number })[]);
     const canFollow = !!agent;
     const requiresLogin = !agent;
 

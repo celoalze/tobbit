@@ -29,7 +29,7 @@ function getAspectRatio(embed: any): number {
             ratio = 16 / 9;
         }
     } else if (AppBskyEmbedRecordWithMedia.isView(embed)) {
-        return getAspectRatio(embed.media);
+        return getAspectRatio((embed as any).media);
     }
 
     // Clamp ratio between 0.5 (tall vertical) and 2.0 (wide horizontal) to keep grid sane

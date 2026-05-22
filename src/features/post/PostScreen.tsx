@@ -63,7 +63,8 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
   // Helpers for Web Layout Centering
   // The outer view takes full width to allow scrollbar on the edge.
   // The inner view centers the content to max 600px.
-  const renderWebWrapper = useCallback((content: React.ReactNode) => {
+  const renderWebWrapper = useCallback((content: React.JSX.Element | null): React.JSX.Element | null => {
+    if (!content) return null;
     if (Platform.OS !== 'web') return content;
     return (
       <View style={{ width: '100%', alignItems: 'center' }}>
@@ -321,8 +322,8 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
     return renderWebWrapper(mainContent);
   }, [isLoadingReplies, replies, mainPostItem, t, theme.colors.border, theme.colors.textPrimary, theme.colors.textSecondary, renderWebWrapper]);
 
-  const renderItem = useCallback(({ item }: { item: any }) => {
-    let content = null;
+  const renderItem = useCallback(({ item }: { item: any }): React.JSX.Element | null => {
+    let content: React.JSX.Element | null = null;
 
     // Handle specific related posts types
     if (item._type === 'related-header') {
@@ -448,7 +449,6 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
             if (item._type) return item.id;
             return item.post?.uri ?? 'reply-unknown';
           }}
-          estimatedItemSize={200}
           getItemType={(item) => {
             if (item._type) return item._type;
             return 'reply';
@@ -460,9 +460,6 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
           onEndReachedThreshold={0.5}
           onScroll={handleScroll}
           scrollEventThrottle={16}
-          initialNumToRender={6}
-          maxToRenderPerBatch={6}
-          windowSize={9}
           removeClippedSubviews={Platform.OS !== 'web'}
         />
 

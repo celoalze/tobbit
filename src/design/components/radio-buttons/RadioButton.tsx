@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, ViewStyle, TextStyle, StyleProp } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { AppText } from '@/design/components/typography/AppText';
 import { spacing } from '@/design/tokens/spacing';
@@ -76,9 +76,10 @@ export function RadioButtonGroup({
         <View>
             {React.Children.map(children, (child) => {
                 if (React.isValidElement(child)) {
-                    return React.cloneElement(child as React.ReactElement<any>, {
-                        status: child.props.value === value ? 'checked' : 'unchecked',
-                        onPress: () => onValueChange(child.props.value),
+                    const childElement = child as React.ReactElement<any>;
+                    return React.cloneElement(childElement, {
+                        status: childElement.props.value === value ? 'checked' : 'unchecked',
+                        onPress: () => onValueChange(childElement.props.value),
                     });
                 }
                 return child;
@@ -95,8 +96,8 @@ export interface RadioButtonItemProps {
     onPress?: () => void;
     disabled?: boolean;
     style?: ViewStyle;
-    labelStyle?: ViewStyle;
-    supportingStyle?: ViewStyle;
+    labelStyle?: StyleProp<TextStyle>;
+    supportingStyle?: StyleProp<TextStyle>;
 }
 
 export function RadioButtonItem({

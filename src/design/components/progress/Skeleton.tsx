@@ -1,11 +1,10 @@
-import React from 'react';
-import { View, StyleSheet, ViewStyle, StyleProp } from 'react-native';
+import { View, StyleSheet, ViewStyle, StyleProp, DimensionValue } from 'react-native';
 import { useTheme } from '@/design/theme';
 
 export type SkeletonProps = {
   style?: StyleProp<ViewStyle>;
-  width?: number | string;
-  height?: number | string;
+  width?: DimensionValue;
+  height?: DimensionValue;
   borderRadius?: number;
   animationType?: 'pulse' | 'gradient' | 'none';
   shimmerSpeed?: number;

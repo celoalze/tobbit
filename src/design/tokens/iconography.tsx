@@ -21482,10 +21482,6 @@ export const Icons = {
     'reply': ArrowReplyFilledIcon,
     'repost': ArrowRepeatAllFilledIcon,
     'quote': TextQuoteFilledIcon,
-    'video': VideoFilledIcon,
-    'image': ImageFilledIcon,
-    'link': LinkFilledIcon,
-    'more-vertical': MoreVerticalFilledIcon,
 };
 
 export type IconName = keyof typeof Icons;

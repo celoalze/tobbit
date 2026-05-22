@@ -1,3 +1,3 @@
 // Icons
-export { Icon } from './Icon';
+export { Icon, IconProps } from './Icon';
 export { default as Avatar } from './Avatar';

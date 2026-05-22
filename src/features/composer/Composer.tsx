@@ -74,7 +74,7 @@ type VideoItem = {
 
 const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) => {
   const { t } = useTranslation();
-  const theme = useTheme<AppTheme>();
+  const theme = useTheme();
   const { agent, session } = useSession();
   const [text, setText] = useState('');
 
@@ -206,15 +206,13 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
     queryFn: async () => {
       if (!agent || !session?.handle) return null;
       const { data } = await agent.getProfile({ actor: session.handle });
+      if (data) {
+        upsertProfileCache(data);
+      }
       return data;
     },
     enabled: !!agent && !!session?.handle,
-    placeholderData: () => {
-      if (!session?.handle) return undefined;
-      return queryClient.getQueryData(['profile', session.handle]);
-    },
-    keepPreviousData: true,
-    onSuccess: (data) => upsertProfileCache(data),
+    placeholderData: (prev) => prev ?? (session?.handle ? queryClient.getQueryData(['profile', session.handle]) as any : undefined),
   });
   const [isPosting, setIsPosting] = useState(false);
   const { width } = useWindowDimensions();
@@ -442,7 +440,7 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
   };
 
   const header = (
-    <Row align="center" justify="space-between" style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderBottomWidth: 1, borderBottomColor: theme.colors.outlineVariant }}>
+    <Row align="center" justify="space-between" style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderBottomWidth: 1, borderBottomColor: theme.colors.outline }}>
       <Row align="center" gap="sm">
       <IconButton
         icon="dismiss"
@@ -716,7 +714,7 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
             borderRadius: 12,
             overflow: 'hidden',
           }}>
-            <Row align="center" justify="space-between" style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderBottomWidth: 1, borderBottomColor: theme.colors.outlineVariant }}>
+            <Row align="center" justify="space-between" style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderBottomWidth: 1, borderBottomColor: theme.colors.outline }}>
               <AppText variant="h3">{t('composer.drafts')}</AppText>
               <IconButton icon="dismiss" size={22} onPress={() => setDraftsVisible(false)} />
             </Row>
@@ -744,7 +742,7 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
                       key={draft.id}
                       style={{
                         borderWidth: 1,
-                        borderColor: theme.colors.outlineVariant,
+                        borderColor: theme.colors.outline,
                         borderRadius: 10,
                         padding: spacing.sm,
                       }}

@@ -55,12 +55,12 @@ export default function ProfilePage({ actorOverride }: ProfilePageProps = {}) {
     queryFn: async () => {
       if (!actor || !api) return null;
       const { data } = await api.getProfile({ actor });
-      return data as AppBskyActorDefs.ProfileViewDetailed;
+      const detailed = data as AppBskyActorDefs.ProfileViewDetailed;
+      upsertProfileCache(detailed);
+      return detailed;
     },
     enabled: !!actor && !!api,
-    placeholderData: () => queryClient.getQueryData(["profile", actor]) as AppBskyActorDefs.ProfileViewDetailed | undefined,
-    keepPreviousData: true,
-    onSuccess: (data) => upsertProfileCache(data),
+    placeholderData: (prev) => prev ?? (queryClient.getQueryData(["profile", actor]) as AppBskyActorDefs.ProfileViewDetailed | undefined),
     staleTime: 1000 * 60, // 1 minute
     refetchOnMount: false,
     refetchOnReconnect: true,
@@ -92,7 +92,7 @@ export default function ProfilePage({ actorOverride }: ProfilePageProps = {}) {
   if (profileError) {
     return (
       <Stack flex={1} justify="center" align="center" style={{ backgroundColor: theme.colors.background }}>
-        {/* TODO: Adicionar componente de erro */}
+        <View />
       </Stack>
     );
   }

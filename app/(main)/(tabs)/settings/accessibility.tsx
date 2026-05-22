@@ -30,14 +30,14 @@ export default function AccessibilitySettingsScreen() {
           <List.Item
             title={t('settings.reduceMotion')}
             description={t('settings.reduceMotionDescription')}
-            left={(props) => <Icon name="slide-text" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+            left={(props: any) => <Icon name="slide-text" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
             right={<List.Switch value={reduceMotion} onValueChange={setReduceMotion} />}
           />
 
           <List.Item
             title={t('settings.highContrast')}
             description={t('settings.highContrastDescription')}
-            left={(props) => <Icon name="dark-theme" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+            left={(props: any) => <Icon name="dark-theme" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
             right={<List.Switch value={highContrast} onValueChange={setHighContrast} />}
           />
         </List.Section>
@@ -46,7 +46,7 @@ export default function AccessibilitySettingsScreen() {
           <List.Item
             title={t('settings.largeText')}
             description={t('settings.largeTextDescription')}
-            left={(props) => <Icon name="text-font-size" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+            left={(props: any) => <Icon name="text-font-size" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
           />
           <RadioButtonGroup
             value={fontScale}

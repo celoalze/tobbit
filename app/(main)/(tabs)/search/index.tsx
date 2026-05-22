@@ -12,7 +12,6 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SeoHead } from '@/core/utils/SeoHead';
 import { APP_NAME, getProfilePath } from '@core/config';
 import { useSession } from '@/core/state/session';
-import { ActionSheetProvider } from '@expo/react-native-action-sheet';
 import { Screen } from '@/design/components/navigation';
 import { AppText } from '@/design/components/typography';
 import { useLayout } from '@/core/contexts/LayoutContext';
@@ -55,7 +54,7 @@ const SearchHeader = React.memo(({ initialQuery, onSearch, onDebouncedChange, fi
           onSubmitEditing: () => onSearch(localQuery),
           inputRef: searchInputRef,
         }}
-        showBorder={false}
+        borderBottom={false}
       />
       {/* Show filters if we have text. Passing props down ensures they work. */}
       {localQuery && localQuery.trim().length > 0 && (
@@ -122,7 +121,7 @@ const SearchScreen = () => {
   }, []);
 
   // Debounce Ref
-  const debounceTimer = React.useRef<NodeJS.Timeout>();
+  const debounceTimer = React.useRef<any>(null);
 
   const onHeaderInputChange = useCallback((text: string) => {
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
@@ -162,7 +161,7 @@ const SearchScreen = () => {
   const seoDescription = activeQuery.trim() ? `Search results for "${activeQuery}" on ${APP_NAME}.` : `Search on ${APP_NAME}.`;
 
   return (
-    <Screen contentContainerStyle={{ flex: 1, backgroundColor: theme.colors.background }}>
+    <Screen style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <SeoHead title={seoTitle} description={seoDescription} />
 
       {!activeQuery.trim() ? (

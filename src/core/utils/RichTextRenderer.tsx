@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Text, TextStyle, Linking } from 'react-native';
-import { RichText as AtProtoRichText, AppBskyRichDefs } from '@atproto/api';
+import { RichText as AtProtoRichText, AppBskyRichtextFacet } from '@atproto/api';
 import { useTheme } from '@/design/theme';
 import { useRouter } from 'expo-router';
 import { AppText } from '@/design/components/typography/AppText';
@@ -8,7 +8,7 @@ import { getProfilePath } from '@/core/config';
 
 interface RichTextRendererProps {
     text: string;
-    facets?: AppBskyRichDefs.Facet[];
+    facets?: AppBskyRichtextFacet.Main[];
     style?: TextStyle;
     numberOfLines?: number;
 }

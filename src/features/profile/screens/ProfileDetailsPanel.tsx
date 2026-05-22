@@ -37,10 +37,10 @@ const getEmbedPreview = (embed: any) => {
     let isVideo = false;
     let isGallery = false;
 
-    const hasImage = (e: any) => AppBskyEmbedImages.isView(e) || (e?.$type === 'app.bsky.embed.images#view');
-    const hasVideo = (e: any) => AppBskyEmbedVideo.isView(e) || (e?.$type === 'app.bsky.embed.video#view');
-    const hasExternal = (e: any) => AppBskyEmbedExternal.isView(e) || (e?.$type === 'app.bsky.embed.external#view');
-    const hasRecordWithMedia = (e: any) => AppBskyEmbedRecordWithMedia.isView(e) || (e?.$type === 'app.bsky.embed.recordWithMedia#view');
+    const hasImage = (e: any) => AppBskyEmbedImages.isView(e) || ((e as any)?.$type === 'app.bsky.embed.images#view');
+    const hasVideo = (e: any) => AppBskyEmbedVideo.isView(e) || ((e as any)?.$type === 'app.bsky.embed.video#view');
+    const hasExternal = (e: any) => AppBskyEmbedExternal.isView(e) || ((e as any)?.$type === 'app.bsky.embed.external#view');
+    const hasRecordWithMedia = (e: any) => AppBskyEmbedRecordWithMedia.isView(e) || ((e as any)?.$type === 'app.bsky.embed.recordWithMedia#view');
 
     if (hasImage(embed)) {
         thumb = embed.images?.[0]?.thumb;
@@ -94,7 +94,6 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
     const effectivePanelWidth = isDesktop ? PANEL_WIDTH : windowWidth;
     const endReachedGuardRef = React.useRef(0);
     const lastScrollTriggerHeightRef = React.useRef(0);
-    const mediaListRef = React.useRef<any>(null);
 
     // Animation for mobile slide-in
     const slideAnim = React.useRef(new Animated.Value(effectivePanelWidth)).current;
@@ -151,7 +150,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
             const res = await api.getAuthorFeed({
                 actor: profile.did,
                 limit: 30,
-                cursor: pageParam,
+                cursor: pageParam as string | undefined,
                 filter: 'posts_no_replies' as any,
             });
             if (!res.success) throw new Error('Failed to fetch author media');
@@ -343,7 +342,6 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
         <View style={{ flex: 1 }}>
             {activeTab === 'media' ? (
                 <Grids
-                    ref={mediaListRef}
                     data={mediaItems}
                     renderItem={renderMediaItem}
                     numColumns={3}
@@ -360,7 +358,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
                     maintainVisibleContentPosition={{
                         minIndexForVisible: 0,
                         autoscrollToTopThreshold: undefined,
-                    }}
+                    } as any}
                 />
             ) : (
                 <ScrollView
@@ -485,7 +483,6 @@ const ProfileDetailsHeader = React.memo(({
                 leftActions={[
                     { icon: 'dismiss', onPress: onClose }
                 ]}
-                withBorder={false}
             />
             <View style={styles.profileHeader}>
                 <Avatar uri={profile.avatar} size={120} />

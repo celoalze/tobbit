@@ -61,8 +61,8 @@ const SettingsScreen = () => {
               <List.Item
                 key={item.id}
                 title={item.title}
-                left={(props) => <Icon name={item.icon} size={props.size} color={theme.colors.textPrimary} style={props.style} />}
-                right={(props) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+                left={(props: any) => <Icon name={item.icon} size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+                right={(props: any) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
                 onPress={() => handleItemPress(item.route)}
               />
             ))}

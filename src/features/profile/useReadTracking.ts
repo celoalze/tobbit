@@ -7,7 +7,7 @@ import { AppBskyFeedDefs } from "@atproto/api";
 
 export const useReadTracking = (profileDid: string | null) => {
   const { setReadState } = useSession();
-  const listRef = useRef<FlashList<AppBskyFeedDefs.FeedViewPost>>(null);
+  const listRef = useRef<any>(null);
 
   // Keep latest DID in a ref so callbacks always see the current value
   const didRef = useRef<string | null>(profileDid);

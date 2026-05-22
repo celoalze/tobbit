@@ -43,12 +43,12 @@ export default function AccountSettingsScreen() {
         <View style={styles.container}>
           <List.Section bottomSpacing="xl">
             <List.Item
-              title={session?.displayName || session?.handle || t('settings.account')}
+              title={(session as any)?.displayName || session?.handle || t('settings.account')}
               description={session?.handle ? `@${session.handle}` : undefined}
               left={() => (
                 <Avatar
                   size={48}
-                  uri={session?.avatar}
+                  uri={(session as any)?.avatar}
                   fallbackIcon="account"
                 />
               )}
@@ -61,8 +61,8 @@ export default function AccountSettingsScreen() {
               <List.Item
                 key={index}
                 title={item.title}
-                left={(props) => <Icon name={item.icon} size={props.size} color={theme.colors.textPrimary} style={props.style} />}
-                right={(props) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+                left={(props: any) => <Icon name={item.icon} size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+                right={(props: any) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
                 onPress={() => router.push(item.route as any)}
               />
             ))}
@@ -73,16 +73,16 @@ export default function AccountSettingsScreen() {
             <List.Item
               title={t('settings.accountInfo')}
               description={session?.did}
-              left={(props) => <Icon name="info" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
-              right={(props) => <Icon name="clipboard" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+              left={(props: any) => <Icon name="info" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+              right={(props: any) => <Icon name="clipboard" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
               onPress={handleCopyDid}
             />
             {session?.email && (
               <List.Item
                 title={t('settings.emailSettings')}
                 description={session.email}
-                left={(props) => <Icon name="mail" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
-                right={(props) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+                left={(props: any) => <Icon name="mail" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+                right={(props: any) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
                 onPress={() => router.push('/settings/email' as any)}
               />
             )}

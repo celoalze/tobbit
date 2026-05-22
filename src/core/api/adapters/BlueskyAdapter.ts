@@ -23,13 +23,11 @@ export class BlueskyAdapter implements ISocialAgent {
     constructor(serviceUrl: string = DEFAULT_PDS) {
         this.agent = new BskyAgent({
             service: serviceUrl,
-            plcUrl: PLC_URL,
             persistSession: this.persistSessionHandler,
         });
 
         this.publicAgent = new BskyAgent({
             service: PUBLIC_PDS || serviceUrl,
-            plcUrl: PLC_URL,
         });
 
         // Setup simple error handling wrapper for xrpc requests if possible,
@@ -63,7 +61,6 @@ export class BlueskyAdapter implements ISocialAgent {
             // Re-instantiate if service URL changes
             this.agent = new BskyAgent({
                 service: serviceUrl,
-                plcUrl: PLC_URL,
                 persistSession: this.persistSessionHandler,
             });
         }
@@ -71,8 +68,12 @@ export class BlueskyAdapter implements ISocialAgent {
         try {
             const { data } = await this.agent.login({ identifier, password });
 
-            // Ensure serviceUrl is saved in the session data for persistence
-            const sessionWithService = { ...data, serviceUrl: this.agent.service.toString() };
+            // Ensure serviceUrl is saved in the session data for persistence, and active is strictly typed as boolean
+            const sessionWithService = {
+                ...data,
+                active: data.active ?? true,
+                serviceUrl: this.agent.service.toString()
+            };
 
             // Trigger manual persistence since agent.login might not trigger persistSession with the custom field immediately
             await StorageService.secure.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionWithService));
@@ -90,7 +91,6 @@ export class BlueskyAdapter implements ISocialAgent {
         if (savedServiceUrl && savedServiceUrl !== this.agent.service.toString()) {
             this.agent = new BskyAgent({
                 service: savedServiceUrl,
-                plcUrl: PLC_URL,
                 persistSession: this.persistSessionHandler,
             });
         }

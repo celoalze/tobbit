@@ -42,7 +42,7 @@ export default function ListDetailsScreen() {
                 showBackButton
                 onBackPress={() => router.replace('/you/lists')}
                 rightActions={[{
-                    icon: isPinned ? 'PinIcon' : 'PinOffIcon',
+                    icon: isPinned ? 'pin' : 'pin-off',
                     onPress: () => togglePin.mutate(decodedUri),
                     accessibilityLabel: isPinned ? 'Unpin' : 'Pin'
                 }]}
@@ -65,7 +65,7 @@ export default function ListDetailsScreen() {
                                         <Avatar uri={list.avatar} size={60} style={{ marginRight: 12 }} />
                                     ) : (
                                         <View style={{ width: 60, height: 60, borderRadius: 8, marginRight: 12, backgroundColor: theme.colors.surfaceVariant, alignItems: 'center', justifyContent: 'center' }}>
-                                            <Icon name="ListIcon" size={24} color={theme.colors.textSecondary} />
+                                            <Icon name="list" size={24} color={theme.colors.textSecondary} />
                                         </View>
                                     )}
                                     <Stack style={{ flex: 1 }}>
@@ -85,7 +85,7 @@ export default function ListDetailsScreen() {
                                         {`https://bsky.app/profile/${list?.creator.handle}/lists/${decodedUri.split('/').pop()}`}
                                     </AppText>
                                     <IconButton
-                                        icon="CopyIcon"
+                                        icon="copy"
                                         size={16}
                                         onPress={() => {
                                             // TODO: Copy to clipboard

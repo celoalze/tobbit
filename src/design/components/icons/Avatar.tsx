@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { useTheme } from '@/design/theme';
 import { AppText } from '@/design/components/typography/AppText';
 import { Icon } from '@/design/components/icons';
+import { IconName } from '@/design/tokens/iconography';
 import { useState, useMemo } from 'react';
 
 /**
@@ -37,7 +38,7 @@ const Avatar: React.FC<GlobalAvatarProps> & {
   size = 'md',
   disableProxy = false,
   style,
-  fallbackIcon = 'PersonIcon',
+  fallbackIcon = 'account',
   ...rest
 }) => {
     const theme = useTheme();
@@ -131,7 +132,7 @@ const Avatar: React.FC<GlobalAvatarProps> & {
     return (
       <View style={containerStyle}>
         <Icon
-          name="PersonIcon"
+          name={fallbackIcon as IconName}
           size={pixelSize * 0.6}
           color={theme.colors.textSecondary}
         />
@@ -176,7 +177,7 @@ Avatar.Icon = ({ icon, size = 40, style, ...rest }: any) => {
   const theme = useTheme();
   return (
     <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: theme.colors.surface, alignItems: 'center', justifyContent: 'center' }, style]}>
-      <Icon name="PersonIcon" size={size * 0.6} color={theme.colors.textSecondary} />
+      <Icon name={(icon || 'account') as IconName} size={size * 0.6} color={theme.colors.textSecondary} />
     </View>
   );
 };

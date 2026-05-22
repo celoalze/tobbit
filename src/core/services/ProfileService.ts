@@ -23,7 +23,7 @@ export class ProfileService {
             const agent = this.adapter.getRawAgent();
             const { data } = await agent.getFollows(params);
             upsertProfileCache(data.subject);
-            data.follows?.forEach((profile) => upsertProfileCache(profile));
+            data.follows?.forEach((profile: AppBskyActorDefs.ProfileView) => upsertProfileCache(profile));
             return data;
         } catch (error) {
             LoggerService.error(`Failed to fetch follows for ${params.actor}`, error);
@@ -36,7 +36,7 @@ export class ProfileService {
             const agent = this.adapter.getRawAgent();
             const { data } = await agent.getFollowers(params);
             upsertProfileCache(data.subject);
-            data.followers?.forEach((profile) => upsertProfileCache(profile));
+            data.followers?.forEach((profile: AppBskyActorDefs.ProfileView) => upsertProfileCache(profile));
             return data;
         } catch (error) {
              LoggerService.error(`Failed to fetch followers for ${params.actor}`, error);

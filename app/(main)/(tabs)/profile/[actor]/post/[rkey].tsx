@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
 import { queryClient } from '@/core/state/queryClient';
 import { upsertProfileCache } from '@/core/state/profileCache';
-import { AppBskyFeedDefs, AppBskyFeedPost } from '@atproto/api';
+import { AppBskyFeedDefs, AppBskyFeedPost, AppBskyActorDefs } from '@atproto/api';
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@/design/components/progress';
 import { AppText } from '@/design/components/typography/AppText';
@@ -34,18 +34,17 @@ export default function ProfilePostPage({ actorOverride, rkeyOverride }: Profile
     console.log('[ProfilePostPage] Mounted with:', { actor, rkey });
 
     // Resolve actor to DID to construct the AT URI
-    const { data: profile, isLoading: isLoadingProfile } = useQuery({
+    const { data: profile, isLoading: isLoadingProfile } = useQuery<any>({
         queryKey: ['profile', actor],
         queryFn: async () => {
             if (!actor || !api) return null;
             console.log('[ProfilePostPage] Fetching profile for actor:', actor);
             const { data } = await api.getProfile({ actor });
+            upsertProfileCache(data);
             return data;
         },
         enabled: !!actor && !!api,
-        placeholderData: () => queryClient.getQueryData(['profile', actor]) as AppBskyFeedDefs.ProfileView | undefined,
-        keepPreviousData: true,
-        onSuccess: (data) => upsertProfileCache(data),
+        placeholderData: () => queryClient.getQueryData(['profile', actor]) as AppBskyActorDefs.ProfileView | undefined,
     });
 
     // Construct AT URI from resolved DID and rkey
@@ -63,7 +62,7 @@ export default function ProfilePostPage({ actorOverride, rkeyOverride }: Profile
         hasApi: !!api
     });
 
-    const { data: postView } = useQuery({
+    const { data: postView } = useQuery<any>({
         queryKey: ['post-seo', uri],
         queryFn: async () => {
             if (!uri || !api) return null;
@@ -78,7 +77,6 @@ export default function ProfilePostPage({ actorOverride, rkeyOverride }: Profile
         },
         enabled: !!uri && !!api,
         placeholderData: cachedPost,
-        keepPreviousData: true,
     });
 
     const record = (postView ?? cachedPost)?.record as AppBskyFeedPost.Record | undefined;

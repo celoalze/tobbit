@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useCallback, useState } from 'react';
+import React, { useMemo, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View, StyleSheet, Platform } from 'react-native';
 import { useTheme } from '@/design/theme';
@@ -155,15 +155,16 @@ export const ReplyItem = React.memo(function ReplyItem({
     }, [media, openLightbox]);
 
     return (
-        <Row
-            align="flex-start"
-            style={[styles.container, { paddingLeft: depth > 0 ? 0 : spacing.xs }]}
-            onMouseEnter={() => {
-                if (isWeb) setIsHovered(true);
-            }}
-            onMouseLeave={() => {
-                if (isWeb) setIsHovered(false);
-            }}
+        <View
+            style={[styles.container, { paddingLeft: depth > 0 ? 0 : spacing.xs, flexDirection: 'row', alignItems: 'flex-start' }]}
+            {...({
+                onMouseEnter: () => {
+                    if (isWeb) setIsHovered(true);
+                },
+                onMouseLeave: () => {
+                    if (isWeb) setIsHovered(false);
+                }
+            } as any)}
         >
             {/* Avatar - Top Aligned */}
             <TouchableOpacity onPress={onProfilePress} accessibilityRole="button">
@@ -206,7 +207,7 @@ export const ReplyItem = React.memo(function ReplyItem({
                                 accessibilityLabel={t('common.more')}
                                 accessibilityRole="button"
                             >
-                                <Icon name="more" size={20} color={theme.colors.textPrimary} />
+                                <Icon name="more-horizontal" size={20} color={theme.colors.textPrimary} />
                             </TouchableOpacity>
                         )}
                     </Row>
@@ -285,7 +286,7 @@ export const ReplyItem = React.memo(function ReplyItem({
                     </Row>
                 </Stack>
             </Row>
-        </Row>
+        </View>
     );
 });
 

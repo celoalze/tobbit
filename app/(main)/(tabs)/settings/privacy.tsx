@@ -38,7 +38,7 @@ export default function PrivacySettingsScreen() {
             <List.Item
               title={t('settings.biometricLock')}
               description={t('settings.biometricLockDescription')}
-              left={(props) => <Icon name="lock-closed" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+              left={(props: any) => <Icon name="lock-closed" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
               right={<List.Switch value={biometricsLock} onValueChange={handleToggleBiometrics} />}
             />
           )}
@@ -46,14 +46,14 @@ export default function PrivacySettingsScreen() {
           <List.Item
             title={t('settings.privateProfile')}
             description={t('settings.privateProfileDescription')}
-            left={(props) => <Icon name="shield" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+            left={(props: any) => <Icon name="shield" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
             right={<List.Switch value={privateProfile} onValueChange={setPrivateProfile} />}
           />
 
           <List.Item
             title={t('settings.showActivity')}
             description={t('settings.showActivityDescription')}
-            left={(props) => <Icon name="eye-show" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+            left={(props: any) => <Icon name="eye-show" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
             right={<List.Switch value={showActivity} onValueChange={setShowActivity} />}
           />
         </List.Section>

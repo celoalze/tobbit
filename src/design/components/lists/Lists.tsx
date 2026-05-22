@@ -78,7 +78,7 @@ const ListIcon = ({ size = 24, ...props }: ListIconProps) => {
     const theme = useTheme();
     return (
         <View style={styles.iconContainer}>
-            <Icon color={theme.colors.textSecondary} size={size} {...props} />
+            <Icon color={props.color || theme.colors.textSecondary} size={size} name={props.name} style={props.style} />
         </View>
     );
 };

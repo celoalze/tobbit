@@ -76,7 +76,7 @@ export const Screen = ({
     if (scrollable) {
         return (
             <View style={{ flex: 1, backgroundColor: bg }}>
-                <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'} backgroundColor={bg} />
+                <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} backgroundColor={bg} />
                 {/* We apply top safe area to outer view if scrollable 
                  so header doesn't get cut off, or we can handle it inside.
                  Common pattern: Outer view handles safe area, ScrollView inside.
@@ -106,7 +106,7 @@ export const Screen = ({
 
     return (
         <View style={safeStyle} {...props}>
-            <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'} backgroundColor={bg} />
+            <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} backgroundColor={bg} />
             <View style={[styles.container, !noPadding && styles.padding, style]}>
                 {children}
             </View>

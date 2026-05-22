@@ -39,7 +39,7 @@ const NotificationsHeader = ({ selectedFilter, onFilterChange }: Props) => {
         borderBottom
         rightContent={
           <TouchableOpacity style={{ padding: spacing.xs }}>
-            <Icon name="cog-outline" size={24} color={theme.colors.textPrimary} />
+            <Icon name="settings" size={24} color={theme.colors.textPrimary} />
           </TouchableOpacity>
         }
       />

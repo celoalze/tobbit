@@ -1,10 +1,10 @@
 import React from 'react';
 import { View, ViewProps, StyleSheet } from 'react-native';
-import { spacing, Spacing } from '@/design/tokens/spacing';
+import { spacing, SpacingKey } from '@/design/tokens/spacing';
 
 export interface RowProps extends ViewProps {
     children: React.ReactNode;
-    gap?: Spacing;
+    gap?: SpacingKey;
     align?: 'flex-start' | 'center' | 'flex-end' | 'stretch';
     justify?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around';
     wrap?: boolean;

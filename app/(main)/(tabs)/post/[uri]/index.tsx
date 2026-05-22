@@ -34,19 +34,12 @@ export default function PostPage() {
     }
   }, [rawUri]);
 
-  console.log('[PostPage] Route Params:', {
-    rawUri,
-    rawType: typeof rawUri,
-    decodedUri: uri
-  });
-
   const isDebugMode = uri?.includes('debug-test');
 
   const { data: post, isLoading } = useQuery({
     queryKey: ["post-seo", uri],
     queryFn: async () => {
       if (!uri || !api) return null;
-      console.log('[PostPage] Fetching post for URI:', uri);
       try {
         const { data } = await api.app.bsky.feed.getPostThread({ uri, depth: 0 });
         if (!AppBskyFeedDefs.isThreadViewPost(data.thread)) return null;
@@ -58,7 +51,6 @@ export default function PostPage() {
     },
     enabled: !!uri && !!api && !isDebugMode,
     placeholderData: () => queryClient.getQueryData(["post", uri]) as AppBskyFeedDefs.PostView | undefined,
-    keepPreviousData: true,
   });
 
   const record = post?.record as AppBskyFeedPost.Record | undefined;
@@ -78,20 +70,20 @@ export default function PostPage() {
   const embed = post?.embed;
 
   if (embed && embed.$type === 'app.bsky.embed.images#view') {
-    const imagesEmbed = embed as AppBskyFeedDefs.EmbedImagesView;
-    altText = imagesEmbed.images[0]?.alt || '';
+    const imagesEmbed = embed as any;
+    altText = imagesEmbed.images?.[0]?.alt || '';
   } else if (embed && embed.$type === 'app.bsky.embed.recordWithMedia#view') {
-    const mediaEmbed = embed as AppBskyFeedDefs.EmbedRecordWithMediaView;
-    if (mediaEmbed.media.$type === 'app.bsky.embed.images#view') {
-      const internalImages = mediaEmbed.media as AppBskyFeedDefs.EmbedImagesView;
-      altText = internalImages.images[0]?.alt || '';
-    } else if (mediaEmbed.media.$type === 'app.bsky.embed.external#view') {
-      const externalEmbed = mediaEmbed.media as AppBskyFeedDefs.EmbedExternalView;
-      altText = externalEmbed.external.title || externalEmbed.external.description || '';
+    const mediaEmbed = embed as any;
+    if (mediaEmbed.media?.$type === 'app.bsky.embed.images#view') {
+      const internalImages = mediaEmbed.media as any;
+      altText = internalImages.images?.[0]?.alt || '';
+    } else if (mediaEmbed.media?.$type === 'app.bsky.embed.external#view') {
+      const externalEmbed = mediaEmbed.media as any;
+      altText = externalEmbed.external?.title || externalEmbed.external?.description || '';
     }
   } else if (embed && embed.$type === 'app.bsky.embed.external#view') {
-    const externalEmbed = embed as AppBskyFeedDefs.EmbedExternalView;
-    altText = externalEmbed.external.title || externalEmbed.external.description || '';
+    const externalEmbed = embed as any;
+    altText = externalEmbed.external?.title || externalEmbed.external?.description || '';
   }
 
   // Title: Caption -> Alt Text -> "Post"
@@ -99,7 +91,6 @@ export default function PostPage() {
   if (!titlePrefix && altText) {
     titlePrefix = altText;
   }
-
   if (!titlePrefix) {
     titlePrefix = t('post.singlePost');
   }

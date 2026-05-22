@@ -95,7 +95,7 @@ const GridItem = ({
     };
 
     return (
-        <View style={[styles.itemContainer, { backgroundColor: theme.colors.surfaceAlt }, style]} testID={testID}>
+        <View style={[styles.itemContainer, { backgroundColor: theme.colors.surface }, style]} testID={testID}>
             <ContentWrapper
                 onPress={onPress}
                 onLongPress={onLongPress}
@@ -153,7 +153,6 @@ function Grids<T>({
                 data={data}
                 renderItem={renderItem}
                 numColumns={numColumns}
-                estimatedItemSize={Dimensions.get('window').width / numColumns}
                 ItemSeparatorComponent={() => <View style={{ height: gap }} />}
                 // We can't easy do horizontal separators in FlashList column logic without custom native configs or internal padding.
                 // For a truly robust reusable grid, we often rely on the item itself having a small border or padding,
@@ -205,9 +204,7 @@ const styles = StyleSheet.create({
         // No background for top-right icons
     },
     overlayIcon: {
-        textShadowColor: 'rgba(0,0,0,0.5)',
-        textShadowOffset: { width: 0, height: 1 },
-        textShadowRadius: 3,
+        // SVG icons inside View do not support text shadow styles on React Native ViewStyle
     },
     overlayText: {
         color: 'white',

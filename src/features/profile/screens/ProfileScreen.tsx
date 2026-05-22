@@ -40,7 +40,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
   const [composerVisible, setComposerVisible] = useState(false);
   const [replyTo, setReplyTo] = useState<AppBskyFeedDefs.FeedViewPost | undefined>(undefined);
   const [quote, setQuote] = useState<AppBskyFeedDefs.FeedViewPost | undefined>(undefined);
-  const feedRef = useRef<ProfileFeedRef>(null);
+  const feedRef = useRef<ProfileFeedRef | null>(null);
 
   const handleReply = useCallback((item: AppBskyFeedDefs.FeedViewPost) => {
     setReplyTo(item);
@@ -112,13 +112,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ actor, profile, pr
             rightContent={
               isCurrentUser ? (
                 <Button
-                  variant="outlined"
+                  variant="outline"
                   size="sm"
+                  label={t('profile.edit')}
                   onPress={() => handleHeaderAction('edit')}
                   style={{ marginRight: spacing.xs }}
-                >
-                  {t('profile.edit')}
-                </Button>
+                />
               ) : undefined
             }
             rightActions={[

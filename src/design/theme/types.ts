@@ -24,6 +24,8 @@ export interface AppTheme {
 
         // Legacy compatibility (can be removed later)
         outline: string;
+        outlineVariant: string;
+        surfaceVariant: string;
         scrim: string;
         disabled: string;
         onDisabled: string;

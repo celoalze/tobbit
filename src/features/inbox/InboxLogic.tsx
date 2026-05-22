@@ -336,25 +336,27 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
                     apiFilter = 'posts_with_replies';
                 }
 
-                const { feed: rawFeed, cursor } = await feedService.getAuthorFeed({
+                const res = await agent.getAuthorFeed({
                     actor: authorDid,
                     limit: FETCH_LIMIT,
                     cursor: pageParam,
-                    // Note: Filter handling might need to be moved to service eventually,
-                    // but for now we pass the raw string if the agent supports it or let the service handle it
+                    filter: apiFilter as any,
                 });
+                if (!res.success) throw new Error('Failed to fetch author feed');
+                const rawFeed = res.data.feed;
+                const cursor = res.data.cursor;
 
                 // Client-side filtering logic remains here for now as it's UI specific logic
                 let feed = rawFeed;
 
                 if (filter === 'reposts') {
-                    feed = feed.filter(item => !!item.reason);
+                    feed = feed.filter((item: any) => !!item.reason);
                 } else if (filter === 'posts') {
-                    feed = feed.filter(item => !item.reason && !item.reply);
+                    feed = feed.filter((item: any) => !item.reason && !item.reply);
                 } else if (filter === 'replies') {
-                    feed = feed.filter(item => !!item.reply && !item.reason);
+                    feed = feed.filter((item: any) => !!item.reply && !item.reason);
                 } else if (filter === 'media') {
-                    feed = feed.filter(item =>
+                    feed = feed.filter((item: any) =>
                         !item.reason &&
                         !item.reply &&
                         (hasImageEmbed(item.post.embed) || hasVideoEmbed(item.post.embed))
@@ -961,8 +963,7 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
             data={inboxItems}
             keyExtractor={(item) => item.id}
             renderItem={renderItem}
-            estimatedItemSize={88} // InboxProfileRow height average
-                ListHeaderComponent={ListHeaderComponent}
+            ListHeaderComponent={ListHeaderComponent}
                 ListFooterComponent={renderFooter}
                 ListEmptyComponent={renderEmptyComponent}
                 refreshControl={
@@ -986,10 +987,6 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
                 getItemType={(item) => {
                     return item._type;
                 }}
-            initialNumToRender={10}
-            maxToRenderPerBatch={8}
-            windowSize={9}
-            updateCellsBatchingPeriod={50}
             removeClippedSubviews
             onScroll={handleScroll}
             scrollEventThrottle={16}

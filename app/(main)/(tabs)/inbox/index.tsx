@@ -109,7 +109,6 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
             <View>
                 <Header
                     title={t('navigation.inbox')}
-                    showSearch
                     searchInput={{
                         placeholder: t('common.search'),
                         onPress: () => router.push('/search?autofocus=true'),

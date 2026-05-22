@@ -35,7 +35,7 @@ export const Card = ({
         if (variant === 'outlined') {
             return {
                 borderWidth: 1,
-                borderColor: theme.colors.outline || theme.colors.backdrop, // Fallback if outline not defined
+                borderColor: theme.colors.border,
             };
         }
         return {};

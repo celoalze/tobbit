@@ -317,7 +317,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         // Inbox is active IF activeSection is 'inbox' AND we are NOT on a persistent persistent Detail route that has its own tab (You).
         // If we are on You, we want You to be blue, Inbox to be gray (even though Inbox is technically the sidebar).
         if (item.key === 'inbox') {
-            return activeSection === 'inbox';
+            return activeSection === 'inbox' && !normalizedPathname.startsWith('/@');
         }
 
         // 2. Is this the active Sidebar Section? (Lists, Search, Bookmarks, Notifications)
@@ -332,7 +332,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         if (!item.route) return false;
 
         const isRouteMatch = normalizedPathname === item.route || normalizedPathname.startsWith(`${item.route}/`);
-        const isAtProfileRoute = item.key === 'inbox' && normalizedPathname.startsWith('/@');
+        const isAtProfileRoute = item.key === 'you' && normalizedPathname.startsWith('/@');
 
         if (isRouteMatch || isAtProfileRoute) {
             if (activeSection === 'inbox') return true;

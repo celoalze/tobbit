@@ -44,45 +44,45 @@ export const AppText = ({
                     fontSize: fontSize.xxl, // 32
                     fontWeight: fontWeight.bold,
                     lineHeight: fontSize.xxl * 1.3,
-                    color: theme.colors.textPrimary || theme.colors.onSurface,
+                    color: theme.colors.textPrimary,
                 };
             case 'h2':
                 return {
                     fontSize: fontSize.xl, // 24
                     fontWeight: fontWeight.bold,
                     lineHeight: fontSize.xl * 1.3,
-                    color: theme.colors.textPrimary || theme.colors.onSurface,
+                    color: theme.colors.textPrimary,
                 };
             case 'h3':
                 return {
                     fontSize: fontSize.lg, // 20
                     fontWeight: fontWeight.semiBold,
                     lineHeight: fontSize.lg * 1.3,
-                    color: theme.colors.textPrimary || theme.colors.onSurface,
+                    color: theme.colors.textPrimary,
                 };
             case 'h4':
                 return {
                     fontSize: fontSize.md, // 16
                     fontWeight: fontWeight.semiBold,
                     lineHeight: fontSize.md * 1.3,
-                    color: theme.colors.textPrimary || theme.colors.onSurface,
+                    color: theme.colors.textPrimary,
                 };
             case 'lg':
                 return {
                     fontSize: fontSize.lg, // 20
                     fontWeight: fontWeight.regular,
-                    color: theme.colors.textPrimary || theme.colors.onSurface,
+                    color: theme.colors.textPrimary,
                 };
             case 'sm':
                 return {
                     fontSize: fontSize.sm, // 14
                     fontWeight: fontWeight.regular,
-                    color: theme.colors.textPrimary || theme.colors.onSurface,
+                    color: theme.colors.textPrimary,
                 };
             case 'label':
                 return {
                     fontSize: fontSize.sm, // 14
-                    fontWeight: fontWeight.normal,
+                    fontWeight: fontWeight.regular,
                     color: theme.colors.textSecondary,
                     letterSpacing: 0.5,
                 };
@@ -90,7 +90,7 @@ export const AppText = ({
                 return {
                     fontSize: fontSize.md, // 16
                     fontWeight: fontWeight.semiBold,
-                    color: theme.colors.textPrimary || theme.colors.onSurface,
+                    color: theme.colors.textPrimary,
                 };
             case 'subtitle':
                 return {
@@ -102,7 +102,7 @@ export const AppText = ({
                 return {
                     fontSize: fontSize.md, // 16
                     fontWeight: fontWeight.regular,
-                    color: theme.colors.textPrimary || theme.colors.onSurface,
+                    color: theme.colors.textPrimary,
                 };
             case 'bodyMuted':
                 return {
@@ -114,7 +114,7 @@ export const AppText = ({
                 return {
                     fontSize: fontSize.sm, // 14
                     fontWeight: fontWeight.regular,
-                    color: theme.colors.textPrimary || theme.colors.onSurface,
+                    color: theme.colors.textPrimary,
                 };
             case 'captionMuted':
                 return {

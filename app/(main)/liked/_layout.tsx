@@ -13,7 +13,7 @@ export default function LikedLayout() {
       headerStyle: {
         backgroundColor: theme.colors.background,
       },
-      headerTintColor: theme.colors.onBackground,
+      headerTintColor: theme.colors.onSurface,
       headerTitleStyle: {
         fontWeight: 'bold',
       },

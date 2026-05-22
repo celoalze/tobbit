@@ -72,7 +72,7 @@ export default function CreateListScreen() {
                                 borderRadius: 12,
                                 padding: 4
                             }}>
-                                <Icon name="CameraIcon" size={16} color={theme.colors.onPrimary} />
+                                <Icon name="camera" size={16} color={theme.colors.onPrimary} />
                             </View>
                         </View>
                         <AppText style={{ marginTop: 8, textAlign: 'center', color: theme.colors.primary }}>

@@ -85,7 +85,7 @@ export function Chip({
                     hitSlop={8}
                     style={styles.closeButton}
                 >
-                    <Icon name="DismissIcon" size={16} color={textColor} />
+                    <Icon name="dismiss" size={16} color={textColor} />
                 </Pressable>
             )}
         </Pressable>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, ViewStyle } from 'react-native';
+import { ScrollView, ViewStyle, StyleProp } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { AppTheme } from '@/design/theme/types';
 
@@ -7,9 +7,9 @@ interface ScreenProps {
   /** Optional content to be rendered inside the settings screen */
   children?: React.ReactNode;
   /** Additional styles for the container */
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   /** Additional styles for the content container */
-  contentStyle?: ViewStyle;
+  contentStyle?: StyleProp<ViewStyle>;
 }
 
 /**
@@ -20,7 +20,7 @@ interface ScreenProps {
  * ---------------------------------------------------
  */
 export const SettingsScreen: React.FC<ScreenProps> = ({ children, style, contentStyle }) => {
-  const theme = useTheme<AppTheme>();
+  const theme = useTheme();
 
   return (
     <ScrollView
