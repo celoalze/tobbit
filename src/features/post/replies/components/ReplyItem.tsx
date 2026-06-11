@@ -78,6 +78,14 @@ export const ReplyItem = React.memo(function ReplyItem({
         if (embed.$type === 'app.bsky.embed.images#view' && embed.images) {
             return { type: 'images' as const, images: embed.images };
         }
+        // Check for direct gallery embed
+        if (embed.$type === 'app.bsky.embed.gallery#view' && embed.items) {
+            const mappedImages = embed.items.map((item: any) => ({
+                ...item,
+                thumb: item.thumbnail || item.thumb
+            }));
+            return { type: 'images' as const, images: mappedImages };
+        }
         // Check for direct video embed
         if (embed.$type === 'app.bsky.embed.video#view') {
             return { type: 'video' as const, video: embed };
@@ -87,6 +95,13 @@ export const ReplyItem = React.memo(function ReplyItem({
             const mediaEmbed = embed.media;
             if (mediaEmbed.$type === 'app.bsky.embed.images#view' && mediaEmbed.images) {
                 return { type: 'images' as const, images: mediaEmbed.images };
+            }
+            if (mediaEmbed.$type === 'app.bsky.embed.gallery#view' && mediaEmbed.items) {
+                const mappedImages = mediaEmbed.items.map((item: any) => ({
+                    ...item,
+                    thumb: item.thumbnail || item.thumb
+                }));
+                return { type: 'images' as const, images: mappedImages };
             }
             if (mediaEmbed.$type === 'app.bsky.embed.video#view') {
                 return { type: 'video' as const, video: mediaEmbed };

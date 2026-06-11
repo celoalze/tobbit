@@ -5,6 +5,7 @@ import {
     AppBskyEmbedRecordWithMedia,
     AppBskyEmbedVideo,
     AppBskyFeedDefs,
+    AppBskyEmbedGallery,
 } from '@atproto/api';
 
 export const isMediaOnlyPostView = (post: AppBskyFeedDefs.PostView): boolean => {
@@ -15,6 +16,7 @@ export const isMediaOnlyPostView = (post: AppBskyFeedDefs.PostView): boolean => 
     if (AppBskyEmbedRecord.isView(embed) || AppBskyEmbedRecordWithMedia.isView(embed)) return false;
     if (AppBskyEmbedExternal.isView(embed)) return false;
     if (AppBskyEmbedImages.isView(embed)) return true;
+    if (AppBskyEmbedGallery.isView(embed)) return true;
     if (AppBskyEmbedVideo.isView(embed)) return true;
     return false;
 };
@@ -27,6 +29,7 @@ export const isSupportedPostView = (post: AppBskyFeedDefs.PostView): boolean => 
     if (AppBskyEmbedRecord.isView(embed) || AppBskyEmbedRecordWithMedia.isView(embed)) return false;
     if (AppBskyEmbedExternal.isView(embed)) return true;
     if (AppBskyEmbedImages.isView(embed)) return true;
+    if (AppBskyEmbedGallery.isView(embed)) return true;
     if (AppBskyEmbedVideo.isView(embed)) return true;
     return false;
 };

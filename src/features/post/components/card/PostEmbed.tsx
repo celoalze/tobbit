@@ -29,11 +29,12 @@ interface PostEmbedProps {
     image?: string;
 
     onPress?: () => void;
+    onLongPress?: () => void;
     style?: any;
 
     quote?: {
         text?: string;
-        images?: AppBskyEmbedImages.ViewImage[];
+        images?: any[];
         video?: AppBskyEmbedVideo.View;
         external?: AppBskyEmbedExternal.View;
         author?: {
@@ -54,6 +55,7 @@ export const PostEmbed = ({
     content,
     image,
     onPress,
+    onLongPress,
     style,
     layout = 'default', // 'default' | 'cover'
     quote,
@@ -66,7 +68,7 @@ export const PostEmbed = ({
 
     if (layout === 'cover') {
         return (
-            <TouchableOpacity onPress={onPress} activeOpacity={0.9} disabled={!onPress}>
+            <TouchableOpacity onPress={onPress} onLongPress={onLongPress} activeOpacity={0.9} disabled={!onPress && !onLongPress}>
                 <View style={[{
                     width: '100%',
                     backgroundColor: 'transparent',
@@ -130,7 +132,7 @@ export const PostEmbed = ({
     }
 
     if (quote) {
-        const previewImage = quote.images?.[0]?.thumb || quote.images?.[0]?.fullsize;
+        const previewImage = quote.images?.[0] ? (quote.images[0].thumb || quote.images[0].thumbnail || quote.images[0].fullsize) : undefined;
         const videoThumb = quote.video?.thumbnail;
         const externalThumb = quote.external?.external?.thumb;
         const mediaThumb = previewImage || videoThumb || externalThumb;
@@ -140,7 +142,7 @@ export const PostEmbed = ({
         const dateText = quote.indexedAt ? new Date(quote.indexedAt).toLocaleDateString() : '';
 
         return (
-            <TouchableOpacity onPress={onPress} activeOpacity={0.8} disabled={!onPress}>
+            <TouchableOpacity onPress={onPress} onLongPress={onLongPress} activeOpacity={0.8} disabled={!onPress && !onLongPress}>
                 <View style={[
                     {
                         flexDirection: 'row',
@@ -238,7 +240,7 @@ export const PostEmbed = ({
 
     // Default Layout (previously Quote/Reply style)
     return (
-        <TouchableOpacity onPress={onPress} activeOpacity={0.8} disabled={!onPress}>
+        <TouchableOpacity onPress={onPress} onLongPress={onLongPress} activeOpacity={0.8} disabled={!onPress && !onLongPress}>
             <View style={[{
                 flexDirection: 'row',
                 backgroundColor: theme.colors.background,

@@ -11,9 +11,10 @@ interface RichTextRendererProps {
     facets?: AppBskyRichtextFacet.Main[];
     style?: TextStyle;
     numberOfLines?: number;
+    extraText?: React.ReactNode;
 }
 
-export const RichTextRenderer = ({ text, facets, style, numberOfLines }: RichTextRendererProps) => {
+export const RichTextRenderer = ({ text, facets, style, numberOfLines, extraText }: RichTextRendererProps) => {
     const theme = useTheme();
     const router = useRouter();
 
@@ -85,6 +86,7 @@ export const RichTextRenderer = ({ text, facets, style, numberOfLines }: RichTex
                     </Text>
                 );
             })}
+            {extraText}
         </AppText>
     );
 };

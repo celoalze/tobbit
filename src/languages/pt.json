@@ -362,6 +362,7 @@
     "video": "Vídeo",
     "link": "Link",
     "image": "Imagem",
+    "imageIndex": "Imagem {{index}} de {{total}}",
     "images": "Imagens",
     "media": "Mídia",
     "video_description": "Enviou um vídeo",
@@ -515,5 +516,19 @@
   },
   "sidebar": {
     "suggestions": "Perfis sugeridos"
+  },
+  "time": {
+    "sec_ago_one": "há {{count}} seg",
+    "sec_ago_other": "há {{count}} seg",
+    "min_ago_one": "há {{count}} min",
+    "min_ago_other": "há {{count}} min",
+    "hour_ago_one": "há {{count}} hora",
+    "hour_ago_other": "há {{count}} horas",
+    "day_ago_one": "há {{count}} dia",
+    "day_ago_other": "há {{count}} dias",
+    "week_ago_one": "há {{count}} semana",
+    "week_ago_other": "há {{count}} semanas",
+    "year_ago_one": "há {{count}} ano",
+    "year_ago_other": "há {{count}} anos"
   }
 }

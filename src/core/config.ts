@@ -190,9 +190,9 @@ export function getAppViewDid(serviceUrl?: string): string {
 // =============================================================================
 
 export const MAX_IMAGE_SIZE_BYTES = 25_000_000; // 25MB image size limit
-export const MAX_VIDEO_SIZE_BYTES = 100_000_000; // 100MB video size limit
+export const MAX_VIDEO_SIZE_BYTES = 300_000_000; // 300MB video size limit
 export const MAX_VIDEO_DURATION_MS = 3 * 60 * 1000; // 3 minutes
-export const MAX_POST_IMAGES = 4;
+export const MAX_POST_IMAGES = 10;
 export const MAX_POST_VIDEOS = 1;
 
 export const SUPPORTED_IMAGE_MIME_TYPES = [

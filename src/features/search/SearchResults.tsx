@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { ProfileList } from '@/features/user';
 import type { SearchFilter } from './FilterBar';
-import { AppBskyActorDefs, AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedRecordWithMedia } from '@atproto/api';
+import { AppBskyActorDefs, AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedRecordWithMedia, AppBskyEmbedGallery } from '@atproto/api';
 import { useSession } from '@/core/state/session';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Composer from '@/features/composer/Composer';
@@ -42,8 +42,10 @@ interface PreparedSearchPost {
 const hasImageEmbed = (embed: any): boolean => {
   if (!embed) return false;
   if (AppBskyEmbedImages.isView(embed)) return true;
+  if (AppBskyEmbedGallery.isView(embed)) return true;
   if (AppBskyEmbedRecordWithMedia.isView(embed)) {
-    return AppBskyEmbedImages.isView((embed as any).media);
+    const media = (embed as any).media;
+    return AppBskyEmbedImages.isView(media) || AppBskyEmbedGallery.isView(media);
   }
   return false;
 };
@@ -75,6 +77,7 @@ const getEmbedPreview = (embed: any) => {
   let isGallery = false;
 
   const hasImage = (e: any) => AppBskyEmbedImages.isView(e) || ((e as any)?.$type === 'app.bsky.embed.images#view');
+  const hasGallery = (e: any) => AppBskyEmbedGallery.isView(e) || ((e as any)?.$type === 'app.bsky.embed.gallery#view');
   const hasVideo = (e: any) => AppBskyEmbedVideo.isView(e) || ((e as any)?.$type === 'app.bsky.embed.video#view');
   const hasExternal = (e: any) => AppBskyEmbedExternal.isView(e) || ((e as any)?.$type === 'app.bsky.embed.external#view');
   const hasRecordWithMedia = (e: any) => AppBskyEmbedRecordWithMedia.isView(e) || ((e as any)?.$type === 'app.bsky.embed.recordWithMedia#view');
@@ -82,6 +85,9 @@ const getEmbedPreview = (embed: any) => {
   if (hasImage(embed)) {
     thumb = embed.images?.[0]?.thumb;
     if (embed.images?.length > 1) isGallery = true;
+  } else if (hasGallery(embed)) {
+    thumb = embed.items?.[0]?.thumbnail;
+    if (embed.items?.length > 1) isGallery = true;
   } else if (hasVideo(embed)) {
     thumb = embed.thumbnail;
     isVideo = true;
@@ -92,6 +98,9 @@ const getEmbedPreview = (embed: any) => {
     if (hasImage(media)) {
       thumb = media.images?.[0]?.thumb;
       if (media.images?.length > 1) isGallery = true;
+    } else if (hasGallery(media)) {
+      thumb = media.items?.[0]?.thumbnail;
+      if (media.items?.length > 1) isGallery = true;
     } else if (hasVideo(media)) {
       thumb = media.thumbnail;
       isVideo = true;

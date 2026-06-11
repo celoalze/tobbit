@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { View, TouchableOpacity, ViewStyle } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { Image } from 'expo-image';
-import { AppBskyActorDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedRecordWithMedia } from '@atproto/api';
+import { AppBskyActorDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedRecordWithMedia, AppBskyEmbedGallery } from '@atproto/api';
 
 import { Avatar } from '@/design/components/icons';
 import { Row, Stack, AppText } from '@/design/components';
@@ -31,12 +31,15 @@ const getEmbedPreview = (embed: any) => {
     // Helper functions within scope or loose logic
     // We reuse the robust logic logic here
     const hasImage = (e: any) => AppBskyEmbedImages.isView(e) || ((e as any)?.$type === 'app.bsky.embed.images#view');
+    const hasGallery = (e: any) => AppBskyEmbedGallery.isView(e) || ((e as any)?.$type === 'app.bsky.embed.gallery#view');
     const hasVideo = (e: any) => AppBskyEmbedVideo.isView(e) || ((e as any)?.$type === 'app.bsky.embed.video#view');
     const hasExternal = (e: any) => AppBskyEmbedExternal.isView(e) || ((e as any)?.$type === 'app.bsky.embed.external#view');
     const hasRecordWithMedia = (e: any) => AppBskyEmbedRecordWithMedia.isView(e) || ((e as any)?.$type === 'app.bsky.embed.recordWithMedia#view');
 
     if (hasImage(embed)) {
         thumb = embed.images?.[0]?.thumb;
+    } else if (hasGallery(embed)) {
+        thumb = embed.items?.[0]?.thumbnail;
     } else if (hasVideo(embed)) {
         thumb = embed.thumbnail;
         isVideo = true;
@@ -46,6 +49,8 @@ const getEmbedPreview = (embed: any) => {
         const media = embed.media;
         if (hasImage(media)) {
             thumb = media.images?.[0]?.thumb;
+        } else if (hasGallery(media)) {
+            thumb = media.items?.[0]?.thumbnail;
         } else if (hasVideo(media)) {
             thumb = media.thumbnail;
             isVideo = true;

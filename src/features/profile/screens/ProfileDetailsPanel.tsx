@@ -9,7 +9,7 @@ import { Header } from '@/design/components/header';
 import { Tabs } from '@/design/components/tabs';
 import { useSession } from '@/core/state/session';
 import { useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
-import { AppBskyActorDefs, AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedRecordWithMedia } from '@atproto/api';
+import { AppBskyActorDefs, AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedRecordWithMedia, AppBskyEmbedGallery } from '@atproto/api';
 import { Avatar } from '@/design/components/icons';
 import { spacing } from '@/design/tokens/spacing';
 import { formatNumber } from '@/core/utils/format';
@@ -38,6 +38,7 @@ const getEmbedPreview = (embed: any) => {
     let isGallery = false;
 
     const hasImage = (e: any) => AppBskyEmbedImages.isView(e) || ((e as any)?.$type === 'app.bsky.embed.images#view');
+    const hasGallery = (e: any) => AppBskyEmbedGallery.isView(e) || ((e as any)?.$type === 'app.bsky.embed.gallery#view');
     const hasVideo = (e: any) => AppBskyEmbedVideo.isView(e) || ((e as any)?.$type === 'app.bsky.embed.video#view');
     const hasExternal = (e: any) => AppBskyEmbedExternal.isView(e) || ((e as any)?.$type === 'app.bsky.embed.external#view');
     const hasRecordWithMedia = (e: any) => AppBskyEmbedRecordWithMedia.isView(e) || ((e as any)?.$type === 'app.bsky.embed.recordWithMedia#view');
@@ -45,6 +46,9 @@ const getEmbedPreview = (embed: any) => {
     if (hasImage(embed)) {
         thumb = embed.images?.[0]?.thumb;
         if (embed.images?.length > 1) isGallery = true;
+    } else if (hasGallery(embed)) {
+        thumb = embed.items?.[0]?.thumbnail;
+        if (embed.items?.length > 1) isGallery = true;
     } else if (hasVideo(embed)) {
         thumb = embed.thumbnail;
         isVideo = true;
@@ -55,6 +59,9 @@ const getEmbedPreview = (embed: any) => {
         if (hasImage(media)) {
             thumb = media.images?.[0]?.thumb;
             if (media.images?.length > 1) isGallery = true;
+        } else if (hasGallery(media)) {
+            thumb = media.items?.[0]?.thumbnail;
+            if (media.items?.length > 1) isGallery = true;
         } else if (hasVideo(media)) {
             thumb = media.thumbnail;
             isVideo = true;

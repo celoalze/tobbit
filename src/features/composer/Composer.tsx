@@ -26,6 +26,7 @@ import {
   MAX_VIDEO_SIZE_BYTES,
   MAX_VIDEO_DURATION_MS,
   MAX_POST_IMAGES,
+  MAX_POST_VIDEOS,
   SUPPORTED_IMAGE_MIME_TYPES,
   SUPPORTED_VIDEO_MIME_TYPES,
 } from '@/core/config';
@@ -61,6 +62,8 @@ type ImageItem = {
   mimeType: string;
   status: MediaStatus;
   progress: number;
+  width?: number;
+  height?: number;
 };
 
 type VideoItem = {
@@ -181,6 +184,8 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
                   mimeType: asset.mimeType ?? 'image/jpeg',
                   status: 'idle',
                   progress: 0,
+                  width: asset.width,
+                  height: asset.height,
                 },
               ];
             });
@@ -401,9 +406,25 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
             },
           });
           setImages(prev => prev.map(i => i.id === img.id ? { ...i, status: 'done', progress: 1 } : i));
-          uploads.push({ image: upload.data.blob, alt: '' });
+          uploads.push({
+            image: upload.data.blob,
+            alt: '',
+            aspectRatio: img.width && img.height ? { width: img.width, height: img.height } : undefined,
+          });
         }
-        post.embed = { $type: 'app.bsky.embed.images', images: uploads };
+        if (images.length > 4) {
+          post.embed = {
+            $type: 'app.bsky.embed.gallery',
+            items: uploads.map(item => ({
+              $type: 'app.bsky.embed.gallery#image',
+              image: item.image,
+              alt: item.alt,
+              aspectRatio: item.aspectRatio || { width: 1, height: 1 }
+            }))
+          };
+        } else {
+          post.embed = { $type: 'app.bsky.embed.images', images: uploads };
+        }
       }
 
       if (quote) {
@@ -497,7 +518,7 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
       {/* Image Previews */}
       {images.length > 0 && (
         <Row style={{ flexWrap: 'wrap' }} gap="sm">
-          {images.slice(0, 4).map((img, idx) => (
+          {images.slice(0, MAX_POST_IMAGES).map((img, idx) => (
             <View key={img.id} style={{ position: 'relative', width: mediaPreviewSize, height: mediaPreviewSize }}>
               <Image source={{ uri: img.uri }} style={{ width: '100%', height: '100%', borderRadius: 8 }} />
               {img.status === 'uploading' && (
@@ -550,7 +571,7 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
       {/* Video Previews */}
       {videos.length > 0 && (
         <Row style={{ flexWrap: 'wrap' }} gap="sm">
-          {videos.slice(0, 4).map((vid, idx) => (
+          {videos.slice(0, MAX_POST_VIDEOS).map((vid, idx) => (
             <View key={vid.id} style={{ position: 'relative', width: mediaPreviewSize, height: mediaPreviewSize }}>
               {vid.thumbnail ? (
                 <>

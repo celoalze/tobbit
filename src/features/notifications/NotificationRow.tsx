@@ -107,6 +107,11 @@ const NotificationRow = ({ notification }: Props) => {
       return { uri: embed.images?.[0]?.thumb, isVideo: false };
     }
 
+    // Gallery
+    if (embed.$type === 'app.bsky.embed.gallery#view') {
+      return { uri: embed.items?.[0]?.thumbnail, isVideo: false };
+    }
+
     // Video
     if (embed.$type === 'app.bsky.embed.video#view') {
       return { uri: embed.thumbnail, isVideo: true };
@@ -122,6 +127,9 @@ const NotificationRow = ({ notification }: Props) => {
       const media = embed.media;
       if (media.$type === 'app.bsky.embed.images#view') {
         return { uri: media.images?.[0]?.thumb, isVideo: false };
+      }
+      if (media.$type === 'app.bsky.embed.gallery#view') {
+        return { uri: media.items?.[0]?.thumbnail, isVideo: false };
       }
       if (media.$type === 'app.bsky.embed.video#view') {
         return { uri: media.thumbnail, isVideo: true };

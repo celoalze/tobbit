@@ -468,6 +468,7 @@
     "video": "Video",
     "link": "Link",
     "image": "Image",
+    "imageIndex": "Image {{index}} of {{total}}",
     "images": "Images",
     "media": "Media",
     "video_description": "Sent a video",
@@ -515,5 +516,19 @@
   },
   "sidebar": {
     "suggestions": "Suggested Profiles"
+  },
+  "time": {
+    "sec_ago_one": "{{count}} sec ago",
+    "sec_ago_other": "{{count}} secs ago",
+    "min_ago_one": "{{count}} min ago",
+    "min_ago_other": "{{count}} mins ago",
+    "hour_ago_one": "{{count}} hour ago",
+    "hour_ago_other": "{{count}} hours ago",
+    "day_ago_one": "{{count}} day ago",
+    "day_ago_other": "{{count}} days ago",
+    "week_ago_one": "{{count}} week ago",
+    "week_ago_other": "{{count}} weeks ago",
+    "year_ago_one": "{{count}}y ago",
+    "year_ago_other": "{{count}}y ago"
   }
 }

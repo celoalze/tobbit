@@ -1,4 +1,4 @@
-import { AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedRecordWithMedia } from '@atproto/api';
+import { AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedRecordWithMedia, AppBskyEmbedGallery } from '@atproto/api';
 
 // Extended type for feed items with pre-calculated layout info
 export type FeedViewPostWithLayout = AppBskyFeedDefs.FeedViewPost & {
@@ -16,6 +16,14 @@ function getAspectRatio(embed: any): number {
     if (AppBskyEmbedImages.isView(embed)) {
         if (embed.images && embed.images.length > 0) {
             const dim = embed.images[0].aspectRatio;
+            if (dim) {
+                ratio = dim.width / dim.height;
+            }
+        }
+    } else if (AppBskyEmbedGallery.isView(embed)) {
+        const gallery = embed as any;
+        if (gallery.items && gallery.items.length > 0) {
+            const dim = gallery.items[0].aspectRatio;
             if (dim) {
                 ratio = dim.width / dim.height;
             }
