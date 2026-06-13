@@ -349,7 +349,17 @@
     "sendEmailToken": "Send code",
     "sendResetCode": "Send code",
     "updateEmail": "Update email",
-    "updatePassword": "Update password"
+    "updatePassword": "Update password",
+    "chatSettings": "Chat Settings",
+    "chats": "Chats",
+    "allowMessagesFrom": "Allow direct messages from",
+    "allowMessagesFromDescription": "You can continue ongoing conversations regardless of which setting you choose.",
+    "allowGroupInvitesFrom": "Allow group chat invites from",
+    "allowGroupInvitesFromDescription": "You can continue ongoing conversations regardless of which setting you choose.",
+    "everyone": "Everyone",
+    "peopleIFollow": "People I follow",
+    "noOne": "No one",
+    "failedToUpdateSettings": "Failed to update settings"
   },
   "recommendations": {
     "title": "Recommendations",
@@ -552,6 +562,8 @@
     "groupName": "Group Name",
     "next": "Next",
     "createGroup": "Create Group",
-    "groupChat": "Group Chat"
+    "groupChat": "Group Chat",
+    "inboxFilter": "Inbox",
+    "requestsFilter": "Requests"
   }
 }

@@ -53,3 +53,6 @@ export * from './radio-buttons';
 
 // Sheets (Bottom Sheets, etc)
 export * from './sheets';
+
+// Badges
+export * from './badges';

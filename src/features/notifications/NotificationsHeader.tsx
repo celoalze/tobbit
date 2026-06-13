@@ -36,7 +36,6 @@ const NotificationsHeader = ({ selectedFilter, onFilterChange }: Props) => {
       <Header
         title={t('notifications.title')}
         variant="large"
-        borderBottom
         rightContent={
           <TouchableOpacity style={{ padding: spacing.xs }}>
             <Icon name="settings" size={24} color={theme.colors.textPrimary} />

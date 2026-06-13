@@ -3,18 +3,18 @@ import {
     View,
     FlatList,
     TouchableOpacity,
-    ActivityIndicator,
     StyleSheet,
     ScrollView,
 } from 'react-native';
 import { useDebounce } from 'use-debounce';
 import { useTranslation } from 'react-i18next';
 
-import { Modal, TextField, Avatar, AppText, Icon, Chip } from '@/design/components';
+import { Modal, TextField, Avatar, AppText, Icon, Chip, Spinner } from '@/design/components';
+import { InboxProfileRow } from '@/features/inbox/InboxProfileRow';
 import { useTheme } from '@/design/theme';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
-import { fontSize } from '@/design/tokens/typography';
+import { fontSize, fontWeight } from '@/design/tokens/typography';
 import { useSession } from '@/core/state/session';
 import { useCreateConvo, useCreateGroupChat } from '../hooks/useConversations';
 
@@ -251,7 +251,7 @@ export function NewChatDialog({ visible, onDismiss }: NewChatDialogProps) {
 
             {createConvo.isPending || createGroupMutation.isPending ? (
                 <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color={theme.colors.primary} />
+                    <Spinner size="large" />
                     <AppText style={styles.loadingText}>
                         {t('common.loading') || 'Creating chat...'}
                     </AppText>
@@ -275,31 +275,31 @@ export function NewChatDialog({ visible, onDismiss }: NewChatDialogProps) {
                         keyExtractor={(item) => item.did}
                         keyboardShouldPersistTaps="handled"
                         renderItem={({ item }) => (
-                            <View style={[styles.resultItem, { borderBottomColor: theme.colors.border }]}>
-                                <Avatar uri={item.avatar} label={item.displayName || item.handle} size={40} />
-                                <View style={styles.resultInfo}>
-                                    <AppText style={{ fontWeight: '600' }} numberOfLines={1}>
-                                        {item.displayName || item.handle}
-                                    </AppText>
-                                    <AppText color={theme.colors.textSecondary} numberOfLines={1}>
-                                        @{item.handle}
-                                    </AppText>
-                                </View>
-                                <TouchableOpacity
-                                    onPress={() => handleToggleMember(item)}
-                                    style={styles.deleteButton}
-                                    accessibilityLabel="Remove member"
-                                    accessibilityRole="button"
-                                >
-                                    <Icon name="dismiss" size={20} color={theme.colors.textSecondary} />
-                                </TouchableOpacity>
-                            </View>
+                            <InboxProfileRow
+                                profile={item}
+                                rightElement={
+                                    <TouchableOpacity
+                                        onPress={() => handleToggleMember(item)}
+                                        style={styles.deleteButton}
+                                        accessibilityLabel="Remove member"
+                                        accessibilityRole="button"
+                                    >
+                                        <Icon name="dismiss" size={20} color={theme.colors.textSecondary} />
+                                    </TouchableOpacity>
+                                }
+                                style={{
+                                    borderBottomWidth: 1,
+                                    borderBottomColor: theme.colors.border,
+                                    paddingTop: spacing.xs,
+                                    paddingBottom: spacing.xs,
+                                }}
+                            />
                         )}
                     />
                 </View>
             ) : isListLoading && dataToShow.length === 0 ? (
                 <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="small" color={theme.colors.primary} />
+                    <Spinner size="small" />
                 </View>
             ) : (
                 <FlatList
@@ -311,22 +311,10 @@ export function NewChatDialog({ visible, onDismiss }: NewChatDialogProps) {
                         const inGroupMode = mode === 'group-select-members';
 
                         return (
-                            <TouchableOpacity
+                            <InboxProfileRow
+                                profile={item}
                                 onPress={() => (inGroupMode ? handleToggleMember(item) : handleSelectUser(item.did))}
-                                style={[styles.resultItem, { borderBottomColor: theme.colors.border }]}
-                                accessibilityRole="button"
-                                accessibilityLabel={item.displayName || item.handle}
-                            >
-                                <Avatar uri={item.avatar} label={item.displayName || item.handle} size={40} />
-                                <View style={styles.resultInfo}>
-                                    <AppText style={{ fontWeight: '600' }} numberOfLines={1}>
-                                        {item.displayName || item.handle}
-                                    </AppText>
-                                    <AppText color={theme.colors.textSecondary} numberOfLines={1}>
-                                        @{item.handle}
-                                    </AppText>
-                                </View>
-                                {inGroupMode && (
+                                rightElement={inGroupMode ? (
                                     <View style={styles.checkboxContainer}>
                                         <Icon
                                             name={isSelected ? 'checkbox-checked' : 'checkbox-unchecked'}
@@ -334,8 +322,14 @@ export function NewChatDialog({ visible, onDismiss }: NewChatDialogProps) {
                                             color={isSelected ? theme.colors.primary : theme.colors.textSecondary}
                                         />
                                     </View>
-                                )}
-                            </TouchableOpacity>
+                                ) : undefined}
+                                style={{
+                                    borderBottomWidth: 1,
+                                    borderBottomColor: theme.colors.border,
+                                    paddingTop: spacing.xs,
+                                    paddingBottom: spacing.xs,
+                                }}
+                            />
                         );
                     }}
                     ListHeaderComponent={
@@ -411,7 +405,7 @@ const styles = StyleSheet.create({
     },
     chipsContainer: {
         flexDirection: 'row',
-        maxHeight: 48,
+        maxHeight: spacing.xxl,
         marginBottom: spacing.xs,
     },
     chip: {
@@ -433,11 +427,11 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         paddingVertical: spacing.xs,
-        borderBottomWidth: 0.5,
+        borderBottomWidth: 1,
     },
     groupIconContainer: {
-        width: 40,
-        height: 40,
+        width: spacing.xl,
+        height: spacing.xl,
         borderRadius: radius.full,
         justifyContent: 'center',
         alignItems: 'center',
@@ -446,7 +440,7 @@ const styles = StyleSheet.create({
     groupChatText: {
         flex: 1,
         fontSize: fontSize.md,
-        fontWeight: '600',
+        fontWeight: fontWeight.semiBold,
     },
     suggestionsHeader: {
         paddingTop: spacing.sm,
@@ -454,17 +448,7 @@ const styles = StyleSheet.create({
     },
     suggestionsHeaderText: {
         fontSize: fontSize.sm,
-        fontWeight: '700',
-    },
-    resultItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: spacing.xs,
-        borderBottomWidth: 0.5,
-    },
-    resultInfo: {
-        marginLeft: spacing.xs,
-        flex: 1,
+        fontWeight: fontWeight.bold,
     },
     checkboxContainer: {
         justifyContent: 'center',

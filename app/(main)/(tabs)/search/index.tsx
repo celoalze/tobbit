@@ -161,15 +161,16 @@ const SearchScreen = () => {
   const seoDescription = activeQuery.trim() ? `Search results for "${activeQuery}" on ${APP_NAME}.` : `Search on ${APP_NAME}.`;
 
   return (
-    <Screen style={{ flex: 1, backgroundColor: theme.colors.background }}>
+    <Screen noPadding safeAreaEdges={['left', 'right', 'top']}>
       <SeoHead title={seoTitle} description={seoDescription} />
+
+      {headerComponent}
 
       {!activeQuery.trim() ? (
         <View style={{ flex: isDesktop ? 0 : 1, width: '100%', alignSelf: 'center' }}>
           {isDesktop ? (
             <View style={{ width: '100%', alignItems: 'center' }}>
               <View style={{ width: '100%' }}>
-                {headerComponent}
                 <TrendingTopics onTopicPress={handleTopicPress} />
                 <SuggestedProfiles variant="list" limit={5} />
               </View>
@@ -186,7 +187,6 @@ const SearchScreen = () => {
                   </View>
                 </View>
               )}
-              ListHeaderComponent={headerComponent}
             />
           )}
         </View>
@@ -195,7 +195,6 @@ const SearchScreen = () => {
           query={activeQuery}
           filter={selectedFilter}
           onProfilePress={handleProfilePress}
-          ListHeaderComponent={headerComponent}
         />
       )}
     </Screen>

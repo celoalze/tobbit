@@ -8,6 +8,7 @@ import { useLayoutMode } from '@/core/hooks/useLayoutMode';
 import { Navbar } from '@/layout/navbar/Navbar';
 import { Pane, SectionPane, PagePane } from '@/layout/panes';
 import { isDetailRoute } from '@/core/utils';
+import { useMessagesSync } from '@/features/messages/hooks/useMessagesSync';
 
 interface ResponsiveLayoutProps {
   children?: React.ReactNode;
@@ -120,6 +121,9 @@ export const ResponsiveLayout = ({ children }: ResponsiveLayoutProps) => {
   const { theme, isThemeReady } = useAppTheme();
   const pathname = usePathname();
   const layoutMode = useLayoutMode();
+
+  // Run the central messages polling sync mechanism
+  useMessagesSync();
 
   React.useEffect(() => {
     if (isThemeReady && theme && theme.colors && SplashScreen?.hideAsync) {

@@ -1,15 +1,16 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 
-import { Screen, Header, Icon } from '@/design/components';
+import { Screen, Header, Icon, Chips } from '@/design/components';
 import { useTheme } from '@/design/theme';
 import { SeoHead } from '@/core/utils/SeoHead';
 import { APP_NAME } from '@/core/config';
 import { useLayout } from '@/core/contexts/LayoutContext';
 import { ConvoList } from '@/features/messages/components/ConvoList';
 import { NewChatDialog } from '@/features/messages/components/NewChatDialog';
+import { useUnreadCountsQuery } from '@/features/messages/hooks/useConversations';
 
 interface MessagesScreenProps {
     embedded?: boolean;
@@ -20,6 +21,23 @@ export default function MessagesScreen({ embedded = false }: MessagesScreenProps
     const theme = useTheme();
     const { setActiveSection } = useLayout();
     const [dialogVisible, setDialogVisible] = useState(false);
+    const router = useRouter();
+
+    const [selectedFilter, setSelectedFilter] = useState<'inbox' | 'requests'>('inbox');
+    const [searchQuery, setSearchQuery] = useState('');
+
+    const { data: unreadCounts } = useUnreadCountsQuery();
+    const unreadRequestCount = unreadCounts?.unreadRequestConvos ?? 0;
+
+    const filterItems = useMemo(() => [
+        { id: 'inbox', label: t('messages.inboxFilter') || 'Caixa de entrada' },
+        { 
+            id: 'requests', 
+            label: unreadRequestCount > 0 
+                ? `${t('messages.requestsFilter') || 'Pedidos'} (${unreadRequestCount})` 
+                : t('messages.requestsFilter') || 'Pedidos' 
+        },
+    ], [t, unreadRequestCount]);
 
     useFocusEffect(
         useCallback(() => {
@@ -36,6 +54,11 @@ export default function MessagesScreen({ embedded = false }: MessagesScreenProps
             
             <Header
                 title={t('navigation.messages') || 'Messages'}
+                searchInput={{
+                    placeholder: t('common.search') || 'Search',
+                    value: searchQuery,
+                    onChangeText: setSearchQuery,
+                }}
                 variant="large"
                 rightContent={
                     <TouchableOpacity
@@ -54,8 +77,19 @@ export default function MessagesScreen({ embedded = false }: MessagesScreenProps
                 }
             />
 
+            <View style={{ backgroundColor: theme.colors.background }}>
+                <Chips
+                    items={filterItems}
+                    selectedId={selectedFilter}
+                    onSelect={(id) => setSelectedFilter(id as 'inbox' | 'requests')}
+                />
+            </View>
+
             <View style={{ flex: 1 }}>
-                <ConvoList />
+                <ConvoList
+                    selectedFilter={selectedFilter}
+                    searchQuery={searchQuery}
+                />
             </View>
 
             <NewChatDialog

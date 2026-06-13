@@ -7,6 +7,7 @@ import { useTheme } from '@/design/theme';
 import { AppText } from '../typography/AppText';
 import { Icon } from '../icons/Icon';
 import { IconName } from '@/design/tokens/iconography';
+import { spacing } from '@/design/tokens/spacing';
 
 export interface ChipProps {
     children: React.ReactNode;
@@ -96,7 +97,7 @@ const styles = StyleSheet.create({
     container: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingHorizontal: 12,
+        paddingHorizontal: spacing.sm,
         paddingVertical: 6,
     },
     icon: {

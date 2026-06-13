@@ -21,7 +21,7 @@ export default function FilterBar({ selected, onSelect }: FilterBarProps) {
   }));
 
   return (
-    <View style={{ paddingVertical: spacing.xs }}>
+    <View>
       <Chips
         items={chipItems}
         selectedId={selected}

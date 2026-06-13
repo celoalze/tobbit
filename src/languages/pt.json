@@ -509,7 +509,17 @@
     "sendEmailToken": "Enviar código",
     "sendResetCode": "Enviar código",
     "updateEmail": "Atualizar e-mail",
-    "updatePassword": "Atualizar senha"
+    "updatePassword": "Atualizar senha",
+    "chatSettings": "Configurações de Chat",
+    "chats": "Chats",
+    "allowMessagesFrom": "Permitir mensagens diretas de",
+    "allowMessagesFromDescription": "Você pode continuar conversas em andamento independentemente da opção que escolher.",
+    "allowGroupInvitesFrom": "Permitir convites de chat em grupo de",
+    "allowGroupInvitesFromDescription": "Você pode continuar conversas em andamento independentemente da opção que escolher.",
+    "everyone": "Todos",
+    "peopleIFollow": "Pessoas que sigo",
+    "noOne": "Ninguém",
+    "failedToUpdateSettings": "Falha ao atualizar configurações"
   },
   "recommendations": {
     "title": "Recomendações",
@@ -552,6 +562,8 @@
     "groupName": "Nome do grupo",
     "next": "Próximo",
     "createGroup": "Criar grupo",
-    "groupChat": "Conversa em grupo"
+    "groupChat": "Conversa em grupo",
+    "inboxFilter": "Caixa de entrada",
+    "requestsFilter": "Pedidos"
   }
 }

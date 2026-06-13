@@ -1,9 +1,9 @@
 import React from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, ActivityIndicatorProps } from 'react-native';
 import { useTheme } from '@/design/theme';
 
-export const Spinner = () => {
+export const Spinner = (props: ActivityIndicatorProps) => {
   const theme = useTheme();
-  return <ActivityIndicator color={theme.colors.primary} />;
+  return <ActivityIndicator color={theme.colors.primary} {...props} />;
 };
 

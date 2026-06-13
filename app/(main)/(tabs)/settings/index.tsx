@@ -27,6 +27,7 @@ const SettingsScreen = () => {
   const settingsItems: SettingsItem[] = [
     { id: 'account', title: t('settings.account'), icon: 'account', route: '/settings/account' },
     { id: 'privacy', title: t('settings.privacy'), icon: 'shield', route: '/settings/privacy' },
+    { id: 'messages', title: t('navigation.messages') || 'Messages', icon: 'send', route: '/settings/messages' },
     { id: 'moderation', title: t('settings.moderation'), icon: 'gavel', route: '/settings/moderation' },
     { id: 'appearance', title: t('settings.appearance'), icon: 'color', route: '/settings/appearance' },
     { id: 'accessibility', title: t('settings.accessibility'), icon: 'accessibility', route: '/settings/accessibility' },

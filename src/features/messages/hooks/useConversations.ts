@@ -99,7 +99,6 @@ export function useUnreadCountsQuery() {
             return chatApi.getUnreadCounts(agent);
         },
         enabled: !!agent,
-        refetchInterval: 15000, // Refetch every 15s to keep notifications/tabs updated
     });
 }
 

@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
         marginRight: spacing.xs,
         borderRadius: radius.full,
         height: 32,
-        paddingHorizontal: 12,
+        paddingHorizontal: spacing.sm,
         justifyContent: 'center',
         alignItems: 'center',
     }

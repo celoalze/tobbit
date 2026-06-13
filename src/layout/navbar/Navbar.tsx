@@ -12,6 +12,7 @@ import { useLayout, type SectionType } from '@/core/contexts/LayoutContext';
 import { normalizeFeed } from '@/core/utils/feedLayout';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { upsertProfileCache } from '@/core/state/profileCache';
+import { useUnreadCountsQuery } from '@/features/messages/hooks/useConversations';
 
 import { AppText } from '@/design/components/typography/AppText';
 import { Row } from '@/design/components/lists';
@@ -43,7 +44,7 @@ const NAV_ICON_SIZE = 24;
 
 const ICON_CONTAINER_WIDTH = 48;
 
-const NavButton = ({ item, isActive, onPress, onPrefetch, variant }: { item: NavItem, isActive: boolean, onPress: () => void, onPrefetch?: (key: string) => void, variant: Variant }) => {
+const NavButton = ({ item, isActive, onPress, onPrefetch, variant, hasBadge }: { item: NavItem, isActive: boolean, onPress: () => void, onPrefetch?: (key: string) => void, variant: Variant, hasBadge?: boolean }) => {
     const { theme } = useAppTheme();
 
     const iconName = isActive ? item.filledIcon : item.outlineIcon;
@@ -64,10 +65,27 @@ const NavButton = ({ item, isActive, onPress, onPrefetch, variant }: { item: Nav
                 accessibilityState={{ selected: isActive }}
             >
                 <View style={styles.mobileTabContent}>
-                    <IconComponent
-                        size={NAV_ICON_SIZE} // Slightly smaller for mobile bottom bar
-                        color={isActive ? activeColor : inactiveColor}
-                    />
+                    <View style={{ position: 'relative' }}>
+                        <IconComponent
+                            size={NAV_ICON_SIZE} // Slightly smaller for mobile bottom bar
+                            color={isActive ? activeColor : inactiveColor}
+                        />
+                        {hasBadge && (
+                            <View
+                                style={{
+                                    position: 'absolute',
+                                    top: -2,
+                                    right: -2,
+                                    width: 8,
+                                    height: 8,
+                                    borderRadius: 4,
+                                    backgroundColor: theme.colors.primary,
+                                    borderWidth: 1.5,
+                                    borderColor: theme.colors.background,
+                                }}
+                            />
+                        )}
+                    </View>
                 </View>
             </TouchableRipple>
         );
@@ -85,10 +103,27 @@ const NavButton = ({ item, isActive, onPress, onPrefetch, variant }: { item: Nav
         >
             <Row align="center" style={{ justifyContent: 'center' }}>
                 <View style={{ width: 40, alignItems: 'center', justifyContent: 'center' }}>
-                    <IconComponent
-                        size={NAV_ICON_SIZE}
-                        color={isActive ? activeColor : inactiveColor}
-                    />
+                    <View style={{ position: 'relative' }}>
+                        <IconComponent
+                            size={NAV_ICON_SIZE}
+                            color={isActive ? activeColor : inactiveColor}
+                        />
+                        {hasBadge && (
+                            <View
+                                style={{
+                                    position: 'absolute',
+                                    top: -2,
+                                    right: -2,
+                                    width: 8,
+                                    height: 8,
+                                    borderRadius: 4,
+                                    backgroundColor: theme.colors.primary,
+                                    borderWidth: 1.5,
+                                    borderColor: theme.colors.background,
+                                }}
+                            />
+                        )}
+                    </View>
                 </View>
                 {!variant.includes('slim') && (
                     <AppText
@@ -116,6 +151,10 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
     const insets = useSafeAreaInsets();
     const { setActiveSection, activeSection, sectionHistory } = useLayout();
     const queryClient = useQueryClient();
+
+    const { data: unreadCounts } = useUnreadCountsQuery();
+    const unreadCount = (unreadCounts?.unreadAcceptedConvos ?? 0) + (unreadCounts?.unreadRequestConvos ?? 0);
+    const hasUnreadMessages = unreadCount > 0;
 
     const isDesktop = Platform.OS === 'web' && width >= 1024;
 
@@ -358,6 +397,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
                         onPress={() => handlePress(item)}
                         onPrefetch={handlePrefetch}
                         variant="bottom"
+                        hasBadge={item.key === 'messages' && hasUnreadMessages}
                     />
                 ))}
             </View>
@@ -394,6 +434,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
                         onPress={() => handlePress(item)}
                         onPrefetch={handlePrefetch}
                         variant={variant}
+                        hasBadge={item.key === 'messages' && hasUnreadMessages}
                     />
                 ))}
             </View>

@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { AppText, Icon, Avatar } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
+import { radius } from '@/design/tokens/radius';
+import { fontSize, fontWeight, lineHeight } from '@/design/tokens/typography';
 import { useTheme } from '@/design/theme';
 import { useSession } from '@/core/state/session';
 import { formatDateTime } from '@/core/utils/format';
@@ -82,9 +84,9 @@ export function MessageBubble({ message, convoId, isGroup = false }: MessageBubb
                     <AppText
                         style={{
                             color: theme.colors.textSecondary,
-                            fontSize: 14,
+                            fontSize: fontSize.sm,
                             fontStyle: 'italic',
-                            lineHeight: 20,
+                            lineHeight: fontSize.sm * lineHeight.normal,
                         }}
                     >
                         {t('messages.deletedMessage') || 'This message was deleted.'}
@@ -94,7 +96,7 @@ export function MessageBubble({ message, convoId, isGroup = false }: MessageBubb
                             variant="caption"
                             style={{
                                 color: theme.colors.textSecondary,
-                                fontSize: 10,
+                                fontSize: fontSize.xxxs,
                                 textAlign: 'right',
                             }}
                         >
@@ -139,10 +141,9 @@ export function MessageBubble({ message, convoId, isGroup = false }: MessageBubb
                     accessibilityRole="text"
                 >
                     <AppText
+                        variant="body"
                         style={{
                             color: isOwnMessage ? theme.colors.onPrimary : theme.colors.textPrimary,
-                            fontSize: 16,
-                            lineHeight: 22,
                         }}
                     >
                         {msg.text}
@@ -153,7 +154,7 @@ export function MessageBubble({ message, convoId, isGroup = false }: MessageBubb
                             variant="caption"
                             style={{
                                 color: isOwnMessage ? 'rgba(255, 255, 255, 0.7)' : theme.colors.textSecondary,
-                                fontSize: 10,
+                                fontSize: fontSize.xxxs,
                                 textAlign: 'right',
                             }}
                         >
@@ -169,8 +170,8 @@ export function MessageBubble({ message, convoId, isGroup = false }: MessageBubb
 const styles = StyleSheet.create({
     wrapper: {
         flexDirection: 'row',
-        marginVertical: 4,
-        paddingHorizontal: 16,
+        marginVertical: spacing.xxs,
+        paddingHorizontal: spacing.sm,
         width: '100%',
         transform: [{ scaleY: -1 }],
     },
@@ -183,15 +184,15 @@ const styles = StyleSheet.create({
     systemWrapper: {
         alignItems: 'center',
         justifyContent: 'center',
-        marginVertical: 8,
+        marginVertical: spacing.xs,
         width: '100%',
-        paddingHorizontal: 16,
+        paddingHorizontal: spacing.sm,
         transform: [{ scaleY: -1 }],
     },
     senderAvatarContainer: {
         marginRight: spacing.xs,
         justifyContent: 'flex-end',
-        marginBottom: 2,
+        marginBottom: spacing.xxs / 2,
     },
     messageContentStack: {
         flexDirection: 'column',
@@ -199,19 +200,19 @@ const styles = StyleSheet.create({
         maxWidth: '85%',
     },
     senderName: {
-        fontSize: 12,
-        fontWeight: '600',
-        marginBottom: 2,
-        marginLeft: 4,
+        fontSize: fontSize.xs,
+        fontWeight: fontWeight.semiBold,
+        marginBottom: spacing.xxs / 2,
+        marginLeft: spacing.xxs,
     },
     bubble: {
         maxWidth: '100%',
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 16,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderRadius: radius.lg,
     },
     timeContainer: {
-        marginTop: 4,
+        marginTop: spacing.xxs,
         alignSelf: 'flex-end',
     },
 });

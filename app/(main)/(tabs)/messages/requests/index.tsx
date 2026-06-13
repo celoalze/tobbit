@@ -1,10 +1,10 @@
 import React, { useCallback } from 'react';
-import { View, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, StyleSheet, RefreshControl } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter, usePathname } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 
-import { Screen, Header, AppText } from '@/design/components';
+import { Screen, Header, AppText, Spinner } from '@/design/components';
 import { useTheme } from '@/design/theme';
 import { SeoHead } from '@/core/utils/SeoHead';
 import { APP_NAME } from '@/core/config';
@@ -17,7 +17,16 @@ export default function MessageRequestsScreen() {
     const { t } = useTranslation();
     const theme = useTheme();
     const router = useRouter();
+    const pathname = usePathname();
     const { setActiveSection } = useLayout();
+
+    const activeId = React.useMemo(() => {
+        const match = pathname.match(/^\/messages\/([^/]+)/);
+        if (match && match[1] !== 'requests') {
+            return match[1];
+        }
+        return undefined;
+    }, [pathname]);
 
     useFocusEffect(
         useCallback(() => {
@@ -51,7 +60,7 @@ export default function MessageRequestsScreen() {
                     borderBottom
                 />
                 <View style={styles.centerContainer}>
-                    <ActivityIndicator size="large" color={theme.colors.primary} />
+                    <Spinner size="large" />
                 </View>
             </Screen>
         );
@@ -74,6 +83,7 @@ export default function MessageRequestsScreen() {
             <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
                 <FlashList
                     data={requests as any[]}
+                    extraData={activeId}
                     keyExtractor={(item) => item.id}
                     onEndReached={() => {
                         if (hasNextPage && !isFetchingNextPage) {
@@ -92,14 +102,14 @@ export default function MessageRequestsScreen() {
                     renderItem={({ item }) => (
                         <ConvoItem
                             convo={item}
-                            isActive={false}
+                            isActive={item.id === activeId}
                             onPress={() => handlePressConvo(item)}
                         />
                     )}
                     ListFooterComponent={() =>
                         isFetchingNextPage ? (
                             <View style={styles.footerLoader}>
-                                <ActivityIndicator size="small" color={theme.colors.primary} />
+                                <Spinner size="small" />
                             </View>
                         ) : null
                     }

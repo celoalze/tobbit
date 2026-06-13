@@ -118,7 +118,7 @@ export function Header({
           style={[
             styles.container,
             {
-              minHeight: 48,
+              minHeight: variant === 'compact' ? 48 : 56,
             }
           ]}
           justify="space-between"
@@ -149,7 +149,13 @@ export function Header({
             {centerContent ? (
               <View style={{ alignItems: 'center' }}>{centerContent}</View>
             ) : (
-              <View style={{ alignItems: 'flex-start' }}>
+              <View
+                style={{
+                  alignItems: 'flex-start',
+                  paddingLeft: (showBackButton || leftActions.length > 0 || leftContent) ? 0 : theme.spacing.sm,
+                  paddingRight: (rightContent || rightActions.length > 0) ? 0 : theme.spacing.sm,
+                }}
+              >
                 {resolvedTitle && (
                   <AppText
                     variant={variant === 'large' ? 'h1' : 'h4'}

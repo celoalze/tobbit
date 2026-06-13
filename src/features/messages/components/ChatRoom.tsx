@@ -4,7 +4,6 @@ import {
     StyleSheet,
     TextInput,
     TouchableOpacity,
-    ActivityIndicator,
     KeyboardAvoidingView,
     Platform,
 } from 'react-native';
@@ -14,10 +13,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 
 import { useTheme } from '@/design/theme';
-import { AppText, Avatar, Icon, Header } from '@/design/components';
+import { AppText, Avatar, Icon, Header, Spinner, Button } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
-import { fontSize } from '@/design/tokens/typography';
+import { fontSize, fontWeight, lineHeight } from '@/design/tokens/typography';
 import { useSession } from '@/core/state/session';
 import { useConvoMessagesQuery, useSendMessageMutation } from '../hooks/useConvoMessages';
 import { useMarkConvoRead, useAcceptConvoMutation, useLeaveConvoMutation } from '../hooks/useConversations';
@@ -136,7 +135,7 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
     if (isLoading && !convoDetails) {
         return (
             <View style={styles.centerContainer}>
-                <ActivityIndicator size="large" color={theme.colors.primary} />
+                <Spinner size="large" />
             </View>
         );
     }
@@ -184,7 +183,7 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
                     ListFooterComponent={() =>
                         isFetchingNextPage ? (
                             <View style={styles.footerLoader}>
-                                <ActivityIndicator size="small" color={theme.colors.primary} />
+                                <Spinner size="small" />
                             </View>
                         ) : null
                     }
@@ -198,7 +197,7 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
                         styles.bannerContainer,
                         {
                             borderTopColor: theme.colors.border,
-                            paddingBottom: insets.bottom > 0 ? insets.bottom : 16,
+                            paddingBottom: insets.bottom > 0 ? insets.bottom : spacing.sm,
                             backgroundColor: theme.colors.surfaceVariant,
                         },
                     ]}
@@ -210,28 +209,22 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
                         {t('messages.requestBannerDescription') || 'Do you want to accept this message request? They won\'t know you\'ve seen their message until you accept.'}
                     </AppText>
                     <View style={styles.bannerActions}>
-                        <TouchableOpacity
+                        <Button
+                            label={t('messages.ignore') || 'Ignore'}
                             onPress={handleIgnore}
-                            style={[styles.bannerButton, styles.ignoreButton, { borderColor: theme.colors.border }]}
-                            accessibilityLabel={t('messages.ignore') || 'Ignore'}
-                            accessibilityRole="button"
+                            variant="outline"
+                            style={{ flex: 1 }}
                             disabled={leaveMutation.isPending || acceptMutation.isPending}
-                        >
-                            <AppText style={{ color: theme.colors.textPrimary, fontWeight: '600' }}>
-                                {t('messages.ignore') || 'Ignore'}
-                            </AppText>
-                        </TouchableOpacity>
-                        <TouchableOpacity
+                            loading={leaveMutation.isPending}
+                        />
+                        <Button
+                            label={t('messages.accept') || 'Accept'}
                             onPress={handleAccept}
-                            style={[styles.bannerButton, styles.acceptButton, { backgroundColor: theme.colors.primary }]}
-                            accessibilityLabel={t('messages.accept') || 'Accept'}
-                            accessibilityRole="button"
+                            variant="primary"
+                            style={{ flex: 1 }}
                             disabled={leaveMutation.isPending || acceptMutation.isPending}
-                        >
-                            <AppText style={{ color: theme.colors.onPrimary, fontWeight: '600' }}>
-                                {t('messages.accept') || 'Accept'}
-                            </AppText>
-                        </TouchableOpacity>
+                            loading={acceptMutation.isPending}
+                        />
                     </View>
                 </View>
             ) : (
@@ -349,38 +342,26 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     bannerContainer: {
-        paddingHorizontal: 24,
-        paddingTop: 20,
-        borderTopWidth: 0.5,
+        paddingHorizontal: spacing.md,
+        paddingTop: spacing.sm,
+        borderTopWidth: 1,
         alignItems: 'center',
     },
     bannerTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        marginBottom: 6,
+        fontSize: fontSize.mdPlus,
+        fontWeight: fontWeight.bold,
+        marginBottom: spacing.xs,
     },
     bannerDescription: {
-        fontSize: 14,
+        fontSize: fontSize.sm,
         textAlign: 'center',
-        marginBottom: 20,
-        lineHeight: 20,
+        marginBottom: spacing.md,
+        lineHeight: fontSize.sm * lineHeight.normal,
     },
     bannerActions: {
         flexDirection: 'row',
-        gap: 16,
+        gap: spacing.sm,
         width: '100%',
-        paddingBottom: 4,
-    },
-    bannerButton: {
-        flex: 1,
-        height: 44,
-        borderRadius: 22,
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderWidth: 1,
-    },
-    ignoreButton: {},
-    acceptButton: {
-        borderWidth: 0,
+        paddingBottom: spacing.xxs,
     },
 });

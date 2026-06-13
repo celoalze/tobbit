@@ -71,17 +71,6 @@ export const MoreScreen: React.FC = () => {
 
   const content = (
     <Stack gap="sm">
-      <Header
-        title={t('navigation.more')}
-        variant="large"
-        rightActions={[{
-          icon: 'qr-code',
-          onPress: () => console.log('QR Code placeholder'),
-          accessibilityLabel: 'QR Code',
-        }]}
-        borderBottom={true}
-      />
-
       {/* Primary Actions */}
       <List.Section>
         <List.Item
@@ -168,7 +157,16 @@ export const MoreScreen: React.FC = () => {
   );
 
   return (
-    <Screen noPadding>
+    <Screen noPadding safeAreaEdges={['left', 'right', 'top']}>
+      <Header
+        title={t('navigation.more')}
+        variant="large"
+        rightActions={[{
+          icon: 'qr-code',
+          onPress: () => console.log('QR Code placeholder'),
+          accessibilityLabel: 'QR Code',
+        }]}
+      />
       {Platform.OS === 'web' ? (
         <ScrollView style={[{ flex: 1, width: '100%' }]} contentContainerStyle={{ alignSelf: 'center', width: '100%' }}>
           {content}

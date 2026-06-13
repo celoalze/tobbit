@@ -7,6 +7,7 @@ import {
     ViewStyle,
     ActivityIndicator,
     TouchableOpacity,
+    Platform,
 } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { spacing } from '@/design/tokens/spacing';
@@ -72,6 +73,7 @@ export const SearchBar = ({
                         color: theme.colors.textPrimary,
                         fontSize: fontSize.md,
                     },
+                    Platform.OS === 'web' && { outlineStyle: 'none' } as any,
                     inputStyle,
                 ]}
                 value={value}

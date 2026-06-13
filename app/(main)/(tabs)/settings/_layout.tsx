@@ -78,6 +78,12 @@ export default function SettingsLayout() {
           title: t('settings.about')
         }} 
       />
+      <Stack.Screen 
+        name="messages" 
+        options={{ 
+          title: t('navigation.messages') || 'Messages'
+        }} 
+      />
     </Stack>
   );
 }

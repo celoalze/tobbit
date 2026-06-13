@@ -90,6 +90,36 @@ export const chatApi = {
         return res.data;
     },
 
+    async getLog(agent: BskyAgent, params?: { cursor?: string }) {
+        const res = await agent.chat.bsky.convo.getLog(params, {
+            headers: DM_SERVICE_HEADERS,
+        });
+        return res.data;
+    },
+
+    async getActorDeclaration(agent: BskyAgent, did: string) {
+        const res = await agent.com.atproto.repo.getRecord({
+            repo: did,
+            collection: 'chat.bsky.actor.declaration',
+            rkey: 'self',
+        });
+        return res.data.value as { allowIncoming: string; allowGroupInvites?: string };
+    },
+
+    async putActorDeclaration(agent: BskyAgent, params: { did: string; allowIncoming: string; allowGroupInvites: string }) {
+        const res = await agent.com.atproto.repo.putRecord({
+            repo: params.did,
+            collection: 'chat.bsky.actor.declaration',
+            rkey: 'self',
+            record: {
+                $type: 'chat.bsky.actor.declaration',
+                allowIncoming: params.allowIncoming,
+                allowGroupInvites: params.allowGroupInvites,
+            },
+        });
+        return res.data;
+    },
+
     async createGroup(agent: BskyAgent, params: { name: string; members: string[] }) {
         const res = await agent.chat.bsky.group.createGroup(params, {
             headers: DM_SERVICE_HEADERS,

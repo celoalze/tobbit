@@ -35,12 +35,13 @@ const NotificationsScreenComponent = () => {
   );
 
   return (
-    <Screen style={{ flex: 1, backgroundColor: theme.colors.background }}>
+    <Screen noPadding safeAreaEdges={['left', 'right', 'top']}>
       <SeoHead
         title={`${t('navigation.notifications')} - ${APP_NAME}`}
         description={t('notifications.seoDescription')}
       />
-      <NotificationList selectedFilter={selectedFilter} ListHeaderComponent={renderHeader} />
+      {renderHeader}
+      <NotificationList selectedFilter={selectedFilter} />
     </Screen>
   );
 };
