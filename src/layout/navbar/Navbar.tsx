@@ -253,7 +253,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
     const fullMenu: NavItem[] = [
         { key: 'inbox', filledIcon: 'mail-inbox-filled', outlineIcon: 'mail-inbox', label: t('navigation.inbox'), route: '/inbox' },
         { key: 'search', filledIcon: 'search-filled', outlineIcon: 'search', label: t('navigation.search'), route: '/search' },
-        { key: 'create', filledIcon: 'plus-filled', outlineIcon: 'plus', label: t('navigation.create'), isAction: true },
+        { key: 'messages', filledIcon: 'send-filled', outlineIcon: 'send', label: t('navigation.messages'), route: '/messages' },
         { key: 'notifications', filledIcon: 'alert-filled', outlineIcon: 'alert', label: t('navigation.notifications'), route: '/notifications' },
         { key: 'you', filledIcon: 'account-filled', outlineIcon: 'account', label: t('navigation.profile'), route: '/you' },
     ];

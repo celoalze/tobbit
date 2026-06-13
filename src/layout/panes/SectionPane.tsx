@@ -15,6 +15,7 @@ import BookmarksScreen from '../../../app/(main)/(tabs)/you/bookmarks';
 import ListsScreen from '../../../app/(main)/(tabs)/you/lists/index';
 // Settings might be complex if it has sub-routes.
 import SettingsScreen from '../../../app/(main)/(tabs)/settings/index';
+import MessagesScreen from '../../../app/(main)/(tabs)/messages/index';
 
 interface SectionPaneProps {
     /** Override width */
@@ -61,6 +62,8 @@ export const SectionPane = React.memo<SectionPaneProps>(({
                 return <ListsScreen />;
             case 'settings':
                 return <SettingsScreen />;
+            case 'messages':
+                return <MessagesScreen embedded />;
             case 'inbox':
             default:
                 // Use InboxScreen directly - single source of truth for the inbox header

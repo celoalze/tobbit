@@ -3,7 +3,7 @@ import { View, TouchableOpacity, ViewStyle, Linking, useWindowDimensions, Share,
 import { useTheme } from '@/design/theme';
 import { Image } from 'expo-image';
 import { AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedRecord, AppBskyEmbedRecordWithMedia, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedGallery } from '@atproto/api';
-import { useRouter } from 'expo-router';
+import { useRouter, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { TFunction } from 'i18next';
 import * as Clipboard from 'expo-clipboard';
@@ -427,6 +427,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
     const theme = useTheme();
     const { openModal } = useAuthModal();
     const router = useRouter();
+    const pathname = usePathname();
     const { openReply } = useComposer();
     const { showSnackbar } = useSnackbar();
 
@@ -485,11 +486,20 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
     const navigateToPostByUri = useCallback((uri: string, handle?: string) => {
         const targetPostId = extractPostId(uri);
         if (handle && targetPostId) {
-            router.push(getPostPath(handle, targetPostId) as any);
+            let path = getPostPath(handle, targetPostId);
+            const normalized = pathname.replace(/\/\([^/]+\)/g, '');
+            if (normalized.startsWith('/@') || normalized.startsWith('/profile/')) {
+                const segments = normalized.split('/').filter(Boolean);
+                const currentActor = segments[0];
+                const resolvedActor = currentActor === 'profile' ? segments[1] : currentActor;
+                const cleanedActor = resolvedActor.startsWith('@') ? resolvedActor.slice(1) : resolvedActor;
+                path = `${path}?fromProfile=${encodeURIComponent(cleanedActor)}`;
+            }
+            router.push(path as any);
             return;
         }
         router.push(`/post/${encodeURIComponent(uri)}` as any);
-    }, [router]);
+    }, [router, pathname]);
 
     const navigateToPost = useCallback(() => {
         navigateToPostByUri(post.uri, author?.handle);

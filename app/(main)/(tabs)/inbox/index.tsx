@@ -16,6 +16,7 @@ import { InboxFilterBar } from '@/features/inbox/components/InboxFilterBar';
 import { useInboxFilter } from '@/features/inbox/hooks/useInboxFilter';
 import { useSession } from '@/core/state/session';
 import { useSnackbar } from '@/design/components/snackbar';
+import { useComposer } from '@/core/contexts/ComposerContext';
 
 interface InboxScreenProps {
     /**
@@ -33,6 +34,7 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
     const { selectedFeed, setSelectedFeed, isLoaded } = useInboxFilter();
     const { refreshReadStateNow } = useSession();
     const { showSnackbar } = useSnackbar();
+    const { openComposer } = useComposer();
 
     const openMenu = () => setMenuVisible(true);
     const closeMenu = () => setMenuVisible(false);
@@ -115,21 +117,43 @@ export default function InboxScreen({ embedded = false }: InboxScreenProps = {})
                     }}
                     variant="large"
                     rightContent={
-                        <Menu
-                            visible={menuVisible}
-                            onDismiss={closeMenu}
-                            anchor={
-                                <TouchableOpacity onPress={openMenu}>
-                                    <Icon name="more-vertical" size={24} color={theme.colors.textPrimary} />
-                                </TouchableOpacity>
-                            }
-                        >
-                            <MenuItem onPress={() => { router.push('/you/lists'); closeMenu(); }} title={t('navigation.lists')} leadingIcon="list" />
-                            <MenuItem onPress={() => { router.push('/you/bookmarks'); closeMenu(); }} title={t('navigation.bookmarks')} leadingIcon="bookmark" />
-                            <MenuItem onPress={() => { router.push('/liked'); closeMenu(); }} title={t('navigation.liked')} leadingIcon="heart" />
-                            <MenuItem onPress={() => { router.push('/settings'); closeMenu(); }} title={t('navigation.settings')} leadingIcon="settings" />
-                            <MenuItem onPress={handleMarkAllRead} title={t('feed.markAllAsRead')} leadingIcon="checkmark-circle" />
-                        </Menu>
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            <TouchableOpacity
+                                onPress={() => openComposer()}
+                                style={{
+                                    padding: theme.spacing.sm,
+                                    marginRight: theme.spacing.xs,
+                                    cursor: 'pointer' as any,
+                                }}
+                                accessibilityLabel={t('navigation.create')}
+                                accessibilityRole="button"
+                            >
+                                <Icon name="plus" size={24} color={theme.colors.textPrimary} style={{ pointerEvents: 'none' } as any} />
+                            </TouchableOpacity>
+                            <Menu
+                                visible={menuVisible}
+                                onDismiss={closeMenu}
+                                anchor={
+                                    <TouchableOpacity
+                                        onPress={openMenu}
+                                        style={{
+                                            padding: theme.spacing.sm,
+                                            cursor: 'pointer' as any,
+                                        }}
+                                        accessibilityLabel={t('feed.options') || 'Options'}
+                                        accessibilityRole="button"
+                                    >
+                                        <Icon name="more-vertical" size={24} color={theme.colors.textPrimary} style={{ pointerEvents: 'none' } as any} />
+                                    </TouchableOpacity>
+                                }
+                            >
+                                <MenuItem onPress={() => { router.push('/you/lists'); closeMenu(); }} title={t('navigation.lists')} leadingIcon="list" />
+                                <MenuItem onPress={() => { router.push('/you/bookmarks'); closeMenu(); }} title={t('navigation.bookmarks')} leadingIcon="bookmark" />
+                                <MenuItem onPress={() => { router.push('/liked'); closeMenu(); }} title={t('navigation.liked')} leadingIcon="heart" />
+                                <MenuItem onPress={() => { router.push('/settings'); closeMenu(); }} title={t('navigation.settings')} leadingIcon="settings" />
+                                <MenuItem onPress={handleMarkAllRead} title={t('feed.markAllAsRead')} leadingIcon="checkmark-circle" />
+                            </Menu>
+                        </View>
                     }
                 />
 

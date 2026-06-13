@@ -58,6 +58,7 @@
     "inbox": "Bandeja de entrada",
     "search": "Buscar",
     "create": "Crear",
+    "messages": "Mensajes",
     "notifications": "Notificaciones",
     "me": "Yo",
     "more": "Más",
@@ -295,7 +296,19 @@
       "day": "d",
       "month": "m",
       "year": "a"
-    }
+    },
+    "sec_ago_one": "hace {{count}} seg",
+    "sec_ago_other": "hace {{count}} seg",
+    "min_ago_one": "hace {{count}} min",
+    "min_ago_other": "hace {{count}} min",
+    "hour_ago_one": "hace {{count}} hora",
+    "hour_ago_other": "hace {{count}} horas",
+    "day_ago_one": "hace {{count}} día",
+    "day_ago_other": "hace {{count}} días",
+    "week_ago_one": "hace {{count}} semana",
+    "week_ago_other": "hace {{count}} semanas",
+    "year_ago_one": "hace {{count}} año",
+    "year_ago_other": "hace {{count}} años"
   },
   "search": {
     "title": "Buscar",
@@ -517,18 +530,28 @@
   "sidebar": {
     "suggestions": "Perfiles sugeridos"
   },
-  "time": {
-    "sec_ago_one": "hace {{count}} seg",
-    "sec_ago_other": "hace {{count}} seg",
-    "min_ago_one": "hace {{count}} min",
-    "min_ago_other": "hace {{count}} min",
-    "hour_ago_one": "hace {{count}} hora",
-    "hour_ago_other": "hace {{count}} horas",
-    "day_ago_one": "hace {{count}} día",
-    "day_ago_other": "hace {{count}} días",
-    "week_ago_one": "hace {{count}} semana",
-    "week_ago_other": "hace {{count}} semanas",
-    "year_ago_one": "hace {{count}} año",
-    "year_ago_other": "hace {{count}} años"
+  "messages": {
+    "chat": "Chat",
+    "messageRequests": "Solicitudes de mensaje",
+    "emptyRequests": "No hay solicitudes de mensaje.",
+    "requestBannerTitle": "Solicitud de Mensaje",
+    "requestBannerDescription": "¿Quieres aceptar esta solicitud de mensaje? No sabrán que has visto su mensaje hasta que la aceptes.",
+    "accept": "Aceptar",
+    "ignore": "Ignorar",
+    "deleteTitle": "Eliminar Mensaje",
+    "deleteConfirm": "¿Estás seguro de que quieres eliminar este mensaje para ti?",
+    "noMessages": "Aún no hay mensajes",
+    "deletedMessage": "Este mensaje fue eliminado",
+    "systemMessage": "Mensaje del sistema",
+    "emptyConversations": "No hay conversaciones aún.\n¡Inicia una nueva conversación con alguien!",
+    "typePlaceholder": "Escribe un mensagem...",
+    "send": "Enviar",
+    "newGroupChat": "Nueva conversación en grupo",
+    "suggestions": "Sugerencias",
+    "newGroupChatTitle": "Nuevo grupo",
+    "groupName": "Nombre del grupo",
+    "next": "Siguiente",
+    "createGroup": "Crear grupo",
+    "groupChat": "Chat de grupo"
   }
 }

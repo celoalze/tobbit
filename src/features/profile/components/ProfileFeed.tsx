@@ -490,7 +490,11 @@ export function ProfileFeed({
                         const postId = extractPostId(post.uri);
                         const handle = post.author?.handle;
                         if (handle && postId) {
-                            router.push(getPostPath(handle, postId) as any);
+                            let path = getPostPath(handle, postId);
+                            if (type === 'author') {
+                                path = `${path}?fromProfile=${encodeURIComponent(handle)}`;
+                            }
+                            router.push(path as any);
                             return;
                         }
                         router.push(`/post/${encodeURIComponent(post.uri)}` as any);

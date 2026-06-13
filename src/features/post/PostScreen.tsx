@@ -7,10 +7,11 @@ import { Icon } from '@/design/components/icons';
 
 import { useSession } from '@/core/state/session';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { useLayout } from '@/core/contexts/LayoutContext';
+import { useLocalSearchParams, useRouter, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@/design/components/progress';
-import { useRouter } from 'expo-router';
+import { safeGoBack } from '@/core/utils';
 import { getProfilePath } from '@/core/config';
 import { AppBskyFeedDefs } from '@atproto/api';
 import { TopLevelReply, ReplyInput, useReplyThread } from './replies';
@@ -36,6 +37,8 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
   const { agent, api } = useSession();
   const { t } = useTranslation();
   const router = useRouter();
+  const pathname = usePathname();
+  const { activeSection, sectionHistory } = useLayout();
   const queryClient = useQueryClient();
   const [replyText, setReplyText] = useState('');
   const [showRelatedPosts, setShowRelatedPosts] = useState(false);
@@ -176,7 +179,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
 
   // ... (Handlers remain same)
   const handleBackPress = () => {
-    if (fromSearch) {
+    if (fromSearch && queryParam) {
       const q = Array.isArray(queryParam) ? queryParam[0] : queryParam;
       const filter = filterParam as string | undefined;
 
@@ -191,16 +194,12 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
     }
 
     if (fromProfile) {
-      router.back();
+      safeGoBack(router, getProfilePath(fromProfile), pathname);
       return;
     }
 
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-
-    router.replace('/(main)/(tabs)/inbox');
+    const fallbackPath = sectionHistory?.[activeSection] || `/${activeSection}`;
+    safeGoBack(router, fallbackPath, pathname);
   };
 
   const handleProfilePress = useCallback((handle: string) => {

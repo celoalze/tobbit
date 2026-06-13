@@ -3,7 +3,7 @@ import { View, TouchableOpacity } from 'react-native';
 import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { IconName } from '@/design/tokens/iconography';
 import { useTranslation } from 'react-i18next';
-import { useRouter } from 'expo-router';
+import { useRouter, usePathname } from 'expo-router';
 import { safeGoBack } from '@/core/utils';
 import { AppTheme } from '@/design/theme/types';
 import { Row } from '@/design/components/lists';
@@ -66,6 +66,7 @@ export function Header({
   const styles = React.useMemo(() => createStyles(theme), [theme]);
   const { t } = useTranslation();
   const router = useRouter();
+  const pathname = usePathname();
 
   // Resolve title: explicit title takes precedence, then titleKey with i18n
   const resolvedTitle = title || (titleKey ? t(titleKey) : '');
@@ -74,7 +75,7 @@ export function Header({
     if (onBackPress) {
       onBackPress();
     } else {
-      safeGoBack(router);
+      safeGoBack(router, undefined, pathname);
     }
   };
 
@@ -126,7 +127,12 @@ export function Header({
           {/* Left Section */}
           <Row align="center">
             {showBackButton && (
-              <TouchableOpacity onPress={handleBack} style={{ padding: theme.spacing.sm }}>
+              <TouchableOpacity
+                onPress={handleBack}
+                style={{ padding: theme.spacing.sm }}
+                accessibilityRole="button"
+                accessibilityLabel={t('back')}
+              >
                 <Icon name="arrow-left" size="xl" color={theme.colors.textPrimary} />
               </TouchableOpacity>
             )}

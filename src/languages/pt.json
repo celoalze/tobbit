@@ -77,6 +77,7 @@
     "home": "Página inicial",
     "search": "Pesquisar",
     "create": "Criar",
+    "messages": "Mensagens",
     "notifications": "Notificações",
     "me": "Eu",
     "more": "Mais",
@@ -285,7 +286,19 @@
       "day": "d",
       "month": "me",
       "year": "a"
-    }
+    },
+    "sec_ago_one": "há {{count}} seg",
+    "sec_ago_other": "há {{count}} seg",
+    "min_ago_one": "há {{count}} min",
+    "min_ago_other": "há {{count}} min",
+    "hour_ago_one": "há {{count}} hora",
+    "hour_ago_other": "há {{count}} horas",
+    "day_ago_one": "há {{count}} dia",
+    "day_ago_other": "há {{count}} dias",
+    "week_ago_one": "há {{count}} semana",
+    "week_ago_other": "há {{count}} semanas",
+    "year_ago_one": "há {{count}} ano",
+    "year_ago_other": "há {{count}} anos"
   },
   "search": {
     "title": "Pesquisar",
@@ -517,18 +530,28 @@
   "sidebar": {
     "suggestions": "Perfis sugeridos"
   },
-  "time": {
-    "sec_ago_one": "há {{count}} seg",
-    "sec_ago_other": "há {{count}} seg",
-    "min_ago_one": "há {{count}} min",
-    "min_ago_other": "há {{count}} min",
-    "hour_ago_one": "há {{count}} hora",
-    "hour_ago_other": "há {{count}} horas",
-    "day_ago_one": "há {{count}} dia",
-    "day_ago_other": "há {{count}} dias",
-    "week_ago_one": "há {{count}} semana",
-    "week_ago_other": "há {{count}} semanas",
-    "year_ago_one": "há {{count}} ano",
-    "year_ago_other": "há {{count}} anos"
+  "messages": {
+    "chat": "Conversa",
+    "messageRequests": "Solicitações de mensagem",
+    "emptyRequests": "Nenhuma solicitação de mensagem.",
+    "requestBannerTitle": "Solicitação de Mensagem",
+    "requestBannerDescription": "Deseja aceitar esta solicitação de mensagem? O remetente não saberá que você visualizou até que você aceite.",
+    "accept": "Aceitar",
+    "ignore": "Ignorar",
+    "deleteTitle": "Excluir Mensagem",
+    "deleteConfirm": "Tem certeza que deseja excluir esta mensagem para você?",
+    "noMessages": "Nenhuma mensagem ainda",
+    "deletedMessage": "Esta mensagem foi excluída",
+    "systemMessage": "Mensagem do sistema",
+    "emptyConversations": "Nenhuma conversa ainda.\nInicie uma nova conversa com alguém!",
+    "typePlaceholder": "Digite uma mensagem...",
+    "send": "Enviar",
+    "newGroupChat": "Nova conversa em grupo",
+    "suggestions": "Sugestões",
+    "newGroupChatTitle": "Novo grupo",
+    "groupName": "Nome do grupo",
+    "next": "Próximo",
+    "createGroup": "Criar grupo",
+    "groupChat": "Conversa em grupo"
   }
 }

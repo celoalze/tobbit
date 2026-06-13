@@ -7,7 +7,7 @@ const MOBILE_BREAKPOINT = 768;
 const TABLET_BREAKPOINT = 1024;
 
 type LayoutMode = 'mobile' | 'tablet' | 'desktop';
-export type SectionType = 'inbox' | 'search' | 'notifications' | 'bookmarks' | 'lists' | 'settings' | 'you';
+export type SectionType = 'inbox' | 'search' | 'messages' | 'notifications' | 'bookmarks' | 'lists' | 'settings' | 'you';
 
 interface LayoutContextType {
     layoutMode: LayoutMode;
@@ -33,6 +33,7 @@ export const LayoutProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     const [sectionHistory, setSectionHistory] = useState<Partial<Record<SectionType, string>>>({
         inbox: '/inbox',
         search: '/search',
+        messages: '/messages',
         notifications: '/notifications',
         you: '/you',
         bookmarks: '/you/bookmarks',
@@ -53,6 +54,7 @@ export const LayoutProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     const getSectionFromPath = useCallback((path: string): SectionType | null => {
         if (path === '/' || path.startsWith('/inbox')) return 'inbox';
         if (path.startsWith('/search')) return 'search';
+        if (path.startsWith('/messages')) return 'messages';
         if (path.startsWith('/notifications')) return 'notifications';
         if (path.startsWith('/you/bookmarks') || path.startsWith('/more/bookmarks') || path.startsWith('/bookmarks')) return 'bookmarks';
         if (path.startsWith('/you/lists') || path.startsWith('/more/lists') || path.startsWith('/lists')) return 'lists';

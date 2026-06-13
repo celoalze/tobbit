@@ -1,0 +1,100 @@
+import { BskyAgent } from '@atproto/api';
+import { DM_SERVICE_HEADERS } from '@/core/config';
+
+export const chatApi = {
+    async listConvos(agent: BskyAgent, params?: { limit?: number; cursor?: string }) {
+        const res = await agent.chat.bsky.convo.listConvos(params, {
+            headers: DM_SERVICE_HEADERS,
+        });
+        return res.data;
+    },
+
+    async getConvo(agent: BskyAgent, params: { convoId: string }) {
+        const res = await agent.chat.bsky.convo.getConvo(params, {
+            headers: DM_SERVICE_HEADERS,
+        });
+        return res.data;
+    },
+
+    async getConvoForMembers(agent: BskyAgent, params: { members: string[] }) {
+        const res = await agent.chat.bsky.convo.getConvoForMembers(params, {
+            headers: DM_SERVICE_HEADERS,
+        });
+        return res.data;
+    },
+
+    async getMessages(agent: BskyAgent, params: { convoId: string; limit?: number; cursor?: string }) {
+        const res = await agent.chat.bsky.convo.getMessages(params, {
+            headers: DM_SERVICE_HEADERS,
+        });
+        return res.data;
+    },
+
+    async sendMessage(agent: BskyAgent, params: { convoId: string; text: string }) {
+        const res = await agent.chat.bsky.convo.sendMessage(
+            {
+                convoId: params.convoId,
+                message: { text: params.text },
+            },
+            {
+                headers: DM_SERVICE_HEADERS,
+                encoding: 'application/json',
+            }
+        );
+        return res.data;
+    },
+
+    async updateRead(agent: BskyAgent, params: { convoId: string; messageId?: string }) {
+        const res = await agent.chat.bsky.convo.updateRead(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async deleteMessageForSelf(agent: BskyAgent, params: { convoId: string; messageId: string }) {
+        const res = await agent.chat.bsky.convo.deleteMessageForSelf(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async listConvoRequests(agent: BskyAgent, params?: { limit?: number; cursor?: string }) {
+        const res = await agent.chat.bsky.convo.listConvoRequests(params, {
+            headers: DM_SERVICE_HEADERS,
+        });
+        return res.data;
+    },
+
+    async acceptConvo(agent: BskyAgent, params: { convoId: string }) {
+        const res = await agent.chat.bsky.convo.acceptConvo(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async leaveConvo(agent: BskyAgent, params: { convoId: string }) {
+        const res = await agent.chat.bsky.convo.leaveConvo(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async getUnreadCounts(agent: BskyAgent) {
+        const res = await agent.chat.bsky.convo.getUnreadCounts({}, {
+            headers: DM_SERVICE_HEADERS,
+        });
+        return res.data;
+    },
+
+    async createGroup(agent: BskyAgent, params: { name: string; members: string[] }) {
+        const res = await agent.chat.bsky.group.createGroup(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+};

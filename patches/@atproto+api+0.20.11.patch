@@ -1,7 +1,0 @@
-diff --git a/node_modules/@atproto/api/dist/client/lexicons.web.js b/node_modules/@atproto/api/dist/client/lexicons.web.js
-new file mode 100644
-index 0000000..1a960e4
---- /dev/null
-+++ b/node_modules/@atproto/api/dist/client/lexicons.web.js
-@@ -0,0 +1 @@
-+module.exports = require('./lexicons.js');

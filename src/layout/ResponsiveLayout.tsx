@@ -7,40 +7,11 @@ import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { useLayoutMode } from '@/core/hooks/useLayoutMode';
 import { Navbar } from '@/layout/navbar/Navbar';
 import { Pane, SectionPane, PagePane } from '@/layout/panes';
+import { isDetailRoute } from '@/core/utils';
 
 interface ResponsiveLayoutProps {
   children?: React.ReactNode;
 }
-
-/**
- * Routes that render their content in Column 1 (Section Pane) on desktop.
- * For these routes, the Slot goes to Column 1 and Column 2 shows placeholder.
- * 
- * To add a new section, just add the route here!
- */
-const SECTION_PANE_ROUTES = [
-  '/search', '/(tabs)/search', '/(main)/(tabs)/search',
-  '/notifications', '/(tabs)/notifications', '/(main)/(tabs)/notifications',
-  '/bookmarks', '/(tabs)/bookmarks', '/(main)/(tabs)/bookmarks',
-  '/more/bookmarks', '/(tabs)/more/bookmarks', '/(main)/(tabs)/more/bookmarks',
-  '/you/bookmarks', '/(tabs)/you/bookmarks', '/(main)/(tabs)/you/bookmarks',
-  '/lists', '/(main)/lists',
-  '/more/lists', '/(tabs)/more/lists', '/(main)/(tabs)/more/lists',
-  '/you/lists', '/(tabs)/you/lists', '/(main)/(tabs)/you/lists',
-  '/more', '/(tabs)/more', '/(main)/(tabs)/more',
-  '/you', '/(tabs)/you', '/(main)/(tabs)/you',
-  '/settings', '/(tabs)/settings', '/(main)/(tabs)/settings',
-];
-
-/**
- * Routes where Column 1 should show feed while Slot renders in Column 2.
- * These are "page" routes that open alongside the feed.
- */
-const PAGE_ROUTES = [
-  '/profile', '/(tabs)/profile', '/(main)/profile', '/(main)/(tabs)/profile',
-  '/@',
-  '/post', '/(tabs)/post', '/(main)/post', '/(main)/(tabs)/post',
-];
 
 /**
  * DesktopLayoutWithSlot - 2-column content layout for tablet/desktop
@@ -60,27 +31,24 @@ const DesktopLayoutWithSlot = () => {
   // On tablet mode, we don't show the section pane
   const showSectionPane = layoutMode === 'desktop';
 
-  // Check route type
-  const isSectionRoute = SECTION_PANE_ROUTES.some(route =>
-    pathname === route || pathname.startsWith(`${route}/`)
-  );
+  // Check route type dynamically
+  const isPageRoute = React.useMemo(() => isDetailRoute(pathname), [pathname]);
 
-  const isPageRoute = PAGE_ROUTES.some(route => pathname.startsWith(route))
-    || pathname.startsWith('/@');
-
-  const isInboxRoute = pathname === '/' ||
+  const isInboxRoute = React.useMemo(() => pathname === '/' ||
     pathname === '/inbox' ||
     pathname === '/(tabs)' ||
     pathname === '/(tabs)/inbox' ||
     pathname === '/(main)/(tabs)' ||
-    pathname === '/(main)/(tabs)/inbox';
+    pathname === '/(main)/(tabs)/inbox', [pathname]);
+
+  const isSectionRoute = React.useMemo(() => !isPageRoute && !isInboxRoute, [isPageRoute, isInboxRoute]);
 
   // Determine where Slot should render
   // Section routes: Slot in Column 1
   // Page routes: Slot in Column 2 (feed stays in Column 1)
   // Inbox routes: Slot in Column 1 (shows inbox screen)
-  const slotInColumn1 = (isSectionRoute || isInboxRoute) && showSectionPane;
-  const slotInColumn2 = isPageRoute || !showSectionPane;
+  const slotInColumn1 = React.useMemo(() => (isSectionRoute || isInboxRoute) && showSectionPane, [isSectionRoute, isInboxRoute, showSectionPane]);
+  const slotInColumn2 = React.useMemo(() => isPageRoute || !showSectionPane, [isPageRoute, showSectionPane]);
 
   return (
     <View style={[styles.desktopContainer, { backgroundColor: theme.colors.background }]}>
@@ -121,11 +89,14 @@ const MobileLayoutWithSlot = () => {
   const pathname = usePathname();
   const normalizedPathname = React.useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
 
-  const tabPaths = ['/inbox', '/search', '/create', '/notifications', '/more', '/you', '/profile', '/@'];
-  const isTabsRoute = normalizedPathname === '/' ||
-    (tabPaths.some((p) => normalizedPathname === p || normalizedPathname.startsWith(`${p}/`)) &&
-      !normalizedPathname.startsWith('/post') &&
-      !normalizedPathname.startsWith('/settings'));
+  const tabPaths = React.useMemo(() => ['/inbox', '/search', '/messages', '/notifications', '/more', '/you', '/profile', '/@'], []);
+  const isTabsRoute = React.useMemo(() => {
+    return normalizedPathname === '/' ||
+      (tabPaths.some((p) => normalizedPathname === p || normalizedPathname.startsWith(`${p}/`)) &&
+        !normalizedPathname.startsWith('/post') &&
+        !normalizedPathname.startsWith('/settings') &&
+        (!isDetailRoute(normalizedPathname) || normalizedPathname.startsWith('/@') || normalizedPathname.startsWith('/profile')));
+  }, [normalizedPathname, tabPaths]);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>

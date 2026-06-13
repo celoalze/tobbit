@@ -164,6 +164,12 @@ export const APPVIEW_DID: string =
 export const STAGING_APPVIEW_DID: string =
     DEFAULTS.STAGING_APPVIEW_DID;
 
+// AT Protocol chat / private messaging settings
+export const CHAT_PROXY_DID = 'did:web:api.bsky.chat';
+export const DM_SERVICE_HEADERS = {
+    'atproto-proxy': `${CHAT_PROXY_DID}#bsky_chat`,
+};
+
 /**
  * Push App ID used in registerPush. Should match your app/bundle identifier.
  */

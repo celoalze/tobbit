@@ -187,9 +187,10 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
                 icon={preview.isVideo ? 'play-filled' : (preview.isGallery ? 'image-multiple-filled' : undefined)}
                 onPress={() => {
                     const postId = extractPostId(item.post.uri);
-                    const handle = item.post.author?.handle;
+                    const handle = item.post.author?.handle || profile.handle;
                     if (handle && postId) {
-                        router.push(getPostPath(handle, postId) as any);
+                        const path = `${getPostPath(handle, postId)}?fromProfile=${encodeURIComponent(profile.handle)}`;
+                        router.push(path as any);
                         return;
                     }
                     router.push(`/post/${encodeURIComponent(item.post.uri)}` as any);
