@@ -146,3 +146,57 @@ export function formatTimelineMarker(
     return new Intl.DateTimeFormat(l, { hour: 'numeric', minute: '2-digit', hour12: true }).format(d);
   }
 }
+
+/**
+ * Formats a date for the chat divider (time divider/date grouping).
+ * If today: "Today at HH:MM"
+ * If yesterday: "Yesterday at HH:MM"
+ * If current year: "Weekday, Day of Month at HH:MM"
+ * If older year: "Weekday, Day of Month of Year at HH:MM"
+ */
+export function formatChatDividerDate(
+  date: Date | number | string,
+  locale?: string
+): string {
+  const d = date instanceof Date ? date : new Date(date);
+  const now = new Date();
+  const l = resolveLocale(locale);
+
+  const timeStr = new Intl.DateTimeFormat(l, {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d);
+
+  const atText = i18n.t('time.at', { defaultValue: 'at' });
+
+  // Check today
+  const isToday =
+    d.getDate() === now.getDate() &&
+    d.getMonth() === now.getMonth() &&
+    d.getFullYear() === now.getFullYear();
+  if (isToday) {
+    const todayText = i18n.t('time.today', { defaultValue: 'Today' });
+    return `${todayText} ${atText} ${timeStr}`;
+  }
+
+  // Check yesterday
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday =
+    d.getDate() === yesterday.getDate() &&
+    d.getMonth() === yesterday.getMonth() &&
+    d.getFullYear() === yesterday.getFullYear();
+  if (isYesterday) {
+    const yesterdayText = i18n.t('time.yesterday', { defaultValue: 'Yesterday' });
+    return `${yesterdayText} ${atText} ${timeStr}`;
+  }
+
+  // Check if current year
+  const isCurrentYear = d.getFullYear() === now.getFullYear();
+  const dateOptions: Intl.DateTimeFormatOptions = isCurrentYear
+    ? { weekday: 'short', day: 'numeric', month: 'long' }
+    : { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' };
+
+  const dateStr = new Intl.DateTimeFormat(l, dateOptions).format(d);
+  return `${dateStr} ${atText} ${timeStr}`;
+}

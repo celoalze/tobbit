@@ -10,6 +10,7 @@ import * as Clipboard from 'expo-clipboard';
 
 // New Import
 import { PostEmbed } from './PostEmbed';
+import { SendPostBottomSheet } from './SendPostBottomSheet';
 
 import UniversalVideoPlayer from '@/core/utils/VideoPlayer';
 import { RichTextRenderer } from '@/core/utils/RichTextRenderer';
@@ -437,6 +438,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
     const [translatedText, setTranslatedText] = useState('');
     const [isTranslating, setIsTranslating] = useState(false);
     const [isDeleted, setIsDeleted] = useState(false);
+    const [sendBottomSheetVisible, setSendBottomSheetVisible] = useState(false);
 
     const { post, reason } = item || {};
     if (!post || isDeleted) return null;
@@ -927,8 +929,8 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
 
 
                             <PostActionButton
-                                icon="share-ios"
-                                onPress={handleShare}
+                                icon="send"
+                                onPress={() => setSendBottomSheetVisible(true)}
                             />
 
                         </View>
@@ -1064,6 +1066,11 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                     </Menu>
                 </View>
             )}
+            <SendPostBottomSheet
+                visible={sendBottomSheetVisible}
+                onDismiss={() => setSendBottomSheetVisible(false)}
+                post={post}
+            />
         </View>
     );
 };

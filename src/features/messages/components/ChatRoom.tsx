@@ -21,7 +21,9 @@ import { useSession } from '@/core/state/session';
 import { useConvoMessagesQuery, useSendMessageMutation } from '../hooks/useConvoMessages';
 import { useMarkConvoRead, useAcceptConvoMutation, useLeaveConvoMutation } from '../hooks/useConversations';
 import { MessageBubble } from './MessageBubble';
+import { ChatDateDivider } from './ChatDateDivider';
 import { chatApi } from '../api/chatApi';
+import { isSameDay } from '@/core/utils/format';
 
 interface ChatRoomProps {
     convoId: string;
@@ -101,7 +103,36 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
     // Inverted list requires the newest messages to be at the index 0.
     const messages = useMemo(() => {
         if (!data) return [];
-        return data.pages.flatMap((page) => [...page.messages].reverse());
+        const rawMessages = data.pages.flatMap((page) => [...page.messages].reverse());
+
+        const items: any[] = [];
+        for (let i = 0; i < rawMessages.length; i++) {
+            const currentMsg = rawMessages[i] as any;
+
+            // Add the message itself
+            items.push(currentMsg);
+
+            // Determine if we need to insert a divider below this message (which is older, so it is at index i+1 in the reverse chronological array)
+            const nextMsg = rawMessages[i + 1] as any;
+            if (!nextMsg) {
+                // This is the oldest message in the thread. Insert a divider.
+                items.push({
+                    id: `divider-${currentMsg.id}`,
+                    sentAt: currentMsg.sentAt,
+                    isDivider: true,
+                });
+            } else {
+                // If they are on different calendar days, insert a divider
+                if (!isSameDay(currentMsg.sentAt, nextMsg.sentAt)) {
+                    items.push({
+                        id: `divider-${currentMsg.id}`,
+                        sentAt: currentMsg.sentAt,
+                        isDivider: true,
+                    });
+                }
+            }
+        }
+        return items;
     }, [data]);
 
     const handleSend = () => {
@@ -177,9 +208,18 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
                         }
                     }}
                     onEndReachedThreshold={0.5}
-                    renderItem={({ item }) => (
-                        <MessageBubble message={item as any} convoId={convoId} isGroup={isGroup} />
-                    )}
+                    renderItem={({ item }) => {
+                        const chatItem = item as any;
+                        if (chatItem.isDivider) {
+                            return <ChatDateDivider date={chatItem.sentAt} />;
+                        }
+                        return (
+                            <MessageBubble message={chatItem} convoId={convoId} isGroup={isGroup} />
+                        );
+                    }}
+                    getItemType={(item) => {
+                        return (item as any).isDivider ? 'divider' : 'message';
+                    }}
                     ListFooterComponent={() =>
                         isFetchingNextPage ? (
                             <View style={styles.footerLoader}>
