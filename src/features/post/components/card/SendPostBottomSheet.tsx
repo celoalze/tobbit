@@ -142,7 +142,7 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
     const sendPostMutation = useMutation({
         mutationFn: async ({ otherUserDid }: { otherUserDid: string }) => {
             if (!agent || !session?.did) throw new Error('Not authenticated');
-            
+
             // Start loading state for this user
             setSendingUsers((prev) => {
                 const next = new Set(prev);
@@ -242,17 +242,17 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
     const isSearching = !!searchQuery.trim();
     const contactsToShow = useMemo(() => {
         if (isSearching) return searchResults;
-        
+
         // Remove duplicates between recents and suggestions
         const combined = [...recentContacts];
         const seenDids = new Set(recentContacts.map(c => c.did));
-        
+
         suggestions.forEach((actor) => {
             if (!seenDids.has(actor.did)) {
                 combined.push(actor);
             }
         });
-        
+
         return combined;
     }, [isSearching, searchResults, recentContacts, suggestions]);
 
@@ -275,7 +275,7 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                 ]}
             >
                 <Pressable style={styles.dismissPressable} onPress={onDismiss} />
-                
+
                 <View
                     style={[
                         styles.sheetContainer,
@@ -368,14 +368,14 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                                         >
                                             <View style={styles.avatarWrapper}>
                                                 <Avatar uri={item.avatar} size={64} />
-                                                
+
                                                 {/* Sending Spinner */}
                                                 {isSending && (
                                                     <View style={[styles.spinnerOverlay, { backgroundColor: 'rgba(0,0,0,0.4)' }]}>
                                                         <Spinner size="small" />
                                                     </View>
                                                 )}
-                                                
+
                                                 {/* Sent Checkmark Badge */}
                                                 {isSent && (
                                                     <View style={[styles.checkmarkBadge, { backgroundColor: theme.colors.primary }]}>
@@ -392,7 +392,7 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                                             >
                                                 {item.displayName || item.handle}
                                             </AppText>
-                                            
+
                                             <AppText
                                                 style={[
                                                     styles.handleText,
