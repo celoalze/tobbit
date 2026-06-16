@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { getProfilePath } from '@/core/config';
+import { getProfilePath, WEB_APP_BASE } from '@/core/config';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/design/theme';
 
@@ -82,7 +82,7 @@ export default function ListDetailsScreen() {
 
                                 <Row align="center" style={{ backgroundColor: theme.colors.surfaceVariant, padding: 8, borderRadius: 8 }}>
                                     <AppText variant="label" numberOfLines={1} color={theme.colors.primary} style={{ flex: 1, fontSize: fontSize.xs }}>
-                                        {`https://bsky.app/profile/${list?.creator.handle}/lists/${decodedUri.split('/').pop()}`}
+                                        {`${WEB_APP_BASE}/profile/${list?.creator.handle}/lists/${decodedUri.split('/').pop()}`}
                                     </AppText>
                                     <IconButton
                                         icon="copy"

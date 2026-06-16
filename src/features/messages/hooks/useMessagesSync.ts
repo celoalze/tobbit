@@ -114,7 +114,7 @@ export function useMessagesSync() {
                                             if (newPages.length > 0) {
                                                 newPages[0] = {
                                                     ...newPages[0],
-                                                    messages: [...(newPages[0].messages || []), createEv.message],
+                                                    messages: [createEv.message, ...(newPages[0].messages || [])],
                                                 };
                                             }
                                             return { ...old, pages: newPages };

@@ -145,6 +145,7 @@ export function ConvoList({ activeConvoId, selectedFilter, searchQuery }: ConvoL
                         convo={item}
                         isActive={item.id === activeId}
                         onPress={() => handlePressConvo(item)}
+                        isRequest={!selectedFilterIsInbox}
                     />
                 )}
                 ListFooterComponent={() =>

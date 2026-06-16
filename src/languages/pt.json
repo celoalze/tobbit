@@ -594,6 +594,11 @@
     "joinLinkInvalid": "Este link de convite não está mais disponível.",
     "editGroupNameTitle": "Editar nome do grupo",
     "editGroupNamePlaceholder": "Nome do grupo",
-    "createdOn": "Criado em {{date}}"
+    "createdOn": "Criado em {{date}}",
+    "followedBy": "Segue você",
+    "userAddedYou": "{{name}} adicionou você",
+    "messageOptions": "Opções da mensagem",
+    "copyText": "Copiar texto",
+    "deleteConfirmDescription": "Isso excluirá a conversa para você. O outro participante ainda poderá ver a conversa."
   }
 }

@@ -594,6 +594,11 @@
     "joinLinkInvalid": "This invite link is no longer available.",
     "editGroupNameTitle": "Edit Group Name",
     "editGroupNamePlaceholder": "Group name",
-    "createdOn": "Created on {{date}}"
+    "createdOn": "Created on {{date}}",
+    "followedBy": "Follows you",
+    "userAddedYou": "{{name}} added you",
+    "messageOptions": "Message Options",
+    "copyText": "Copy text",
+    "deleteConfirmDescription": "This will delete the conversation for you. The other participant will still be able to see it."
   }
 }

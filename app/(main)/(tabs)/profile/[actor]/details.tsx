@@ -16,7 +16,7 @@ import { upsertProfileCache } from '@/core/state/profileCache';
 import { Spinner } from '@/design/components/progress';
 import { AppBskyActorDefs } from '@atproto/api';
 import { SeoHead } from '@/core/utils/SeoHead';
-import { APP_NAME, getProfilePath } from '@core/config';
+import { APP_NAME, getProfilePath, WEB_APP_BASE } from '@core/config';
 import { Avatar } from '@/design/components/icons';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
@@ -84,7 +84,7 @@ export default function ProfileDetailsPage() {
 
     const handleShare = async () => {
         if (!profile) return;
-        const url = `https://bsky.app/profile/${profile.handle}`;
+        const url = `${WEB_APP_BASE}/profile/${profile.handle}`;
         try {
             await Share.share({
                 message: `Check out ${profile.displayName || profile.handle} on Bluesky: ${url}`,
@@ -97,7 +97,7 @@ export default function ProfileDetailsPage() {
 
     const handleCopyLink = async () => {
         if (!profile) return;
-        const url = `https://bsky.app/profile/${profile.handle}`;
+        const url = `${WEB_APP_BASE}/profile/${profile.handle}`;
         if (Platform.OS === 'web' && navigator.clipboard) {
             await navigator.clipboard.writeText(url);
         }

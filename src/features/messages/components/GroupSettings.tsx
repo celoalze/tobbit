@@ -27,9 +27,10 @@ import { GroupAvatarStack } from './GroupAvatarStack';
 
 interface GroupSettingsProps {
     convoId: string;
+    onBackPress?: () => void;
 }
 
-export function GroupSettings({ convoId }: GroupSettingsProps) {
+export function GroupSettings({ convoId, onBackPress }: GroupSettingsProps) {
     const { t } = useTranslation();
     const theme = useTheme();
     const router = useRouter();
@@ -301,7 +302,12 @@ export function GroupSettings({ convoId }: GroupSettingsProps) {
 
     return (
         <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-            <Header title={t('messages.groupSettings') || 'Configurações da conversa em grupo'} showBackButton borderBottom />
+            <Header
+                title={t('messages.groupSettings') || 'Configurações da conversa em grupo'}
+                showBackButton
+                borderBottom
+                onBackPress={onBackPress}
+            />
 
             <ScrollView contentContainerStyle={styles.scrollContent}>
                 {/* Avatar stack or single group avatar */}

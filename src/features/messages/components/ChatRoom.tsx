@@ -9,20 +9,24 @@ import {
     Alert,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
+import { useQuery } from '@tanstack/react-query';
+import { useLayoutMode } from '@/core/hooks/useLayoutMode';
+import { ProfileDetailsPanel } from '@/features/profile/screens/ProfileDetailsPanel';
 
 import { useTheme } from '@/design/theme';
-import { AppText, Avatar, Icon, Header, Spinner, Button } from '@/design/components';
+import { AppText, Avatar, Icon, Header, Spinner, Button, Menu, MenuItem } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
 import { fontSize, fontWeight, lineHeight } from '@/design/tokens/typography';
 import { useSession } from '@/core/state/session';
 import { useConvoMessagesQuery, useSendMessageMutation } from '../hooks/useConvoMessages';
-import { useMarkConvoRead, useAcceptConvoMutation, useLeaveConvoMutation } from '../hooks/useConversations';
+import { useMarkConvoRead, useAcceptConvoMutation, useLeaveConvoMutation, useMuteConvoMutation } from '../hooks/useConversations';
 import { MessageBubble } from './MessageBubble';
 import { ChatDateDivider } from './ChatDateDivider';
+import { GroupSettings } from './GroupSettings';
 import { chatApi } from '../api/chatApi';
 import { isSameDay } from '@/core/utils/format';
 import { GroupAvatarStack } from './GroupAvatarStack';
@@ -37,10 +41,13 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
     const { t } = useTranslation();
     const theme = useTheme();
     const router = useRouter();
+    const { viewProfile, showSettings } = useLocalSearchParams<{ viewProfile?: string; showSettings?: string }>();
+    const layoutMode = useLayoutMode();
     const insets = useSafeAreaInsets();
     const { agent, session } = useSession();
     const [inputText, setInputText] = useState('');
     const [convoDetails, setConvoDetails] = useState<any>(null);
+    const [menuVisible, setMenuVisible] = useState(false);
 
     // Dialog state
     const [addMembersVisible, setAddMembersVisible] = useState(false);
@@ -58,6 +65,25 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
     const markRead = useMarkConvoRead();
     const acceptMutation = useAcceptConvoMutation();
     const leaveMutation = useLeaveConvoMutation();
+    const muteConvo = useMuteConvoMutation();
+
+    const { data: detailedProfile } = useQuery({
+        queryKey: ['profile', viewProfile],
+        queryFn: async () => {
+            if (!agent || !viewProfile) return null;
+            const { data } = await agent.getProfile({ actor: viewProfile });
+            return data;
+        },
+        enabled: !!agent && !!viewProfile,
+    });
+
+    const handleCloseSidePanel = () => {
+        if (layoutMode === 'desktop') {
+            router.setParams({ viewProfile: undefined, showSettings: undefined });
+        } else {
+            router.push(`/messages/${convoId}` as any);
+        }
+    };
 
     // Load conversation metadata (for header details)
     useEffect(() => {
@@ -199,8 +225,56 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
     const followsUserText = useMemo(() => {
         if (!adderInfo) return '';
         const followsSelf = adderInfo.viewer?.followedBy;
-        return followsSelf ? `Seguido por ${adderName}` : '';
-    }, [adderInfo, adderName]);
+        return followsSelf ? t('messages.followedBy') : '';
+    }, [adderInfo, t]);
+
+    const handleViewProfile = () => {
+        setMenuVisible(false);
+        if (otherMember) {
+            if (layoutMode === 'desktop') {
+                router.push(`/messages/${convoId}?viewProfile=${otherMember.did}` as any);
+            } else {
+                router.push(`/profile/${otherMember.did}/details` as any);
+            }
+        }
+    };
+
+    const handleToggleMute = () => {
+        setMenuVisible(false);
+        if (convoDetails) {
+            muteConvo.mutate({ convoId, mute: !convoDetails.muted });
+        }
+    };
+
+    const handleDeleteConvo = () => {
+        setMenuVisible(false);
+        Alert.alert(
+            t('messages.deleteTitle') || 'Delete Conversation',
+            t('messages.deleteConfirmDescription') || 'Are you sure you want to delete this conversation?',
+            [
+                { text: t('common.cancel') || 'Cancel', style: 'cancel' },
+                {
+                    text: t('common.delete') || 'Delete',
+                    style: 'destructive',
+                    onPress: () => {
+                        leaveMutation.mutate({ convoId }, {
+                            onSuccess: () => {
+                                router.back();
+                            }
+                        });
+                    }
+                }
+            ]
+        );
+    };
+
+    const handleOpenSettings = () => {
+        if (layoutMode === 'desktop') {
+            router.setParams({ showSettings: 'true' });
+        } else {
+            router.push(`/messages/${convoId}/settings` as any);
+        }
+    };
 
     const handleBlockOrReport = () => {
         if (!adderInfo) return;
@@ -318,7 +392,7 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
         );
     }
 
-    return (
+    const chatRoomView = (
         <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             style={[styles.container, { backgroundColor: theme.colors.background }]}
@@ -342,14 +416,49 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
                         </View>
                     ) : null}
                     title={isGroup ? groupName : otherMember ? (otherMember.displayName || otherMember.handle) : ''}
-                    subtitle={isGroup ? groupSubtitle : otherMember ? `@${otherMember.handle}` : ''}
+                    subtitle={undefined}
                     rightActions={isGroup ? [
                         {
-                            icon: 'settings',
-                            onPress: () => router.push(`/messages/${convoId}/settings` as any),
+                            icon: 'more-horizontal',
+                            onPress: handleOpenSettings,
                             accessibilityLabel: t('messages.groupSettings') || 'Group Settings',
                         }
                     ] : []}
+                    rightContent={isGroup ? null : (
+                        <Menu
+                            visible={menuVisible}
+                            onDismiss={() => setMenuVisible(false)}
+                            anchor={
+                                <TouchableOpacity
+                                    onPress={() => setMenuVisible(true)}
+                                    style={{
+                                        padding: theme.spacing.sm,
+                                        cursor: 'pointer' as any,
+                                    }}
+                                    accessibilityLabel={t('common.more') || 'More options'}
+                                    accessibilityRole="button"
+                                >
+                                    <Icon name="more-horizontal" size="xl" color={theme.colors.textPrimary} style={{ pointerEvents: 'none' } as any} />
+                                </TouchableOpacity>
+                            }
+                        >
+                            <MenuItem
+                                title={t('messages.viewProfile') || 'View Profile'}
+                                onPress={handleViewProfile}
+                                leadingIcon="account"
+                            />
+                            <MenuItem
+                                title={convoDetails?.muted ? (t('messages.unmute') || 'Unmute') : (t('messages.mute') || 'Mute')}
+                                onPress={handleToggleMute}
+                                leadingIcon={convoDetails?.muted ? 'alert' : 'alert-off'}
+                            />
+                            <MenuItem
+                                title={t('messages.deleteTitle') || 'Delete Conversation'}
+                                onPress={handleDeleteConvo}
+                                leadingIcon="link-dismiss"
+                            />
+                        </Menu>
+                    )}
                 />
             </View>
 
@@ -572,6 +681,33 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
             )}
         </KeyboardAvoidingView>
     );
+
+    const isDesktop = layoutMode === 'desktop';
+    const showSidePanel = isDesktop && (!!viewProfile || showSettings === 'true');
+
+    if (showSidePanel) {
+        return (
+            <View style={{ flex: 1, flexDirection: 'row', height: '100%' }}>
+                <View style={{ flex: 1 }}>
+                    {chatRoomView}
+                </View>
+                {viewProfile && detailedProfile && (
+                    <ProfileDetailsPanel
+                        profile={detailedProfile as any}
+                        isVisible={true}
+                        onClose={handleCloseSidePanel}
+                    />
+                )}
+                {showSettings === 'true' && (
+                    <View style={{ width: 380, borderLeftWidth: 1, borderLeftColor: theme.colors.border }}>
+                        <GroupSettings convoId={convoId} onBackPress={handleCloseSidePanel} />
+                    </View>
+                )}
+            </View>
+        );
+    }
+
+    return chatRoomView;
 }
 
 const styles = StyleSheet.create({

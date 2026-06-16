@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Clipboard from 'expo-clipboard';
 
 import { AppText, Icon, Avatar } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
@@ -48,21 +49,48 @@ export function MessageBubble({ message, convoId, isGroup = false, senderProfile
     const profile = senderProfile || fallbackProfile;
 
     const handleLongPress = () => {
-        if (isSystem || isDeleted || !isOwnMessage) return;
+        if (isSystem || isDeleted) return;
+
+        const options = [
+            {
+                text: t('messages.copyText') || 'Copy text',
+                onPress: async () => {
+                    if (msg.text) {
+                        await Clipboard.setStringAsync(msg.text);
+                    }
+                },
+            },
+            {
+                text: t('common.delete') || 'Delete',
+                style: 'destructive' as const,
+                onPress: () => {
+                    Alert.alert(
+                        t('messages.deleteTitle') || 'Delete Message',
+                        t('messages.deleteConfirm') || 'Are you sure you want to delete this message for yourself?',
+                        [
+                            { text: t('common.cancel') || 'Cancel', style: 'cancel' },
+                            {
+                                text: t('common.delete') || 'Delete',
+                                style: 'destructive',
+                                onPress: () => {
+                                    deleteMessage.mutate({ convoId, messageId: msg.id });
+                                },
+                            },
+                        ]
+                    );
+                },
+            },
+            {
+                text: t('common.cancel') || 'Cancel',
+                style: 'cancel' as const,
+                onPress: () => {},
+            },
+        ];
 
         Alert.alert(
-            t('messages.deleteTitle') || 'Delete Message',
-            t('messages.deleteConfirm') || 'Are you sure you want to delete this message for yourself?',
-            [
-                { text: t('common.cancel') || 'Cancel', style: 'cancel' },
-                {
-                    text: t('common.delete') || 'Delete',
-                    style: 'destructive',
-                    onPress: () => {
-                        deleteMessage.mutate({ convoId, messageId: msg.id });
-                    },
-                },
-            ]
+            t('messages.messageOptions') || 'Message Options',
+            undefined,
+            options
         );
     };
 
