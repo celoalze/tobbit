@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { AppText, Icon, Avatar } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
@@ -10,24 +11,41 @@ import { useTheme } from '@/design/theme';
 import { useSession } from '@/core/state/session';
 import { formatDateTime } from '@/core/utils/format';
 import { useDeleteMessageMutation } from '../hooks/useConvoMessages';
+import { upsertProfileCache } from '@/core/state/profileCache';
 
 interface MessageBubbleProps {
     message: any;
     convoId: string;
     isGroup?: boolean;
+    senderProfile?: any;
 }
 
-export function MessageBubble({ message, convoId, isGroup = false }: MessageBubbleProps) {
+export function MessageBubble({ message, convoId, isGroup = false, senderProfile }: MessageBubbleProps) {
     const { t } = useTranslation();
     const theme = useTheme();
-    const { session } = useSession();
+    const { agent, session } = useSession();
     const deleteMessage = useDeleteMessageMutation();
+    const queryClient = useQueryClient();
 
     const msg = message as any;
     const isDeleted = msg.$type === 'chat.bsky.convo.defs#deletedMessageView';
     const isSystem = msg.$type === 'chat.bsky.convo.defs#systemMessageView';
 
     const isOwnMessage = !isSystem && !isDeleted && msg.sender?.did === session?.did;
+
+    const { data: fallbackProfile } = useQuery({
+        queryKey: ['profile', msg.sender?.did],
+        queryFn: async () => {
+            if (!agent || !msg.sender?.did) return null;
+            const { data } = await agent.getProfile({ actor: msg.sender.did });
+            upsertProfileCache(data);
+            return data;
+        },
+        enabled: !!agent && !!msg.sender?.did && !senderProfile && !isOwnMessage && isGroup,
+        placeholderData: (prev) => prev ?? (queryClient.getQueryData(['profile', msg.sender?.did]) as any),
+    });
+
+    const profile = senderProfile || fallbackProfile;
 
     const handleLongPress = () => {
         if (isSystem || isDeleted || !isOwnMessage) return;
@@ -56,14 +74,14 @@ export function MessageBubble({ message, convoId, isGroup = false }: MessageBubb
         return (
             <View style={styles.systemWrapper}>
                 <AppText
-                    variant="caption"
+                    variant="captionMuted"
                     style={{
-                        color: theme.colors.textSecondary,
                         textAlign: 'center',
-                        fontStyle: 'italic',
+                        fontSize: fontSize.xs,
+                        fontWeight: 'medium',
                     }}
                 >
-                    {t('messages.systemMessage') || '[System message]'} - {formattedTime}
+                    →) {msg.text || t('messages.systemMessage') || '[System message]'}
                 </AppText>
             </View>
         );
@@ -91,18 +109,6 @@ export function MessageBubble({ message, convoId, isGroup = false }: MessageBubb
                     >
                         {t('messages.deletedMessage') || 'This message was deleted.'}
                     </AppText>
-                    <View style={styles.timeContainer}>
-                        <AppText
-                            variant="caption"
-                            style={{
-                                color: theme.colors.textSecondary,
-                                fontSize: fontSize.xxxs,
-                                textAlign: 'right',
-                            }}
-                        >
-                            {formattedTime}
-                        </AppText>
-                    </View>
                 </View>
             </View>
         );
@@ -112,14 +118,14 @@ export function MessageBubble({ message, convoId, isGroup = false }: MessageBubb
         <View style={[styles.wrapper, isOwnMessage ? styles.ownWrapper : styles.otherWrapper]}>
             {!isOwnMessage && isGroup && msg.sender && (
                 <View style={styles.senderAvatarContainer}>
-                    <Avatar uri={msg.sender.avatar} label={msg.sender.displayName || msg.sender.handle} size={28} />
+                    <Avatar uri={profile?.avatar} label={profile?.displayName || profile?.handle || msg.sender.did} size={28} />
                 </View>
             )}
 
             <View style={styles.messageContentStack}>
                 {!isOwnMessage && isGroup && msg.sender && (
                     <AppText style={[styles.senderName, { color: theme.colors.textSecondary }]}>
-                        {msg.sender.displayName || msg.sender.handle}
+                        {profile?.displayName || profile?.handle || msg.sender.did}
                     </AppText>
                 )}
                 <TouchableOpacity
@@ -137,7 +143,7 @@ export function MessageBubble({ message, convoId, isGroup = false }: MessageBubb
                                   borderBottomLeftRadius: theme.radius.sm,
                               },
                     ]}
-                    accessibilityLabel={`${isOwnMessage ? 'You' : msg.sender?.displayName || 'Other'}: ${msg.text}`}
+                    accessibilityLabel={`${isOwnMessage ? 'You' : profile?.displayName || 'Other'}: ${msg.text}`}
                     accessibilityRole="text"
                 >
                     <AppText
@@ -148,19 +154,6 @@ export function MessageBubble({ message, convoId, isGroup = false }: MessageBubb
                     >
                         {msg.text}
                     </AppText>
-                    
-                    <View style={styles.timeContainer}>
-                        <AppText
-                            variant="caption"
-                            style={{
-                                color: isOwnMessage ? 'rgba(255, 255, 255, 0.7)' : theme.colors.textSecondary,
-                                fontSize: fontSize.xxxs,
-                                textAlign: 'right',
-                            }}
-                        >
-                            {formattedTime}
-                        </AppText>
-                    </View>
                 </TouchableOpacity>
             </View>
         </View>
@@ -184,7 +177,7 @@ const styles = StyleSheet.create({
     systemWrapper: {
         alignItems: 'center',
         justifyContent: 'center',
-        marginVertical: spacing.xs,
+        marginVertical: spacing.xxs / 2,
         width: '100%',
         paddingHorizontal: spacing.sm,
         transform: [{ scaleY: -1 }],
@@ -210,9 +203,5 @@ const styles = StyleSheet.create({
         paddingHorizontal: spacing.sm,
         paddingVertical: spacing.xs,
         borderRadius: radius.lg,
-    },
-    timeContainer: {
-        marginTop: spacing.xxs,
-        alignSelf: 'flex-end',
     },
 });

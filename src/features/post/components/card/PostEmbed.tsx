@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { AppText, Row, Stack } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
+import { fontSize, fontWeight } from '@/design/tokens/typography';
 import { Icon } from '@/design/components/icons';
 import { IconName } from '@/design/tokens/iconography';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -67,11 +68,17 @@ export const PostEmbed = ({
     const effectiveActionColor = actionColor || theme.colors.primary;
 
     if (layout === 'cover') {
+        const hostname = content?.description?.toLowerCase() || '';
+        const faviconUrl = hostname ? `https://www.google.com/s2/favicons?domain=${hostname}&sz=64` : undefined;
+
         return (
             <TouchableOpacity onPress={onPress} onLongPress={onLongPress} activeOpacity={0.9} disabled={!onPress && !onLongPress}>
                 <View style={[{
                     width: '100%',
-                    backgroundColor: 'transparent',
+                    backgroundColor: theme.colors.background,
+                    borderRadius: radius.lg,
+                    borderWidth: 1,
+                    borderColor: theme.colors.border,
                     overflow: 'hidden',
                 }, style]}>
                     {/* Image Container 16:9 */}
@@ -79,7 +86,8 @@ export const PostEmbed = ({
                         width: '100%',
                         aspectRatio: 16 / 9,
                         backgroundColor: theme.colors.surface, // Placeholder color
-                        borderRadius: radius.md,
+                        borderTopLeftRadius: radius.lg,
+                        borderTopRightRadius: radius.lg,
                         overflow: 'hidden',
                         position: 'relative',
                     }}>
@@ -96,36 +104,44 @@ export const PostEmbed = ({
                                 <Icon name="image" size={32} color={theme.colors.textSecondary} />
                             </View>
                         )}
-
-                        {/* Overlay Title */}
-                        {(content?.title) && (
-                            <LinearGradient
-                                colors={['transparent', 'rgba(0, 0, 0, 0.8)', 'rgba(0, 0, 0, 0.8)']}
-                                locations={[0, 0.9, 1]}
-                                style={{
-                                    position: 'absolute',
-                                    bottom: 0,
-                                    left: 0,
-                                    right: 0,
-                                    padding: spacing.sm,
-                                    paddingTop: spacing.xl, // Extra padding at top for smoother fade
-                                }}
-                            >
-                                <AppText variant="label" style={{ color: '#FFFFFF' }} numberOfLines={2} ellipsizeMode="tail">
-                                    {content.title}
-                                </AppText>
-                            </LinearGradient>
-                        )}
                     </View>
 
-                    {/* Domain / Source below */}
-                    {(content?.description) && (
-                        <View style={{ marginTop: spacing.xs }}>
-                            <AppText variant="caption" style={{ color: theme.colors.textSecondary }}>
-                                De {content.description}
+                    {/* Content Area: favicon, domain, and title */}
+                    <Stack style={{ 
+                        padding: spacing.sm, 
+                        gap: spacing.xs,
+                        borderTopWidth: 1,
+                        borderTopColor: theme.colors.border,
+                    }}>
+                        <Row align="center" gap="xxs">
+                            {faviconUrl && (
+                                <Image
+                                    source={{ uri: faviconUrl }}
+                                    style={{ width: 16, height: 16, borderRadius: 2 }}
+                                    contentFit="contain"
+                                    cachePolicy="memory-disk"
+                                />
+                            )}
+                            <AppText variant="captionMuted" style={{ fontSize: fontSize.xs }}>
+                                {content?.description}
                             </AppText>
-                        </View>
-                    )}
+                        </Row>
+
+                        {content?.title && (
+                            <AppText 
+                                style={{ 
+                                    fontSize: fontSize.smPlus, 
+                                    lineHeight: 18, 
+                                    color: theme.colors.textPrimary,
+                                    fontWeight: fontWeight.regular,
+                                }} 
+                                numberOfLines={2} 
+                                ellipsizeMode="tail"
+                            >
+                                {content.title}
+                            </AppText>
+                        )}
+                    </Stack>
                 </View>
             </TouchableOpacity>
         );

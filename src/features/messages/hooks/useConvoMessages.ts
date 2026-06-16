@@ -60,16 +60,11 @@ export function useSendMessageMutation() {
                 // clone pages structure
                 const newPages = [...old.pages];
                 if (newPages.length > 0) {
-                    // Since the query returns oldest first, the first page (pages[0]) represents the most recent messages.
-                    // Wait, let's verify: when we load convoId messages, the first fetch fetches the most recent messages.
-                    // If we fetch again, pageParam (cursor) is passed to fetch older messages.
-                    // So pages[0] contains the most recent messages.
-                    // The messages within pages[0].messages are sorted oldest-to-newest.
-                    // So the absolute most recent message is at pages[0].messages[pages[0].messages.length - 1].
-                    // Thus, we append the optimistic message to the END of the first page's messages array.
+                    // Since the cache stores pages in chronological (oldest-first) order,
+                    // we append the optimistic message to the end of the first page.
                     newPages[0] = {
                         ...newPages[0],
-                        messages: [...newPages[0].messages, optimisticMessage],
+                        messages: [optimisticMessage, ...newPages[0].messages],
                     };
                 }
                 

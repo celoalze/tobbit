@@ -6,6 +6,7 @@ import {
     TouchableOpacity,
     KeyboardAvoidingView,
     Platform,
+    Alert,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
@@ -24,6 +25,9 @@ import { MessageBubble } from './MessageBubble';
 import { ChatDateDivider } from './ChatDateDivider';
 import { chatApi } from '../api/chatApi';
 import { isSameDay } from '@/core/utils/format';
+import { GroupAvatarStack } from './GroupAvatarStack';
+import { AddMembersDialog } from './AddMembersDialog';
+import { InviteLinkDialog } from './InviteLinkDialog';
 
 interface ChatRoomProps {
     convoId: string;
@@ -37,6 +41,10 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
     const { agent, session } = useSession();
     const [inputText, setInputText] = useState('');
     const [convoDetails, setConvoDetails] = useState<any>(null);
+
+    // Dialog state
+    const [addMembersVisible, setAddMembersVisible] = useState(false);
+    const [inviteLinkVisible, setInviteLinkVisible] = useState(false);
 
     const {
         data,
@@ -100,10 +108,9 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
     }, [convoDetails, t]);
 
     // Flatten pages of messages into a single array.
-    // Inverted list requires the newest messages to be at the index 0.
     const messages = useMemo(() => {
         if (!data) return [];
-        const rawMessages = data.pages.flatMap((page) => [...page.messages].reverse());
+        const rawMessages = data.pages.flatMap((page) => page.messages);
 
         const items: any[] = [];
         for (let i = 0; i < rawMessages.length; i++) {
@@ -112,24 +119,36 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
             // Add the message itself
             items.push(currentMsg);
 
-            // Determine if we need to insert a divider below this message (which is older, so it is at index i+1 in the reverse chronological array)
+            // Determine if we need to insert a divider below this message (which appears above it in the inverted UI)
             const nextMsg = rawMessages[i + 1] as any;
+            const currentIsSystem = currentMsg.$type === 'chat.bsky.convo.defs#systemMessageView';
+            const nextIsSystem = nextMsg?.$type === 'chat.bsky.convo.defs#systemMessageView';
+
+            let shouldAddDivider = false;
             if (!nextMsg) {
-                // This is the oldest message in the thread. Insert a divider.
+                // Oldest message in the thread. Insert a divider.
+                shouldAddDivider = true;
+            } else if (!isSameDay(currentMsg.sentAt, nextMsg.sentAt)) {
+                // Different calendar days.
+                shouldAddDivider = true;
+            } else if (!currentIsSystem && nextIsSystem) {
+                // Standard message followed by an older system message.
+                shouldAddDivider = true;
+            } else {
+                // Time difference greater than 30 minutes.
+                const currentMs = new Date(currentMsg.sentAt).getTime();
+                const nextMs = new Date(nextMsg.sentAt).getTime();
+                if (currentMs - nextMs > 30 * 60 * 1000) {
+                    shouldAddDivider = true;
+                }
+            }
+
+            if (shouldAddDivider) {
                 items.push({
                     id: `divider-${currentMsg.id}`,
                     sentAt: currentMsg.sentAt,
                     isDivider: true,
                 });
-            } else {
-                // If they are on different calendar days, insert a divider
-                if (!isSameDay(currentMsg.sentAt, nextMsg.sentAt)) {
-                    items.push({
-                        id: `divider-${currentMsg.id}`,
-                        sentAt: currentMsg.sentAt,
-                        isDivider: true,
-                    });
-                }
             }
         }
         return items;
@@ -148,7 +167,7 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
 
     const handleAccept = () => {
         acceptMutation.mutate({ convoId }, {
-            onSuccess: (data) => {
+            onSuccess: () => {
                 // Instantly update local state to reflect accepted status
                 setConvoDetails((prev: any) => prev ? { ...prev, status: 'accepted' } : prev);
             }
@@ -163,6 +182,134 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
         });
     };
 
+    // Adder details for request banner
+    const adderInfo = useMemo(() => {
+        if (!convoDetails || !session?.did) return null;
+        const selfMember = convoDetails.members.find((m: any) => m.did === session.did) as any;
+        const addedByDid = selfMember?.addedBy;
+        if (!addedByDid) return null;
+        return convoDetails.members.find((m: any) => m.did === addedByDid);
+    }, [convoDetails, session]);
+
+    const adderName = useMemo(() => {
+        if (!adderInfo) return '';
+        return adderInfo.displayName || adderInfo.handle;
+    }, [adderInfo]);
+
+    const followsUserText = useMemo(() => {
+        if (!adderInfo) return '';
+        const followsSelf = adderInfo.viewer?.followedBy;
+        return followsSelf ? `Seguido por ${adderName}` : '';
+    }, [adderInfo, adderName]);
+
+    const handleBlockOrReport = () => {
+        if (!adderInfo) return;
+        Alert.alert(
+            t('messages.blockOrReport') || 'Bloquear ou denunciar',
+            t('messages.blockConfirm', { name: adderName }) || `Deseja bloquear ou denunciar ${adderName}?`,
+            [
+                { text: t('cancel') || 'Cancelar', style: 'cancel' },
+                {
+                    text: t('messages.block') || 'Bloquear',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            if (!agent || !session?.did) return;
+                            await agent.com.atproto.repo.createRecord({
+                                repo: session.did,
+                                collection: 'app.bsky.graph.block',
+                                record: {
+                                    subject: adderInfo.did,
+                                    createdAt: new Date().toISOString()
+                                }
+                            });
+                            Alert.alert(t('success') || 'Sucesso', t('messages.blockedSuccess') || 'Usuário bloqueado.');
+                            router.back();
+                        } catch (err: any) {
+                            Alert.alert(t('error') || 'Erro', err.message || 'Erro ao bloquear.');
+                        }
+                    }
+                }
+            ]
+        );
+    };
+
+    const renderListHeader = () => {
+        if (!isGroup) return null;
+
+        // Count other members
+        const otherMembers = convoDetails?.members?.filter((m: any) => m.did !== session?.did) || [];
+        const firstTwoNames = otherMembers.slice(0, 2).map((m: any) => m.displayName || m.handle);
+        const remainingCount = otherMembers.length - 2;
+
+        let description = '';
+        if (otherMembers.length > 0) {
+            if (remainingCount > 0) {
+                description = t('messages.newChatWithMore', {
+                    names: firstTwoNames.join(', '),
+                    count: remainingCount,
+                }) || `New chat with ${firstTwoNames.join(', ')}, and ${remainingCount} more.`;
+            } else {
+                description = t('messages.newChatWith', {
+                    names: firstTwoNames.join(', '),
+                }) || `New chat with ${firstTwoNames.join(', ')}.`;
+            }
+        }
+
+        const avatars = convoDetails?.members?.map((m: any) => m.avatar) || [];
+
+        return (
+            <View style={styles.listHeader}>
+                <View style={styles.headerAvatarWrapper}>
+                    <GroupAvatarStack avatars={avatars} size={80} />
+                </View>
+
+                <AppText variant="title" style={[styles.headerTitle, { color: theme.colors.textPrimary }]}>
+                    {groupName}
+                </AppText>
+
+                <AppText variant="captionMuted" style={styles.headerDescription}>
+                    {description}
+                </AppText>
+
+                {/* Buttons: Add people & Invite link (Only if accepted!) */}
+                {convoDetails?.status !== 'request' && (
+                    <View style={styles.headerButtonsRow}>
+                        <Button
+                            label={t('messages.addMembers') || 'Add people'}
+                            onPress={() => setAddMembersVisible(true)}
+                            variant="secondary"
+                            size="sm"
+                            icon="people"
+                            style={styles.headerButton}
+                        />
+                        <Button
+                            label={t('messages.inviteLink') || 'Invite link'}
+                            onPress={() => setInviteLinkVisible(true)}
+                            variant="secondary"
+                            size="sm"
+                            icon="link"
+                            style={styles.headerButton}
+                        />
+                    </View>
+                )}
+            </View>
+        );
+    };
+
+    const renderListFooter = () => {
+        return (
+            <View style={{ transform: [{ scaleY: -1 }] }}>
+                {isFetchingNextPage && (
+                    <View style={styles.footerLoader}>
+                        <Spinner size="small" />
+                    </View>
+                )}
+                {!hasNextPage && renderListHeader()}
+            </View>
+        );
+    };
+
     if (isLoading && !convoDetails) {
         return (
             <View style={styles.centerContainer}>
@@ -175,24 +322,34 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
         <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             style={[styles.container, { backgroundColor: theme.colors.background }]}
-            keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
         >
             {/* Header */}
             <View style={{ paddingTop: insets.top }}>
                 <Header
                     showBackButton
                     borderBottom
-                    leftContent={isGroup ? (
+                    leftContent={isGroup && convoDetails?.members ? (
                         <View style={{ paddingLeft: theme.spacing.xs }}>
-                            <Avatar uri={groupAvatar} label={groupName} size={36} />
+                            <GroupAvatarStack avatars={convoDetails.members.map((m: any) => m.avatar)} size={36} />
                         </View>
                     ) : otherMember ? (
                         <View style={{ paddingLeft: theme.spacing.xs }}>
                             <Avatar uri={otherMember.avatar} label={otherMember.displayName || otherMember.handle} size={36} />
                         </View>
+                    ) : isGroup ? (
+                        <View style={{ paddingLeft: theme.spacing.xs }}>
+                            <Avatar uri={groupAvatar} label={groupName} size={36} />
+                        </View>
                     ) : null}
                     title={isGroup ? groupName : otherMember ? (otherMember.displayName || otherMember.handle) : ''}
                     subtitle={isGroup ? groupSubtitle : otherMember ? `@${otherMember.handle}` : ''}
+                    rightActions={isGroup ? [
+                        {
+                            icon: 'settings',
+                            onPress: () => router.push(`/messages/${convoId}/settings` as any),
+                            accessibilityLabel: t('messages.groupSettings') || 'Group Settings',
+                        }
+                    ] : []}
                 />
             </View>
 
@@ -213,60 +370,128 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
                         if (chatItem.isDivider) {
                             return <ChatDateDivider date={chatItem.sentAt} />;
                         }
+                        const senderProfile = convoDetails?.members?.find(
+                            (m: any) => m.did === chatItem.sender?.did
+                        );
                         return (
-                            <MessageBubble message={chatItem} convoId={convoId} isGroup={isGroup} />
+                            <MessageBubble
+                                message={chatItem}
+                                convoId={convoId}
+                                isGroup={isGroup}
+                                senderProfile={senderProfile}
+                            />
                         );
                     }}
                     getItemType={(item) => {
                         return (item as any).isDivider ? 'divider' : 'message';
                     }}
-                    ListFooterComponent={() =>
-                        isFetchingNextPage ? (
-                            <View style={styles.footerLoader}>
-                                <Spinner size="small" />
-                            </View>
-                        ) : null
-                    }
+                    ListFooterComponent={renderListFooter}
+                    ListHeaderComponent={null}
                 />
             </View>
 
             {/* Input Bar or Request Banner */}
             {convoDetails?.status === 'request' ? (
-                <View
-                    style={[
-                        styles.bannerContainer,
-                        {
-                            borderTopColor: theme.colors.border,
-                            paddingBottom: insets.bottom > 0 ? insets.bottom : spacing.sm,
-                            backgroundColor: theme.colors.surfaceVariant,
-                        },
-                    ]}
-                >
-                    <AppText style={[styles.bannerTitle, { color: theme.colors.textPrimary }]}>
-                        {t('messages.requestBannerTitle') || 'Message Request'}
-                    </AppText>
-                    <AppText style={[styles.bannerDescription, { color: theme.colors.textSecondary }]}>
-                        {t('messages.requestBannerDescription') || 'Do you want to accept this message request? They won\'t know you\'ve seen their message until you accept.'}
-                    </AppText>
-                    <View style={styles.bannerActions}>
+                isGroup ? (
+                    // Specialized Group Request Banner (Image 1)
+                    <View
+                        style={[
+                            styles.groupBannerContainer,
+                            {
+                                borderTopColor: theme.colors.border,
+                                paddingBottom: insets.bottom > 0 ? insets.bottom + spacing.sm : spacing.md,
+                                backgroundColor: theme.colors.surface,
+                            },
+                        ]}
+                    >
+                        {adderInfo && (
+                            <View style={styles.adderRow}>
+                                <Avatar uri={adderInfo.avatar} label={adderName} size={40} />
+                                <View style={styles.adderInfo}>
+                                    <AppText style={[styles.adderTitle, { color: theme.colors.textPrimary }]} numberOfLines={1}>
+                                        {t('messages.userAddedYou', { name: adderName }) || `${adderName} adicionou você`}
+                                    </AppText>
+                                    <AppText variant="caption" style={{ color: theme.colors.textSecondary }} numberOfLines={1}>
+                                        @{adderInfo.handle}
+                                    </AppText>
+                                    {!!followsUserText && (
+                                        <View style={styles.followsContainer}>
+                                            <AppText variant="caption" style={{ color: theme.colors.textSecondary }}>
+                                                • {followsUserText}
+                                            </AppText>
+                                        </View>
+                                    )}
+                                </View>
+                            </View>
+                        )}
+
+                        <View style={styles.groupBannerActionsRow}>
+                            <Button
+                                label={t('messages.blockOrReport') || 'Bloquear ou denunciar'}
+                                onPress={handleBlockOrReport}
+                                variant="danger"
+                                icon="flag"
+                                style={{ flex: 1 }}
+                            />
+                            <Button
+                                label={t('messages.leave') || 'Sair'}
+                                onPress={handleIgnore}
+                                variant="outline"
+                                icon="arrow-export-ltr"
+                                style={{ flex: 1 }}
+                                disabled={leaveMutation.isPending || acceptMutation.isPending}
+                                loading={leaveMutation.isPending}
+                            />
+                        </View>
+
                         <Button
-                            label={t('messages.ignore') || 'Ignore'}
-                            onPress={handleIgnore}
-                            variant="outline"
-                            style={{ flex: 1 }}
-                            disabled={leaveMutation.isPending || acceptMutation.isPending}
-                            loading={leaveMutation.isPending}
-                        />
-                        <Button
-                            label={t('messages.accept') || 'Accept'}
+                            label={t('messages.accept') || 'Aceitar'}
                             onPress={handleAccept}
                             variant="primary"
-                            style={{ flex: 1 }}
+                            icon="checkmark"
+                            style={styles.fullWidthAcceptBtn}
                             disabled={leaveMutation.isPending || acceptMutation.isPending}
                             loading={acceptMutation.isPending}
                         />
                     </View>
-                </View>
+                ) : (
+                    // Standard Direct Message Request Banner
+                    <View
+                        style={[
+                            styles.bannerContainer,
+                            {
+                                borderTopColor: theme.colors.border,
+                                paddingBottom: insets.bottom > 0 ? insets.bottom : spacing.sm,
+                                backgroundColor: theme.colors.surfaceVariant,
+                            },
+                        ]}
+                    >
+                        <AppText style={[styles.bannerTitle, { color: theme.colors.textPrimary }]}>
+                            {t('messages.requestBannerTitle') || 'Message Request'}
+                        </AppText>
+                        <AppText style={[styles.bannerDescription, { color: theme.colors.textSecondary }]}>
+                            {t('messages.requestBannerDescription') || 'Do you want to accept this message request? They won\'t know you\'ve seen their message until you accept.'}
+                        </AppText>
+                        <View style={styles.bannerActions}>
+                            <Button
+                                label={t('messages.ignore') || 'Ignore'}
+                                onPress={handleIgnore}
+                                variant="outline"
+                                style={{ flex: 1 }}
+                                disabled={leaveMutation.isPending || acceptMutation.isPending}
+                                loading={leaveMutation.isPending}
+                            />
+                            <Button
+                                label={t('messages.accept') || 'Accept'}
+                                onPress={handleAccept}
+                                variant="primary"
+                                style={{ flex: 1 }}
+                                disabled={leaveMutation.isPending || acceptMutation.isPending}
+                                loading={acceptMutation.isPending}
+                            />
+                        </View>
+                    </View>
+                )
             ) : (
                 <View
                     style={[
@@ -325,6 +550,25 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
                         </TouchableOpacity>
                     </View>
                 </View>
+            )}
+
+            {/* Modals for add members / invite links */}
+            {convoDetails && (
+                <>
+                    <AddMembersDialog
+                        visible={addMembersVisible}
+                        onDismiss={() => setAddMembersVisible(false)}
+                        convoId={convoId}
+                        existingMembers={convoDetails.members}
+                    />
+                    <InviteLinkDialog
+                        visible={inviteLinkVisible}
+                        onDismiss={() => setInviteLinkVisible(false)}
+                        convoId={convoId}
+                        convoDetails={convoDetails}
+                        isOwner={isGroup && convoDetails.members.find((m: any) => m.did === session?.did)?.role === 'owner'}
+                    />
+                </>
             )}
         </KeyboardAvoidingView>
     );
@@ -403,5 +647,64 @@ const styles = StyleSheet.create({
         gap: spacing.sm,
         width: '100%',
         paddingBottom: spacing.xxs,
+    },
+    listHeader: {
+        alignItems: 'center',
+        paddingVertical: spacing.lg,
+        paddingHorizontal: spacing.md,
+    },
+    headerAvatarWrapper: {
+        marginBottom: spacing.md,
+    },
+    headerTitle: {
+        fontSize: fontSize.lg,
+        fontWeight: fontWeight.bold,
+        textAlign: 'center',
+        marginBottom: spacing.xs,
+    },
+    headerDescription: {
+        fontSize: fontSize.sm,
+        textAlign: 'center',
+        marginBottom: spacing.md,
+        paddingHorizontal: spacing.sm,
+    },
+    headerButtonsRow: {
+        flexDirection: 'row',
+        gap: spacing.sm,
+        justifyContent: 'center',
+        alignSelf: 'center',
+    },
+    headerButton: {},
+    groupBannerContainer: {
+        paddingHorizontal: spacing.md,
+        paddingTop: spacing.md,
+        borderTopWidth: 1,
+    },
+    adderRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: spacing.md,
+    },
+    adderInfo: {
+        flex: 1,
+        marginLeft: spacing.md,
+    },
+    adderTitle: {
+        fontSize: fontSize.md,
+        fontWeight: fontWeight.bold,
+        marginBottom: 2,
+    },
+    followsContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginTop: spacing.xxs,
+    },
+    groupBannerActionsRow: {
+        flexDirection: 'row',
+        gap: spacing.sm,
+        marginBottom: spacing.sm,
+    },
+    fullWidthAcceptBtn: {
+        width: '100%',
     },
 });

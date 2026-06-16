@@ -104,6 +104,7 @@ export default function MessageRequestsScreen() {
                             convo={item}
                             isActive={item.id === activeId}
                             onPress={() => handlePressConvo(item)}
+                            isRequest={true}
                         />
                     )}
                     ListFooterComponent={() =>

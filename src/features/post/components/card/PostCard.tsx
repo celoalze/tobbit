@@ -371,6 +371,8 @@ interface PostActionButtonProps {
     isActive?: boolean;
     activeColor?: string;
     defaultColor?: string;
+    accessibilityLabel?: string;
+    accessibilityRole?: 'button' | 'image' | 'link' | 'none' | 'search' | 'text' | 'checkbox' | 'radio' | 'tab' | 'header';
 }
 
 const PostActionButton = React.memo(({
@@ -380,6 +382,8 @@ const PostActionButton = React.memo(({
     isActive = false,
     activeColor,
     defaultColor,
+    accessibilityLabel,
+    accessibilityRole = 'button',
 }: PostActionButtonProps) => {
     const theme = useTheme();
     const color = isActive ? (activeColor || theme.colors.primary) : (defaultColor || theme.colors.textPrimary);
@@ -394,6 +398,8 @@ const PostActionButton = React.memo(({
                 gap: 4, // consistent gap between icon and text
                 padding: spacing.xs, // standard padding for all buttons (reduced)
             }}
+            accessibilityLabel={accessibilityLabel}
+            accessibilityRole={accessibilityRole}
         >
             <Icon
                 name={icon}
@@ -901,6 +907,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                                 onPress={handleLike}
                                 isActive={isLiked}
                                 activeColor={"#E74C3C"}
+                                accessibilityLabel={isLiked ? t('post.unlike', 'Descurtir') : t('post.like', 'Curtir')}
                             />
 
                             <PostActionButton
@@ -909,12 +916,14 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                                 onPress={handleRepost}
                                 isActive={isReposted}
                                 activeColor={"#2ECC71"}
+                                accessibilityLabel={isReposted ? t('post.unrepost', 'Desfazer repost') : t('post.repost', 'Repostar')}
                             />
 
                             <PostActionButton
                                 icon="chat"
                                 count={replyCount}
                                 onPress={navigateToPost}
+                                accessibilityLabel={t('post.reply', 'Responder')}
                             />
 
                             <PostActionButton
@@ -923,6 +932,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                                 onPress={handleBookmark}
                                 isActive={isBookmarked}
                                 activeColor={"#F1C40F"}
+                                accessibilityLabel={isBookmarked ? t('post.unbookmark', 'Remover dos salvos') : t('post.bookmark', 'Salvar')}
                             />
 
 
@@ -931,6 +941,7 @@ const PostCard = ({ item, onPost, style, isActive, showBottomDivider, priority =
                             <PostActionButton
                                 icon="send"
                                 onPress={() => setSendBottomSheetVisible(true)}
+                                accessibilityLabel={t('common.send', 'Enviar')}
                             />
 
                         </View>

@@ -127,4 +127,91 @@ export const chatApi = {
         });
         return res.data;
     },
+
+    async muteConvo(agent: BskyAgent, params: { convoId: string }) {
+        const res = await agent.chat.bsky.convo.muteConvo(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async unmuteConvo(agent: BskyAgent, params: { convoId: string }) {
+        const res = await agent.chat.bsky.convo.unmuteConvo(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async lockConvo(agent: BskyAgent, params: { convoId: string }) {
+        const res = await agent.chat.bsky.convo.lockConvo(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async unlockConvo(agent: BskyAgent, params: { convoId: string }) {
+        const res = await agent.chat.bsky.convo.unlockConvo(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async editGroup(agent: BskyAgent, params: { convoId: string; name: string }) {
+        const res = await agent.chat.bsky.group.editGroup(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async addMembers(agent: BskyAgent, params: { convoId: string; members: string[] }) {
+        const res = await agent.chat.bsky.group.addMembers(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async removeMembers(agent: BskyAgent, params: { convoId: string; members: string[] }) {
+        const res = await agent.chat.bsky.group.removeMembers(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async createJoinLink(agent: BskyAgent, params: { convoId: string; joinRule: 'anyone' | 'none'; requireApproval: boolean }) {
+        const res = await agent.chat.bsky.group.createJoinLink(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async disableJoinLink(agent: BskyAgent, params: { convoId: string }) {
+        const res = await agent.chat.bsky.group.disableJoinLink(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async getJoinLinkPreviews(agent: BskyAgent, params: { codes: string[] }) {
+        const res = await agent.chat.bsky.group.getJoinLinkPreviews(params, {
+            headers: DM_SERVICE_HEADERS,
+        });
+        return res.data;
+    },
+
+    async requestJoin(agent: BskyAgent, params: { code: string }) {
+        const res = await agent.chat.bsky.group.requestJoin(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
 };

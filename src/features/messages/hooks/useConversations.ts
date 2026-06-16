@@ -161,3 +161,202 @@ export function useCreateGroupChat() {
         },
     });
 }
+
+export function useMuteConvoMutation() {
+    const { agent } = useSession();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ convoId, mute }: { convoId: string; mute: boolean }) => {
+            if (!agent) throw new Error('Not authenticated');
+            if (mute) {
+                return chatApi.muteConvo(agent, { convoId });
+            } else {
+                return chatApi.unmuteConvo(agent, { convoId });
+            }
+        },
+        onSuccess: (data, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['messages', 'conversations'] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo', variables.convoId] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo-details', variables.convoId] });
+        },
+    });
+}
+
+export function useLockConvoMutation() {
+    const { agent } = useSession();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ convoId, lock }: { convoId: string; lock: boolean }) => {
+            if (!agent) throw new Error('Not authenticated');
+            if (lock) {
+                return chatApi.lockConvo(agent, { convoId });
+            } else {
+                return chatApi.unlockConvo(agent, { convoId });
+            }
+        },
+        onSuccess: (data, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['messages', 'conversations'] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo', variables.convoId] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo-details', variables.convoId] });
+        },
+    });
+}
+
+export function useEditGroupChatNameMutation() {
+    const { agent } = useSession();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ convoId, name }: { convoId: string; name: string }) => {
+            if (!agent) throw new Error('Not authenticated');
+            return chatApi.editGroup(agent, { convoId, name });
+        },
+        onSuccess: (data, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['messages', 'conversations'] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo', variables.convoId] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo-details', variables.convoId] });
+        },
+    });
+}
+
+export function useAddGroupMembersMutation() {
+    const { agent } = useSession();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ convoId, members }: { convoId: string; members: string[] }) => {
+            if (!agent) throw new Error('Not authenticated');
+            return chatApi.addMembers(agent, { convoId, members });
+        },
+        onSuccess: (data, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['messages', 'conversations'] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo', variables.convoId] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo-details', variables.convoId] });
+        },
+    });
+}
+
+export function useRemoveGroupMembersMutation() {
+    const { agent } = useSession();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ convoId, members }: { convoId: string; members: string[] }) => {
+            if (!agent) throw new Error('Not authenticated');
+            return chatApi.removeMembers(agent, { convoId, members });
+        },
+        onSuccess: (data, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['messages', 'conversations'] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo', variables.convoId] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo-details', variables.convoId] });
+        },
+    });
+}
+
+export function useCreateJoinLinkMutation() {
+    const { agent } = useSession();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ convoId, joinRule, requireApproval }: { convoId: string; joinRule: 'anyone' | 'none'; requireApproval: boolean }) => {
+            if (!agent) throw new Error('Not authenticated');
+            return chatApi.createJoinLink(agent, { convoId, joinRule, requireApproval });
+        },
+        onSuccess: (data, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['messages', 'conversations'] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo', variables.convoId] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo-details', variables.convoId] });
+        },
+    });
+}
+
+export function useDisableJoinLinkMutation() {
+    const { agent } = useSession();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ convoId }: { convoId: string }) => {
+            if (!agent) throw new Error('Not authenticated');
+            return chatApi.disableJoinLink(agent, { convoId });
+        },
+        onSuccess: (data, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['messages', 'conversations'] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo', variables.convoId] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo-details', variables.convoId] });
+        },
+    });
+}
+
+export function useRequestJoinGroupChatMutation() {
+    const { agent } = useSession();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ code }: { code: string }) => {
+            if (!agent) throw new Error('Not authenticated');
+            return chatApi.requestJoin(agent, { code });
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['messages', 'conversations'] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'unread-counts'] });
+        },
+    });
+}
+
+export function useJoinLinkPreviewsQuery(codes: string[] | undefined) {
+    const { agent } = useSession();
+
+    return useQuery({
+        queryKey: ['messages', 'join-link-previews', codes],
+        queryFn: async () => {
+            if (!agent || !codes || codes.length === 0) {
+                return null;
+            }
+            return chatApi.getJoinLinkPreviews(agent, { codes });
+        },
+        enabled: !!agent && !!codes && codes.length > 0,
+    });
+}
+
+export function useConvoQuery(convoId: string | undefined) {
+    const { agent } = useSession();
+
+    return useQuery({
+        queryKey: ['messages', 'convo-details', convoId],
+        queryFn: async () => {
+            if (!agent || !convoId) {
+                throw new Error('Missing agent or convoId');
+            }
+            const res = await chatApi.getConvo(agent, { convoId });
+            return res.convo;
+        },
+        enabled: !!agent && !!convoId,
+    });
+}
+
+export function useListConvoMembersQuery(convoId: string | undefined, placeholderData?: any[]) {
+    const { agent } = useSession();
+
+    return useQuery({
+        queryKey: ['messages', 'convo-members', convoId],
+        queryFn: async () => {
+            if (!agent || !convoId) throw new Error('Missing agent or convoId');
+            const members: any[] = [];
+            let cursor: string | undefined;
+            do {
+                const res = await (agent as any).chat.bsky.convo.getConvoMembers(
+                    { convoId, cursor, limit: 50 },
+                    { headers: (await import('@/core/config')).DM_SERVICE_HEADERS }
+                );
+                members.push(...(res.data?.members ?? []));
+                cursor = res.data?.cursor;
+            } while (cursor);
+            return members;
+        },
+        enabled: !!agent && !!convoId,
+        placeholderData,
+        staleTime: 30 * 60 * 1000, // 30 minutes
+    });
+}

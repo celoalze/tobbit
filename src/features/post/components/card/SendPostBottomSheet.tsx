@@ -11,6 +11,8 @@ import {
     TextInput,
     Pressable,
     useWindowDimensions,
+    Animated,
+    PanResponder,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useDebounce } from 'use-debounce';
@@ -27,6 +29,7 @@ import { extractPostId, getPostUrl } from '@/core/config';
 import { useConversationsList } from '@/features/messages/hooks/useConversations';
 import { chatApi } from '@/features/messages/api/chatApi';
 import { useMutation } from '@tanstack/react-query';
+import { useDragScroll } from '@/core/hooks/useDragScroll';
 
 interface SendPostBottomSheetProps {
     visible: boolean;
@@ -41,6 +44,49 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
     const isMobile = windowWidth < 768;
     const { agent, session } = useSession();
     const { showSnackbar } = useSnackbar();
+
+    const {
+        ref: scrollViewRef,
+        onMouseDown,
+        onMouseUp,
+        onMouseMove,
+        onMouseLeave,
+        cursor,
+    } = useDragScroll(true);
+
+    const translateY = React.useRef(new Animated.Value(0)).current;
+
+    const panResponder = React.useRef(
+        PanResponder.create({
+            onStartShouldSetPanResponder: () => true,
+            onMoveShouldSetPanResponder: (evt, gestureState) => {
+                // Only handle vertical down swipes (dy > 5) on mobile
+                return gestureState.dy > 5;
+            },
+            onPanResponderMove: (evt, gestureState) => {
+                if (gestureState.dy > 0) {
+                    translateY.setValue(gestureState.dy);
+                }
+            },
+            onPanResponderRelease: (evt, gestureState) => {
+                if (gestureState.dy > 120 || gestureState.vy > 0.5) {
+                    Animated.timing(translateY, {
+                        toValue: 600,
+                        duration: 200,
+                        useNativeDriver: true,
+                    }).start(() => {
+                        onDismiss();
+                    });
+                } else {
+                    Animated.spring(translateY, {
+                        toValue: 0,
+                        tension: 50,
+                        useNativeDriver: true,
+                    }).start();
+                }
+            },
+        })
+    ).current;
 
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedQuery] = useDebounce(searchQuery, 300);
@@ -89,6 +135,8 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
             setSearchResults([]);
             setSentUsers(new Set());
             setSendingUsers(new Set());
+        } else {
+            translateY.setValue(0);
         }
     }, [visible]);
 
@@ -137,6 +185,27 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
 
         searchActors();
     }, [visible, debouncedQuery, agent]);
+
+    // Translate vertical wheel scroll into horizontal scroll on Web
+    useEffect(() => {
+        if (Platform.OS !== 'web' || !visible) return;
+
+        const container = scrollViewRef.current;
+        if (!container) return;
+
+        const handleWheel = (e: WheelEvent) => {
+            if (e.deltaY !== 0) {
+                e.preventDefault();
+                container.scrollLeft += e.deltaY;
+            }
+        };
+
+        container.addEventListener('wheel', handleWheel, { passive: false });
+
+        return () => {
+            container.removeEventListener('wheel', handleWheel);
+        };
+    }, [visible, scrollViewRef]);
 
     // Mutation to send post link via DM
     const sendPostMutation = useMutation({
@@ -274,9 +343,14 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                     },
                 ]}
             >
-                <Pressable style={styles.dismissPressable} onPress={onDismiss} />
+                <Pressable
+                    style={styles.dismissPressable}
+                    onPress={onDismiss}
+                    accessibilityLabel={t('common.close', 'Fechar')}
+                    accessibilityRole="button"
+                />
 
-                <View
+                <Animated.View
                     style={[
                         styles.sheetContainer,
                         {
@@ -288,27 +362,37 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                             borderBottomLeftRadius: isMobile ? 0 : radius.lg,
                             borderBottomRightRadius: isMobile ? 0 : radius.lg,
                             overflow: 'hidden',
+                            transform: [{ translateY }],
                         },
                     ]}
                 >
-                    {/* Drag Handle Indicator for Mobile */}
-                    {isMobile && (
-                        <View style={[styles.dragHandle, { backgroundColor: theme.colors.border }]} />
-                    )}
+                    {/* Header Gesture Area for Mobile Drag Down */}
+                    <View {...(isMobile ? panResponder.panHandlers : {})}>
+                        {/* Drag Handle Indicator for Mobile */}
+                        {isMobile && (
+                            <View style={[styles.dragHandle, { backgroundColor: theme.colors.border }]} />
+                        )}
 
-                    {/* Title */}
-                    <View style={styles.header}>
-                        <AppText variant="h3" style={[styles.title, { color: theme.colors.textPrimary }]}>
-                            {t('common.send', 'Enviar')}
-                        </AppText>
-                        <TouchableOpacity
-                            onPress={onDismiss}
-                            accessibilityLabel={t('common.close', 'Fechar')}
-                            accessibilityRole="button"
-                            style={styles.closeButton}
-                        >
-                            <Icon name="dismiss" size={20} color={theme.colors.textSecondary} />
-                        </TouchableOpacity>
+                        {/* Title */}
+                        <View style={styles.header}>
+                            <AppText
+                                variant="h3"
+                                style={[styles.title, { color: theme.colors.textPrimary }]}
+                                accessibilityRole="header"
+                            >
+                                {t('common.send', 'Enviar')}
+                            </AppText>
+                            {!isMobile && (
+                                <TouchableOpacity
+                                    onPress={onDismiss}
+                                    accessibilityLabel={t('common.close', 'Fechar')}
+                                    accessibilityRole="button"
+                                    style={styles.closeButton}
+                                >
+                                    <Icon name="dismiss" size={20} color={theme.colors.textSecondary} />
+                                </TouchableOpacity>
+                            )}
+                        </View>
                     </View>
 
                     {/* Search Input */}
@@ -318,14 +402,20 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                             style={[styles.searchInput, { color: theme.colors.textPrimary }]}
                             value={searchQuery}
                             onChangeText={setSearchQuery}
-                            placeholder={t('messages.searchPlaceholder', 'Pesquisar perfis...')}
+                            placeholder={t('common.search', 'Pesquisar')}
                             placeholderTextColor={theme.colors.textSecondary}
                             autoCorrect={false}
                             autoCapitalize="none"
                             returnKeyType="search"
+                            accessibilityLabel={t('common.search', 'Pesquisar')}
+                            accessibilityRole="search"
                         />
                         {searchQuery.length > 0 && (
-                            <TouchableOpacity onPress={() => setSearchQuery('')}>
+                            <TouchableOpacity
+                                onPress={() => setSearchQuery('')}
+                                accessibilityLabel={t('common.clearSearch', 'Limpar pesquisa')}
+                                accessibilityRole="button"
+                            >
                                 <Icon name="dismiss" size={16} color={theme.colors.textSecondary} />
                             </TouchableOpacity>
                         )}
@@ -334,7 +424,17 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
 
 
                     {/* Profiles Horizontal Row */}
-                    <View style={styles.contactsSection}>
+                    <View
+                        style={[
+                            styles.contactsSection,
+                            Platform.OS === 'web' ? { cursor } as any : undefined
+                        ]}
+                        // @ts-ignore - web only events
+                        onMouseDown={onMouseDown}
+                        onMouseUp={onMouseUp}
+                        onMouseMove={onMouseMove}
+                        onMouseLeave={onMouseLeave}
+                    >
                         {isListLoading && contactsToShow.length === 0 ? (
                             <View style={styles.centerContainer}>
                                 <Spinner size="small" />
@@ -349,6 +449,7 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                             </View>
                         ) : (
                             <ScrollView
+                                ref={scrollViewRef}
                                 horizontal
                                 showsHorizontalScrollIndicator={false}
                                 contentContainerStyle={styles.horizontalScrollContent}
@@ -363,7 +464,13 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                                             style={styles.contactItem}
                                             onPress={() => handleSendToUser(item.did)}
                                             activeOpacity={0.7}
-                                            accessibilityLabel={t('messages.sendToUser', `Enviar para ${item.handle}`)}
+                                            accessibilityLabel={
+                                                isSent
+                                                    ? `${item.displayName || item.handle}, ${t('messages.sentText', 'Enviado!')}`
+                                                    : isSending
+                                                    ? `${item.displayName || item.handle}, ${t('common.sending', 'Enviando...')}`
+                                                    : t('messages.sendToUser', `Enviar para ${item.displayName || item.handle}`)
+                                            }
                                             accessibilityRole="button"
                                         >
                                             <View style={styles.avatarWrapper}>
@@ -385,30 +492,27 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                                             </View>
 
                                             <AppText
-                                                variant="caption"
-                                                weight="bold"
-                                                numberOfLines={1}
+                                                variant="body"
+                                                numberOfLines={2}
                                                 style={[styles.usernameText, { color: theme.colors.textPrimary }]}
                                             >
                                                 {item.displayName || item.handle}
                                             </AppText>
 
-                                            <AppText
-                                                style={[
-                                                    styles.handleText,
-                                                    {
-                                                        color: isSent
-                                                            ? theme.colors.primary
-                                                            : theme.colors.textSecondary,
-                                                        fontWeight: isSent ? 'bold' : 'normal',
-                                                    },
-                                                ]}
-                                                numberOfLines={1}
-                                            >
-                                                {isSent
-                                                    ? t('messages.sentText', 'Enviado!')
-                                                    : `@${item.handle}`}
-                                            </AppText>
+                                            {isSent && (
+                                                <AppText
+                                                    style={[
+                                                        styles.handleText,
+                                                        {
+                                                            color: theme.colors.primary,
+                                                            fontWeight: 'bold',
+                                                        },
+                                                    ]}
+                                                    numberOfLines={1}
+                                                >
+                                                    {t('messages.sentText', 'Enviado!')}
+                                                </AppText>
+                                            )}
                                         </TouchableOpacity>
                                     );
                                 })}
@@ -426,7 +530,12 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                         style={styles.shareRow}
                     >
                         {/* Native Share / Mais */}
-                        <TouchableOpacity style={styles.shareItem} onPress={handleNativeShare}>
+                        <TouchableOpacity
+                            style={styles.shareItem}
+                            onPress={handleNativeShare}
+                            accessibilityLabel={t('common.more', 'Mais')}
+                            accessibilityRole="button"
+                        >
                             <View style={[styles.shareIconOuter, { backgroundColor: theme.colors.surface }]}>
                                 <Icon name="share" size={24} color={theme.colors.textPrimary} />
                             </View>
@@ -436,7 +545,12 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                         </TouchableOpacity>
 
                         {/* WhatsApp */}
-                        <TouchableOpacity style={styles.shareItem} onPress={handleWhatsAppShare}>
+                        <TouchableOpacity
+                            style={styles.shareItem}
+                            onPress={handleWhatsAppShare}
+                            accessibilityLabel="WhatsApp"
+                            accessibilityRole="button"
+                        >
                             <View style={[styles.shareIconOuter, { backgroundColor: theme.colors.surface }]}>
                                 <Icon name="whatsapp" size={24} color="#2ECC71" />
                             </View>
@@ -446,7 +560,12 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                         </TouchableOpacity>
 
                         {/* Facebook */}
-                        <TouchableOpacity style={styles.shareItem} onPress={handleFacebookShare}>
+                        <TouchableOpacity
+                            style={styles.shareItem}
+                            onPress={handleFacebookShare}
+                            accessibilityLabel="Facebook"
+                            accessibilityRole="button"
+                        >
                             <View style={[styles.shareIconOuter, { backgroundColor: theme.colors.surface }]}>
                                 <Icon name="facebook" size={24} color="#3498DB" />
                             </View>
@@ -456,7 +575,12 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                         </TouchableOpacity>
 
                         {/* Threads */}
-                        <TouchableOpacity style={styles.shareItem} onPress={handleThreadsShare}>
+                        <TouchableOpacity
+                            style={styles.shareItem}
+                            onPress={handleThreadsShare}
+                            accessibilityLabel="Threads"
+                            accessibilityRole="button"
+                        >
                             <View style={[styles.shareIconOuter, { backgroundColor: theme.colors.surface }]}>
                                 <Icon name="threads" size={24} color={theme.colors.textPrimary} />
                             </View>
@@ -466,7 +590,12 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                         </TouchableOpacity>
 
                         {/* Copy Link */}
-                        <TouchableOpacity style={styles.shareItem} onPress={handleCopyLink}>
+                        <TouchableOpacity
+                            style={styles.shareItem}
+                            onPress={handleCopyLink}
+                            accessibilityLabel={t('post.copyLink', 'Copiar link')}
+                            accessibilityRole="button"
+                        >
                             <View style={[styles.shareIconOuter, { backgroundColor: theme.colors.surface }]}>
                                 <Icon name="link" size={24} color={theme.colors.textPrimary} />
                             </View>
@@ -475,7 +604,7 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                             </AppText>
                         </TouchableOpacity>
                     </ScrollView>
-                </View>
+                </Animated.View>
             </View>
         </Modal>
     );
@@ -555,12 +684,13 @@ const styles = StyleSheet.create({
         marginLeft: spacing.xs,
     },
     contactsSection: {
-        height: 120,
+        height: 130,
         justifyContent: 'center',
     },
     horizontalScrollContent: {
         paddingHorizontal: spacing.sm,
-        alignItems: 'center',
+        alignItems: 'flex-start',
+        paddingTop: spacing.xs,
     },
     centerContainer: {
         width: '100%',
@@ -600,7 +730,6 @@ const styles = StyleSheet.create({
         borderColor: 'white',
     },
     usernameText: {
-        fontSize: fontSize.xs,
         textAlign: 'center',
         width: '100%',
     },

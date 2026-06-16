@@ -12,6 +12,7 @@ interface InboxProfileRowProps {
     profile: AppBskyActorDefs.ProfileViewBasic | AppBskyActorDefs.ProfileView;
     onPress?: () => void;
     rightElement?: React.ReactNode;
+    avatarElement?: React.ReactNode;
     subtitle?: string;
     subtitleIcon?: string;
     time?: string;
@@ -20,7 +21,7 @@ interface InboxProfileRowProps {
     isActive?: boolean;
 }
 
-export const InboxProfileRow = React.memo(({ profile, onPress, rightElement, subtitle, subtitleIcon, time, style, isUnread, isActive }: InboxProfileRowProps) => {
+export const InboxProfileRow = React.memo(({ profile, onPress, rightElement, avatarElement, subtitle, subtitleIcon, time, style, isUnread, isActive }: InboxProfileRowProps) => {
     const theme = useTheme();
 
     return (
@@ -40,7 +41,7 @@ export const InboxProfileRow = React.memo(({ profile, onPress, rightElement, sub
             ]}
         >
             <Row align="flex-start" gap="sm">
-                <Avatar uri={profile.avatar} size={48} />
+                {avatarElement ? avatarElement : <Avatar uri={profile.avatar} size={48} />}
 
                 <Stack
                     style={{

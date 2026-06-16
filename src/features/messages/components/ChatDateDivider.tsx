@@ -3,6 +3,7 @@ import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { AppText } from '@/design/components';
 import { useTheme } from '@/design/theme';
 import { spacing } from '@/design/tokens/spacing';
+import { fontSize } from '@/design/tokens/typography';
 import { formatChatDividerDate } from '@/core/utils/format';
 
 interface ChatDateDividerProps {
@@ -27,14 +28,12 @@ export function ChatDateDivider({ date }: ChatDateDividerProps) {
             accessibilityRole="text"
             accessibilityLabel={formattedDate}
         >
-            <View style={[styles.line, { backgroundColor: theme.colors.border }]} />
             <AppText
                 variant="captionMuted"
                 style={styles.text}
             >
                 {formattedDate}
             </AppText>
-            <View style={[styles.line, { backgroundColor: theme.colors.border }]} />
         </View>
     );
 }
@@ -43,18 +42,15 @@ const styles = StyleSheet.create({
     container: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingVertical: spacing.md,
+        justifyContent: 'center',
+        paddingVertical: spacing.sm,
         paddingHorizontal: spacing.sm,
         width: '100%',
         alignSelf: 'center',
-        transform: [{ scaleY: -1 }], // Invert back since FlashList is inverted
-    },
-    line: {
-        flex: 1,
-        height: 1,
+        transform: [{ scaleY: -1 }],
     },
     text: {
-        marginHorizontal: spacing.sm,
-        fontSize: 11,
+        fontSize: fontSize.xs,
+        fontWeight: '500',
     },
 });
