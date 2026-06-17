@@ -4,18 +4,15 @@ import { View } from 'react-native';
 import { Pane } from './Pane';
 import { useLayout } from '@/core/contexts/LayoutContext';
 
-// Import Screen Components to render manually
-// Note: Relative imports are used to reach into the app directory.
-// Ideally these screens should be in src/features for clearer architecture.
-import InboxScreen from '../../../app/(main)/(tabs)/inbox/index';
-import SearchScreen from '../../../app/(main)/(tabs)/search/index';
-import NotificationsScreen from '../../../app/(main)/(tabs)/notifications/index';
-import YouScreen from '../../../app/(main)/(tabs)/you/index';
-import BookmarksScreen from '../../../app/(main)/(tabs)/you/bookmarks';
-import ListsScreen from '../../../app/(main)/(tabs)/you/lists/index';
-// Settings might be complex if it has sub-routes.
-import SettingsScreen from '../../../app/(main)/(tabs)/settings/index';
-import MessagesScreen from '../../../app/(main)/(tabs)/messages/index';
+// Import Screen Components from modular feature directories
+import { InboxScreen } from '@/features/inbox/screens/InboxScreen';
+import { SearchScreen } from '@/features/search';
+import { NotificationsScreen } from '@/features/notifications';
+import { MoreScreen as YouScreen } from '@/features/more/screens/MoreScreen';
+import { BookmarksScreen } from '@/features/bookmarks/screens/BookmarksScreen';
+import { ListsScreen } from '@/features/lists/screens/ListsScreen';
+import { SettingsScreen } from '@/features/settings/screens/SettingsScreen';
+import { MessagesScreen } from '@/features/messages/screens/MessagesScreen';
 
 interface SectionPaneProps {
     /** Override width */

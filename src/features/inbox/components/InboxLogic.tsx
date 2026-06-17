@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { spacing } from '@/design/tokens/spacing';
 import { usePathname, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
-import { InboxProfileRow } from '@/features/inbox/InboxProfileRow';
+import { InboxProfileRow } from './InboxProfileRow';
 import PostCardSkeleton from '@/features/post/components/card/PostCardSkeleton';
 
 import { normalizeFeed } from '@/core/utils/feedLayout';

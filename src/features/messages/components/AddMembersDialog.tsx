@@ -9,7 +9,7 @@ import { useDebounce } from 'use-debounce';
 import { useTranslation } from 'react-i18next';
 
 import { Modal, TextField, Avatar, AppText, Icon, Chip, Spinner, Button } from '@/design/components';
-import { InboxProfileRow } from '@/features/inbox/InboxProfileRow';
+import { InboxProfileRow } from '@/features/inbox';
 import { useTheme } from '@/design/theme';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';

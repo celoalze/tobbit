@@ -41,7 +41,7 @@ import { fontSize } from '@/design/tokens/typography';
 import { queryClient } from '@/core/state/queryClient';
 import { upsertProfileCache } from '@/core/state/profileCache';
 import { uploadBlobWithProgress } from '@/core/api/uploadBlobWithProgress';
-import { Draft, fetchDrafts, createDraft, updateDraft, deleteDraft } from './drafts';
+import { Draft, fetchDrafts, createDraft, updateDraft, deleteDraft, DraftImage, DraftVideo } from '../services/drafts';
 
 interface ComposerProps {
   visible: boolean;
@@ -312,14 +312,14 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
 
   const handleLoadDraft = (draft: Draft) => {
     setText(draft.text ?? '');
-    setImages((draft.images ?? []).map(img => ({
+    setImages((draft.images ?? []).map((img: DraftImage) => ({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       uri: img.uri,
       mimeType: img.mimeType,
       status: 'idle',
       progress: 0,
     })));
-    setVideos((draft.videos ?? []).map(vid => ({
+    setVideos((draft.videos ?? []).map((vid: DraftVideo) => ({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       uri: vid.uri,
       mimeType: vid.mimeType,

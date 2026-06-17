@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { AppBskyFeedDefs } from '@atproto/api';
-import Composer from '@/features/composer/Composer';
+import Composer from './Composer';
 import { useComposer } from '@/core/contexts/ComposerContext';
 
 export const ComposerHost = () => {

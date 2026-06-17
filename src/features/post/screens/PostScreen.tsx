@@ -14,9 +14,9 @@ import { Spinner } from '@/design/components/progress';
 import { safeGoBack } from '@/core/utils';
 import { getProfilePath } from '@/core/config';
 import { AppBskyFeedDefs } from '@atproto/api';
-import { TopLevelReply, ReplyInput, useReplyThread } from './replies';
-import { useRelatedPosts } from './related-posts/useRelatedPosts';
-import PostCard from './components/card/PostCard';
+import { TopLevelReply, ReplyInput, useReplyThread } from '@/features/post/replies';
+import { useRelatedPosts } from '@/features/post/related-posts/useRelatedPosts';
+import PostCard from '@/features/post/components/card/PostCard';
 import PostCardSkeleton from '@/features/post/components/card/PostCardSkeleton';
 import { FAB } from '@/design/components/buttons';
 import { Header } from '@/design/components/header';
@@ -160,7 +160,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
         // Initial loading skeletons for related posts
         data.push(...Array.from({ length: 3 }).map((_, i) => ({ _type: 'related-skeleton', id: `related-skeleton-${i}` })));
       } else {
-        data.push(...relatedPosts.map(p => ({ _type: 'related-post', id: `related-${p.post.uri}`, item: p })));
+        data.push(...relatedPosts.map((p: AppBskyFeedDefs.FeedViewPost) => ({ _type: 'related-post', id: `related-${p.post.uri}`, item: p })));
       }
 
       if (isFetchingMoreRelated) {
@@ -368,7 +368,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
           <TopLevelReply
             reply={item}
             postAuthorDid={postData?.author.did}
-            onProfilePress={(handle) => handleProfilePress(handle)}
+            onProfilePress={(handle: string) => handleProfilePress(handle)}
             onReplyPress={handleReplyPrefill}
             {...threadState}
           />

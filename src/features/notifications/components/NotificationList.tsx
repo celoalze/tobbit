@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FlashList } from '@shopify/flash-list';
 import { useTheme } from '@/design/theme';
 import { spacing } from '@/design/tokens/spacing';
-import useNotifications, { AppNotification } from './useNotifications';
+import useNotifications, { AppNotification } from '../hooks/useNotifications';
 import NotificationRow from './NotificationRow';
 import { Spinner } from '@/design/components/progress';
 import { AppText } from '@/design/components/typography/AppText';

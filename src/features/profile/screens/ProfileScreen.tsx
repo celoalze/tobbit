@@ -10,7 +10,7 @@ import { Button } from '@/design/components/buttons';
 import { useAuthModal } from '@/core/state/auth-modal';
 
 import { ProfileFeed, ProfileFeedRef } from "@/features/profile/components/ProfileFeed";
-import Composer from "@/features/composer/Composer";
+import Composer from "@/features/composer";
 // ProfileHeaderCard removed
 
 import { Header } from '@/design/components/header';
@@ -18,7 +18,7 @@ import { Avatar } from '@/design/components/icons';
 import { formatNumber } from '@/core/utils/format';
 import { spacing } from '@/design/tokens/spacing';
 import { FollowBar } from '@/features/profile/components/FollowBar';
-import { ActivitySubscriptionModal } from '@/features/notifications/ActivitySubscriptionModal';
+import { ActivitySubscriptionModal } from '@/features/notifications';
 import { Skeleton } from '@/design/components/progress';
 
 export interface ProfileScreenProps {

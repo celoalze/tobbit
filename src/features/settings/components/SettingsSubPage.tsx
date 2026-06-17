@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { Header } from '@/design/components/header';
-import { SettingsScreen } from './SettingsScreen';
+import { SettingsContainer } from './SettingsContainer';
 import { Screen } from '@/design/components/navigation';
 import { spacing } from '@/design/tokens/spacing';
 import { ViewStyle } from 'react-native';
@@ -18,7 +18,7 @@ interface SettingsSubPageProps {
  * SettingsSubPage
  * ---------------------------------------------------
  * A wrapper for settings sub-pages that includes a navigation header
- * and consistent styling/padding via SettingsScreen.
+ * and consistent styling/padding via SettingsContainer.
  * ---------------------------------------------------
  */
 export const SettingsSubPage: React.FC<SettingsSubPageProps> = ({
@@ -30,14 +30,14 @@ export const SettingsSubPage: React.FC<SettingsSubPageProps> = ({
     return (
         <Screen noPadding>
             <Header title={title} showBackButton borderBottom />
-            <SettingsScreen
+            <SettingsContainer
                 contentStyle={[
                     noPadding ? undefined : { padding: spacing.md },
                     contentStyle
                 ]}
             >
                 {children}
-            </SettingsScreen>
+            </SettingsContainer>
         </Screen>
     );
 };

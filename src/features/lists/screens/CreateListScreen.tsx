@@ -1,0 +1,116 @@
+import React, { useState } from 'react';
+import { View, ScrollView, TouchableOpacity } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useRouter } from 'expo-router';
+import { useTheme } from '@/design/theme';
+
+import { Screen } from '@/design/components/navigation';
+import { Header } from '@/design/components/header';
+import { Stack } from '@/design/components/lists';
+import { AppText, Button, TextField } from '@/design/components';
+import { Icon } from '@/design/components/icons';
+import { useLists } from '@/features/lists/hooks/useLists';
+import { spacing } from '@/design/tokens/spacing';
+
+import * as ImagePicker from 'expo-image-picker';
+import { Avatar } from '@/design/components/icons';
+
+export const CreateListScreen = () => {
+    const { t } = useTranslation();
+    const theme = useTheme();
+    const router = useRouter();
+    const { createList } = useLists();
+
+    const [name, setName] = useState('');
+    const [description, setDescription] = useState('');
+    const [image, setImage] = useState<string | null>(null);
+
+    const pickImage = async () => {
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 0.8,
+        });
+
+        if (!result.canceled) {
+            setImage(result.assets[0].uri);
+        }
+    };
+
+    const handleSave = () => {
+        if (!name.trim()) return;
+
+        createList.mutate({
+            name,
+            description,
+            avatar: image,
+        }, {
+            onSuccess: () => {
+                router.back();
+            }
+        });
+    };
+
+    return (
+        <Screen>
+            <Header
+                title={t('lists.create')}
+                showBackButton
+                onBackPress={() => router.replace('/lists')}
+            />
+            <ScrollView contentContainerStyle={{ padding: spacing.md }}>
+                <Stack gap="md" style={{ alignItems: 'center' }}>
+                    <TouchableOpacity onPress={pickImage}>
+                        <View style={{ position: 'relative' }}>
+                            <Avatar uri={image} size={80} fallbackIcon="camera" />
+                            <View style={{
+                                position: 'absolute',
+                                bottom: 0,
+                                right: 0,
+                                backgroundColor: theme.colors.primary,
+                                borderRadius: 12,
+                                padding: 4
+                            }}>
+                                <Icon name="camera" size={16} color={theme.colors.onPrimary} />
+                            </View>
+                        </View>
+                        <AppText style={{ marginTop: 8, textAlign: 'center', color: theme.colors.primary }}>
+                            {t('lists.uploadAvatar')}
+                        </AppText>
+                    </TouchableOpacity>
+
+                    <TextField
+                        label={t('lists.namePlaceholder')}
+                        value={name}
+                        onChangeText={setName}
+                        variant="outlined"
+                        containerStyle={{ width: '100%' }}
+                    />
+
+                    <TextField
+                        label={t('lists.descPlaceholder')}
+                        value={description}
+                        onChangeText={setDescription}
+                        multiline
+                        numberOfLines={3}
+                        variant="outlined"
+                        containerStyle={{ width: '100%' }}
+                    />
+
+                    <Button
+                        variant="primary"
+                        label={t('common.save')}
+                        onPress={handleSave}
+                        loading={createList.isPending}
+                        disabled={!name.trim() || createList.isPending}
+                        fullWidth
+                        style={{ marginTop: spacing.md }}
+                    />
+                </Stack>
+            </ScrollView>
+        </Screen>
+    );
+};
+
+export default CreateListScreen;

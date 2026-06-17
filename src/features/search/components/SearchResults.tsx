@@ -7,7 +7,7 @@ import type { SearchFilter } from './FilterBar';
 import { AppBskyActorDefs, AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedRecordWithMedia, AppBskyEmbedGallery } from '@atproto/api';
 import { useSession } from '@/core/state/session';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import Composer from '@/features/composer/Composer';
+import Composer from '@/features/composer';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
 import { FlashList } from '@shopify/flash-list';

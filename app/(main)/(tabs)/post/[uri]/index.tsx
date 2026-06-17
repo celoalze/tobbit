@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useTheme } from '@/design/theme';
 import { spacing } from '@/design/tokens/spacing';
-import { PostScreen } from '@/features/post/PostScreen';
+import { PostScreen } from '@/features/post/screens/PostScreen';
 import { SeoHead } from '@/core/utils/SeoHead';
 import { APP_NAME, extractPostId, getExternalPostUrl, getPostPath } from '@/core/config';
 import { useQuery } from '@tanstack/react-query';

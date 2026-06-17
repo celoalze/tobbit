@@ -3,7 +3,7 @@ import { useQueries } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useSession } from '@/core/state/session';
 import { DEFAULT_FRIENDS_FEED_URI } from '@/core/config';
-import { usePinnedItems } from '@/features/list/hooks/usePinnedItems';
+import { usePinnedItems } from '@/features/lists/hooks/usePinnedItems';
 import { Chips, ChipItem } from '@/design/components/chips';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -78,7 +78,7 @@ export const InboxFilterBar = ({ selectedFeed, onSelectFeed }: InboxFilterBarPro
 
     const handleSelect = (id: string) => {
         if (id === 'create-list') {
-            router.push('/you/lists/create');
+            router.push('/lists/create');
             return;
         }
         onSelectFeed(id);

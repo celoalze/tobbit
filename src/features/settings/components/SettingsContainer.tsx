@@ -13,13 +13,13 @@ interface ScreenProps {
 }
 
 /**
- * SettingsScreen (Internal)
+ * SettingsContainer
  * ---------------------------------------------------
  * Internal wrapper for settings content. 
  * Replaced legacy implementation to just provide standard padding.
  * ---------------------------------------------------
  */
-export const SettingsScreen: React.FC<ScreenProps> = ({ children, style, contentStyle }) => {
+export const SettingsContainer: React.FC<ScreenProps> = ({ children, style, contentStyle }) => {
   const theme = useTheme();
 
   return (
@@ -32,4 +32,4 @@ export const SettingsScreen: React.FC<ScreenProps> = ({ children, style, content
   );
 };
 
-export default SettingsScreen;
+export default SettingsContainer;

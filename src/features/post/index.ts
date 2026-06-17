@@ -1,1 +1,2 @@
-export * from './PostScreen';
+export * from './screens/PostScreen';
+

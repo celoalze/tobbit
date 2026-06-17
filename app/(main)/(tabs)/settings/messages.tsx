@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { SettingsSubPage } from '@/features/settings/SettingsSubPage';
+import { SettingsSubPage } from '@/features/settings';
 import { List, RadioButtonGroup, RadioButtonItem, Spinner } from '@/design/components';
 import { useChatSettingsQuery, useUpdateChatSettingsMutation } from '@/features/messages/hooks/useChatSettings';
 import { spacing } from '@/design/tokens/spacing';

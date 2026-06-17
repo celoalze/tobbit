@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { Icon } from '@/design/components/icons';
-import { SettingsSubPage } from '@/features/settings/SettingsSubPage';
+import { SettingsSubPage } from '@/features/settings';
 import { useTranslation } from 'react-i18next';
 import { List } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
@@ -30,14 +30,14 @@ export default function AccessibilitySettingsScreen() {
           <List.Item
             title={t('settings.reduceMotion')}
             description={t('settings.reduceMotionDescription')}
-            left={(props: any) => <Icon name="slide-text" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+            left={(props: any) => <Icon name="slide-text" size={props.size} color={theme.colors.textPrimary} />}
             right={<List.Switch value={reduceMotion} onValueChange={setReduceMotion} />}
           />
 
           <List.Item
             title={t('settings.highContrast')}
             description={t('settings.highContrastDescription')}
-            left={(props: any) => <Icon name="dark-theme" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+            left={(props: any) => <Icon name="dark-theme" size={props.size} color={theme.colors.textPrimary} />}
             right={<List.Switch value={highContrast} onValueChange={setHighContrast} />}
           />
         </List.Section>
@@ -46,7 +46,7 @@ export default function AccessibilitySettingsScreen() {
           <List.Item
             title={t('settings.largeText')}
             description={t('settings.largeTextDescription')}
-            left={(props: any) => <Icon name="text-font-size" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+            left={(props: any) => <Icon name="text-font-size" size={props.size} color={theme.colors.textPrimary} />}
           />
           <RadioButtonGroup
             value={fontScale}

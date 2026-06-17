@@ -19,6 +19,7 @@ describe('Navigation Utilities', () => {
     });
 
     test('resolves lists sub-routes to parent lists', () => {
+      expect(getLogicalParent('/lists/create')).toBe('/lists');
       expect(getLogicalParent('/you/lists/create')).toBe('/you/lists');
       expect(getLogicalParent('/more/lists/123')).toBe('/more/lists');
     });
@@ -50,7 +51,8 @@ describe('Navigation Utilities', () => {
       expect(isDetailRoute('/inbox')).toBe(false);
       expect(isDetailRoute('/search')).toBe(false);
       expect(isDetailRoute('/settings')).toBe(false);
-      expect(isDetailRoute('/you/bookmarks')).toBe(false);
+      expect(isDetailRoute('/bookmarks')).toBe(false);
+      expect(isDetailRoute('/lists')).toBe(false);
       expect(isDetailRoute('/more/lists')).toBe(false);
     });
   });

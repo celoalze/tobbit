@@ -6,7 +6,7 @@ export default function MoreListsCreateRedirect() {
 
   useFocusEffect(
     React.useCallback(() => {
-      router.replace('/you/lists/create');
+      router.replace('/lists/create');
     }, [router])
   );
 

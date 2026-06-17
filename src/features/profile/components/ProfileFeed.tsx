@@ -20,7 +20,7 @@ import { useRouter } from 'expo-router';
 import PostCardSkeleton from '@/features/post/components/card/PostCardSkeleton';
 import PostCard from '@/features/post/components/card/PostCard';
 import { PostRow } from '@/features/post/components/PostRow';
-import { useReadTracking } from '@/features/profile/useReadTracking';
+import { useReadTracking } from '../hooks/useReadTracking';
 import { extractPostId, getPostPath } from '@/core/config';
 
 import { normalizeFeed } from '@/core/utils/feedLayout';

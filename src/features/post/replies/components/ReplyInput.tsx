@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { IconButton, TextField } from '@/design/components';
 import { useTheme } from '@/design/theme';

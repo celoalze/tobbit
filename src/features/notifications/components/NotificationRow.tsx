@@ -5,7 +5,7 @@ import { formatDate } from '@/core/utils/format';
 import { AppText } from '@/design/components/typography/AppText';
 import { List } from '@/design/components/lists/Lists';
 import { View } from 'react-native';
-import { AppNotification } from './useNotifications';
+import { AppNotification } from '../hooks/useNotifications';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
 import { extractPostId, getPostPath, getProfilePath } from '@/core/config';

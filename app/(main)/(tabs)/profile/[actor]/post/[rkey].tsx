@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useTheme } from '@/design/theme';
-import { PostScreen } from '@/features/post/PostScreen';
+import { PostScreen } from '@/features/post/screens/PostScreen';
 import { SeoHead } from '@/core/utils/SeoHead';
 import { APP_NAME, getExternalPostUrl } from '@core/config';
 import { useQuery } from '@tanstack/react-query';

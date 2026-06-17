@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTheme } from '@/design/theme';
-import { SettingsSubPage } from '@/features/settings/SettingsSubPage';
+import { SettingsSubPage } from '@/features/settings';
 import { useThemeContext } from '@/core/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { List } from '@/design/components';

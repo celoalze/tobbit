@@ -6,7 +6,7 @@ import { useTheme } from '@/design/theme';
 import { Icon } from '@/design/components/icons';
 import { Avatar } from '@/design/components/icons';
 import { useSession } from '@/core/state/session';
-import { SettingsSubPage } from '@/features/settings/SettingsSubPage';
+import { SettingsSubPage } from '@/features/settings';
 import { useTranslation } from 'react-i18next';
 import { List } from '@/design/components';
 import { IconName } from '@/design/tokens/iconography';
@@ -61,8 +61,8 @@ export default function AccountSettingsScreen() {
               <List.Item
                 key={index}
                 title={item.title}
-                left={(props: any) => <Icon name={item.icon} size={props.size} color={theme.colors.textPrimary} style={props.style} />}
-                right={(props: any) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+                left={(props: any) => <Icon name={item.icon} size={props.size} color={theme.colors.textPrimary} />}
+                right={(props: any) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} />}
                 onPress={() => router.push(item.route as any)}
               />
             ))}
@@ -73,16 +73,16 @@ export default function AccountSettingsScreen() {
             <List.Item
               title={t('settings.accountInfo')}
               description={session?.did}
-              left={(props: any) => <Icon name="info" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
-              right={(props: any) => <Icon name="clipboard" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+              left={(props: any) => <Icon name="info" size={props.size} color={theme.colors.textPrimary} />}
+              right={(props: any) => <Icon name="clipboard" size={props.size} color={theme.colors.textPrimary} />}
               onPress={handleCopyDid}
             />
             {session?.email && (
               <List.Item
                 title={t('settings.emailSettings')}
                 description={session.email}
-                left={(props: any) => <Icon name="mail" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
-                right={(props: any) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+                left={(props: any) => <Icon name="mail" size={props.size} color={theme.colors.textPrimary} />}
+                right={(props: any) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} />}
                 onPress={() => router.push('/settings/email' as any)}
               />
             )}

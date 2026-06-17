@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { SettingsSubPage } from '@/features/settings/SettingsSubPage';
+import { SettingsSubPage } from '@/features/settings';
 import { useSession } from '@/core/state/session';
 import { List, Stack } from '@/design/components';
 import { TextField } from '@/design/components';

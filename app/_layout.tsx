@@ -17,14 +17,13 @@ import { ComposerProvider } from "@/core/contexts/ComposerContext";
 import i18n from "@/languages";
 import { PUBLIC_ROUTES } from '@/core/config';
 import { AuthModalProvider } from '@/core/state/auth-modal';
-import { LoginModal } from '@/features/auth/LoginModal';
+import { LoginModal, BiometricGuard } from '@/features/auth';
 import { SplashScreen } from "@/design/components/feedback/SplashScreen";
 import { SnackbarProvider } from "@/design/components/snackbar";
 import { LightboxProvider, LightboxOverlay } from "@/features/lightbox";
-import { BiometricGuard } from "@/features/auth/BiometricGuard";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ErrorBoundary } from "@/design/components";
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import { ComposerHost } from "@/features/composer/ComposerHost";
+import { ComposerHost } from "@/features/composer";
 
 
 // Prevent the splash screen from auto hiding while we load resources.

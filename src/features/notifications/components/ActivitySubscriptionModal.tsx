@@ -9,7 +9,7 @@ import { Button } from '@/design/components/buttons';
 import { Switch } from '@/design/components/switches';
 import { spacing } from '@/design/tokens/spacing';
 import { useTheme } from '@/design/theme';
-import { useActivitySubscriptionMutation } from './hooks/useActivitySubscriptions';
+import { useActivitySubscriptionMutation } from '../hooks/useActivitySubscriptions';
 
 interface ActivitySubscriptionModalProps {
   visible: boolean;

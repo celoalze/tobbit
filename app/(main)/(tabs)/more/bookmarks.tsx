@@ -6,7 +6,7 @@ export default function MoreBookmarksRedirect() {
 
   useFocusEffect(
     React.useCallback(() => {
-      router.replace('/you/bookmarks');
+      router.replace('/bookmarks');
     }, [router])
   );
 

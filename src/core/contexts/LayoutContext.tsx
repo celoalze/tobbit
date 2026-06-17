@@ -36,8 +36,8 @@ export const LayoutProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         messages: '/messages',
         notifications: '/notifications',
         you: '/you',
-        bookmarks: '/you/bookmarks',
-        lists: '/you/lists',
+        bookmarks: '/bookmarks',
+        lists: '/lists',
         settings: '/settings',
     });
     const pathname = usePathname();

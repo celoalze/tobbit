@@ -5,7 +5,7 @@ import { View, StyleSheet, Pressable } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { useSession } from '@/core/state/session';
 import { formatRelativeTime } from '@/core/utils/format';
-import { InboxProfileRow } from '@/features/inbox/InboxProfileRow';
+import { InboxProfileRow } from '@/features/inbox';
 import { Button } from '@/design/components';
 import { GroupAvatarStack } from './GroupAvatarStack';
 import { useAcceptConvoMutation, useLeaveConvoMutation } from '../hooks/useConversations';

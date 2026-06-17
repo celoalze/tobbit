@@ -1,14 +1,6 @@
 import React from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { BookmarksScreen } from '@/features/bookmarks/screens/BookmarksScreen';
 
-export default function BookmarksRedirect() {
-  const router = useRouter();
-
-  useFocusEffect(
-    React.useCallback(() => {
-      router.replace('/you/bookmarks');
-    }, [router])
-  );
-
-  return null;
+export default function BookmarksRoute() {
+  return <BookmarksScreen />;
 }

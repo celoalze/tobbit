@@ -8,11 +8,11 @@ export default function MoreListsDetailsRedirect() {
   useFocusEffect(
     React.useCallback(() => {
       if (!uri) {
-        router.replace('/you/lists');
+        router.replace('/lists');
         return;
       }
 
-      router.replace(`/you/lists/${uri}`);
+      router.replace(`/lists/${uri}`);
     }, [router, uri])
   );
 

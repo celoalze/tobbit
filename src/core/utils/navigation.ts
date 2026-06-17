@@ -35,8 +35,11 @@ export function getLogicalParent(path: string): string {
   }
 
   // 4. Lists sub-routes: parent is lists list
-  // E.g., /you/lists/create -> /you/lists
-  // E.g., /you/lists/123 -> /you/lists
+  // E.g., /lists/create -> /lists
+  // E.g., /lists/123 -> /lists
+  if (normalized.startsWith('/lists/')) {
+    return '/lists';
+  }
   if (normalized.startsWith('/you/lists/') || normalized.startsWith('/more/lists/')) {
     return normalized.startsWith('/you/') ? '/you/lists' : '/more/lists';
   }

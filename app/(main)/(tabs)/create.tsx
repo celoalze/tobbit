@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { AppBskyFeedDefs } from '@atproto/api';
-import Composer from '@/features/composer/Composer';
+import Composer from '@/features/composer';
 import { useTheme } from '@/design/theme';
 import { Screen } from '@/design/components/navigation';
 

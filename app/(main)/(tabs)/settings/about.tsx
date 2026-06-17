@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTheme } from '@/design/theme';
-import { SettingsSubPage } from '@/features/settings/SettingsSubPage';
+import { SettingsSubPage } from '@/features/settings';
 import { useTranslation } from 'react-i18next';
 import { APP_NAME } from '@/core/config';
 import { List, AppText } from '@/design/components';
@@ -43,8 +43,8 @@ export default function AboutSettingsScreen() {
             <List.Item
               key={index}
               title={item.title}
-              left={(props: any) => <Icon name={item.icon} size={props.size} color={theme.colors.textPrimary} style={props.style} />}
-              right={(props: any) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} style={props.style} />}
+              left={(props: any) => <Icon name={item.icon} size={props.size} color={theme.colors.textPrimary} />}
+              right={(props: any) => <Icon name="chevron-right" size={props.size} color={theme.colors.textPrimary} />}
               onPress={() => { }}
             />
           ))}

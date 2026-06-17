@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { Icon } from '@/design/components/icons';
-import { SettingsSubPage } from '@/features/settings/SettingsSubPage';
+import { SettingsSubPage } from '@/features/settings';
 import { useTranslation } from 'react-i18next';
 import { List } from '@/design/components';
 
@@ -33,14 +33,14 @@ export default function LanguagesSettingsScreen() {
               title={language.nativeName}
               description={language.name}
               left={(props: any) => (
-                <Icon name="globe" size={props.size} color={theme.colors.textPrimary} style={props.style} />
+                <Icon name="globe" size={props.size} color={theme.colors.textPrimary} />
               )}
               right={(props: any) => (
                 <Icon
                   name={language.code === activeLanguage ? 'checkmark' : 'chevron-right'}
                   size={props.size}
                   color={theme.colors.textPrimary}
-                  style={props.style}
+                  
                 />
               )}
               onPress={() => handleChangeLanguage(language.code)}

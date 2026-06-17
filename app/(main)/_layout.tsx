@@ -5,7 +5,6 @@ export default function MainStackLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="liked" />
-      <Stack.Screen name="lists" />
     </Stack>
   );
 }
