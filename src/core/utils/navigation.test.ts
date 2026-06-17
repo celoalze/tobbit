@@ -1,4 +1,4 @@
-import { getLogicalParent, isDetailRoute, safeGoBack } from './navigation';
+import { getLogicalParent, isDetailRoute, classifyRoute, safeGoBack } from './navigation';
 import { Platform } from 'react-native';
 
 describe('Navigation Utilities', () => {
@@ -102,6 +102,78 @@ describe('Navigation Utilities', () => {
 
       expect(mockRouter.back).not.toHaveBeenCalled();
       expect(mockRouter.replace).toHaveBeenCalledWith('/@handle');
+    });
+  });
+
+  describe('classifyRoute', () => {
+    it('classifies root as inbox', () => {
+        expect(classifyRoute('/')).toBe('inbox');
+    });
+
+    it('classifies /inbox as inbox', () => {
+        expect(classifyRoute('/inbox')).toBe('inbox');
+    });
+
+    it('classifies /inbox with route groups as inbox', () => {
+        expect(classifyRoute('/(main)/(tabs)/inbox')).toBe('inbox');
+    });
+
+    it('classifies /search as section', () => {
+        expect(classifyRoute('/search')).toBe('section');
+    });
+
+    it('classifies /notifications as section', () => {
+        expect(classifyRoute('/notifications')).toBe('section');
+    });
+
+    it('classifies /messages as section', () => {
+        expect(classifyRoute('/messages')).toBe('section');
+    });
+
+    it('classifies /liked as section', () => {
+        expect(classifyRoute('/liked')).toBe('section');
+    });
+
+    it('classifies /bookmarks as section', () => {
+        expect(classifyRoute('/bookmarks')).toBe('section');
+    });
+
+    it('classifies /lists as section', () => {
+        expect(classifyRoute('/lists')).toBe('section');
+    });
+
+    it('classifies /settings as section', () => {
+        expect(classifyRoute('/settings')).toBe('section');
+    });
+
+    it('classifies /you as section', () => {
+        expect(classifyRoute('/you')).toBe('section');
+    });
+
+    it('classifies /more as section', () => {
+        expect(classifyRoute('/more')).toBe('section');
+    });
+
+    it('classifies section sub-routes as detail', () => {
+        expect(classifyRoute('/search/results')).toBe('detail');
+        expect(classifyRoute('/settings/appearance')).toBe('detail');
+        expect(classifyRoute('/lists/create')).toBe('detail');
+        expect(classifyRoute('/messages/convo123')).toBe('detail');
+    });
+
+    it('classifies profiles as detail', () => {
+        expect(classifyRoute('/@handle')).toBe('detail');
+        expect(classifyRoute('/profile/did:plc:xyz')).toBe('detail');
+    });
+
+    it('classifies posts as detail', () => {
+        expect(classifyRoute('/post/abc123')).toBe('detail');
+        expect(classifyRoute('/@handle/post/rkey')).toBe('detail');
+    });
+
+    it('classifies routes with groups correctly', () => {
+        expect(classifyRoute('/(main)/(tabs)/search')).toBe('section');
+        expect(classifyRoute('/(main)/(tabs)/@handle')).toBe('detail');
     });
   });
 });

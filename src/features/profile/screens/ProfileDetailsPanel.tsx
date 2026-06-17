@@ -95,7 +95,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
     const [isMuted, setIsMuted] = React.useState(false);
 
     const { width: windowWidth } = useWindowDimensions();
-    const isDesktop = layoutMode === 'desktop' || layoutMode === 'tablet';
+    const isDesktop = layoutMode === 'desktop' || layoutMode === 'tablet' || layoutMode === 'wide';
 
     // Width logic: Mobile = 100%, Desktop = Fixed
     const effectivePanelWidth = isDesktop ? PANEL_WIDTH : windowWidth;

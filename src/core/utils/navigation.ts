@@ -97,6 +97,54 @@ export function isDetailRoute(path: string): boolean {
 }
 
 /**
+ * Route classification type for layout column assignment.
+ * - 'inbox': Root/home routes → Slot in Column 1
+ * - 'section': Section-level routes (search, notifications, etc.) → Slot in Column 1
+ * - 'detail': Detail/page routes (profiles, posts) → Slot in Column 2
+ */
+export type RouteClassification = 'inbox' | 'section' | 'detail';
+
+/** Routes that are classified as 'section' (top-level navigation sections). */
+const SECTION_ROUTES = [
+    '/search',
+    '/notifications',
+    '/bookmarks',
+    '/lists',
+    '/settings',
+    '/you',
+    '/more',
+    '/messages',
+    '/liked',
+] as const;
+
+/**
+ * Classifies a route path for layout column assignment.
+ * Used by ResponsiveLayout to determine where the Slot renders.
+ *
+ * @param path - The current pathname (may include Expo Router group segments)
+ * @returns 'inbox' for root/home, 'section' for section routes, 'detail' for everything else
+ */
+export function classifyRoute(path: string): RouteClassification {
+    const normalized = path.replace(/\/\([^/]+\)/g, '');
+
+    // Root and inbox routes
+    if (normalized === '/' || normalized === '/inbox') {
+        return 'inbox';
+    }
+
+    // Check if it's a section route (exact match only)
+    // Sub-paths like /messages/convoId or /settings/appearance are detail routes
+    const isSection = SECTION_ROUTES.some(section => normalized === section);
+
+    if (isSection) {
+        return 'section';
+    }
+
+    // Everything else is a detail route (profiles, posts, sub-routes)
+    return 'detail';
+}
+
+/**
  * Safely navigates back. If there is no previous entry in the history stack,
  * it will redirect the user to a logical parent route (dynamic fallback).
  *

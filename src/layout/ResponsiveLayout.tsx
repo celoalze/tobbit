@@ -5,9 +5,11 @@ import * as SplashScreen from 'expo-splash-screen';
 
 import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { useLayoutMode } from '@/core/hooks/useLayoutMode';
+import { useLayout } from '@/core/contexts/LayoutContext';
 import { Navbar } from '@/layout/navbar/Navbar';
-import { Pane, SectionPane, PagePane } from '@/layout/panes';
-import { isDetailRoute } from '@/core/utils';
+import { Pane, SectionPane, PagePane, DetailPane } from '@/layout/panes';
+import { classifyRoute, isDetailRoute } from '@/core/utils';
+import { paneWidths } from '@/design/tokens/layout';
 import { useMessagesSync } from '@/features/messages/hooks/useMessagesSync';
 
 interface ResponsiveLayoutProps {
@@ -15,41 +17,35 @@ interface ResponsiveLayoutProps {
 }
 
 /**
- * DesktopLayoutWithSlot - 2-column content layout for tablet/desktop
+ * DesktopLayoutWithSlot - Multi-column content layout for tablet/desktop/wide
  * 
- * Structure:
- * [Navbar fixed] | [Section ~380px] | [Page/Content flex]
+ * Layout modes:
+ * - Tablet (768–1023):  [Navbar 68px] | [Section 320px] | [Page flex]
+ * - Desktop (1024–1439): [Navbar 68px] | [Section 380px] | [Page flex]
+ * - Wide (≥1440):       [Navbar 68px] | [Section 380px] | [Page flex] | [Detail 380px]
  * 
- * - Inbox routes: Inbox in Column 1, placeholder in Column 2
- * - Section routes (search, notifications): Slot in Column 1, placeholder in Column 2
- * - Page routes (profile, post): Feed in Column 1, Slot in Column 2
+ * Route classification (via classifyRoute):
+ * - 'inbox' routes:   Slot in Column 1, placeholder in Column 2
+ * - 'section' routes: Slot in Column 1, placeholder in Column 2
+ * - 'detail' routes:  Feed/section in Column 1, Slot in Column 2, contextual info in Column 3
  */
-const DesktopLayoutWithSlot = () => {
+const DesktopLayoutWithSlot = React.memo(() => {
   const { theme } = useAppTheme();
   const pathname = usePathname();
   const layoutMode = useLayoutMode();
+  const { detailContent, canShowDetailPanel, showDetailsPanel, screenWidth } = useLayout();
 
-  // On tablet mode, we don't show the section pane
-  const showSectionPane = layoutMode === 'desktop';
+  // Determine section pane width based on layout mode (dynamic for desktop/wide)
+  const sectionWidth = layoutMode === 'tablet'
+    ? paneWidths.sectionCompact
+    : Math.min(500, Math.max(350, screenWidth * 0.28));
 
-  // Check route type dynamically
-  const isPageRoute = React.useMemo(() => isDetailRoute(pathname), [pathname]);
+  // Classify route for column assignment
+  const routeClass = React.useMemo(() => classifyRoute(pathname), [pathname]);
+  const isPageRoute = routeClass === 'detail';
 
-  const isInboxRoute = React.useMemo(() => pathname === '/' ||
-    pathname === '/inbox' ||
-    pathname === '/(tabs)' ||
-    pathname === '/(tabs)/inbox' ||
-    pathname === '/(main)/(tabs)' ||
-    pathname === '/(main)/(tabs)/inbox', [pathname]);
-
-  const isSectionRoute = React.useMemo(() => !isPageRoute && !isInboxRoute, [isPageRoute, isInboxRoute]);
-
-  // Determine where Slot should render
-  // Section routes: Slot in Column 1
-  // Page routes: Slot in Column 2 (feed stays in Column 1)
-  // Inbox routes: Slot in Column 1 (shows inbox screen)
-  const slotInColumn1 = React.useMemo(() => (isSectionRoute || isInboxRoute) && showSectionPane, [isSectionRoute, isInboxRoute, showSectionPane]);
-  const slotInColumn2 = React.useMemo(() => isPageRoute || !showSectionPane, [isPageRoute, showSectionPane]);
+  // Show detail panel only in wide mode when there's content and showDetailsPanel is true
+  const showDetailPane = canShowDetailPanel && detailContent !== null && showDetailsPanel;
 
   return (
     <View style={[styles.desktopContainer, { backgroundColor: theme.colors.background }]}>
@@ -58,34 +54,37 @@ const DesktopLayoutWithSlot = () => {
         <Navbar variant="sidebar-slim" />
       </Pane>
 
-      {/* Column 1: Section Pane - Desktop only */}
-      {/* CRITICAL: renderSlot MUST be passed when children contain <Slot />
-          Without it, SectionPane ignores children and renders manual section,
-          breaking navigation from / and /inbox routes. See: LayoutContext.SECTION_ROUTES */}
-      {showSectionPane && (
-        <SectionPane
-          width={500}
-          showFeed={isPageRoute}
-          renderSlot={slotInColumn1 && !isPageRoute}
-        >
-          {slotInColumn1 && !isPageRoute && <Slot />}
-        </SectionPane>
-      )}
+      {/* Column 1: Section Pane (Always manual, persistent sidebar) */}
+      <SectionPane
+        width={sectionWidth}
+        showFeed={isPageRoute}
+        renderSlot={false}
+      />
 
-      {/* Column 2: Page (Main Content) */}
-      <PagePane showPlaceholder={slotInColumn1 && !isPageRoute}>
-        {slotInColumn2 && <Slot />}
+      {/* Column 2: Page (Main Content - always renders Slot) */}
+      <PagePane
+        showPlaceholder={!isPageRoute}
+        showBorder={showDetailPane}
+      >
+        <Slot />
       </PagePane>
+
+      {/* Column 3: Detail Panel — contextual info (wide mode only) */}
+      {showDetailPane && (
+        <DetailPane>
+          {detailContent}
+        </DetailPane>
+      )}
     </View>
   );
-};
+});
 
 DesktopLayoutWithSlot.displayName = 'DesktopLayoutWithSlot';
 
 /**
  * MobileLayoutWithSlot - Stack-based navigation with bottom tabs
  */
-const MobileLayoutWithSlot = () => {
+const MobileLayoutWithSlot = React.memo(() => {
   const { theme } = useAppTheme();
   const pathname = usePathname();
   const normalizedPathname = React.useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
@@ -107,23 +106,33 @@ const MobileLayoutWithSlot = () => {
       {isTabsRoute && <Navbar variant="bottom" />}
     </View>
   );
-};
+});
 
 MobileLayoutWithSlot.displayName = 'MobileLayoutWithSlot';
 
 /**
+ * MessagesSyncManager - Isolated manager to run polling
+ * Prevents re-rendering ResponsiveLayout on every pathname update
+ */
+const MessagesSyncManager = React.memo(() => {
+  useMessagesSync();
+  return null;
+});
+
+MessagesSyncManager.displayName = 'MessagesSyncManager';
+
+/**
  * ResponsiveLayout - Main layout orchestrator
  * 
- * Desktop/Tablet: 2-column content layout (Section + Page)
- * Mobile: Stack navigation with bottom tabs
+ * Wide (≥1440): 3-column content layout (Section + Page + Detail)
+ * Desktop (1024–1439): 2-column content layout (Section + Page)
+ * Tablet (768–1023): 2-column with compact section (SectionCompact + Page)
+ * Mobile (<768): Stack navigation with bottom tabs
  */
 export const ResponsiveLayout = ({ children }: ResponsiveLayoutProps) => {
   const { theme, isThemeReady } = useAppTheme();
   const pathname = usePathname();
   const layoutMode = useLayoutMode();
-
-  // Run the central messages polling sync mechanism
-  useMessagesSync();
 
   React.useEffect(() => {
     if (isThemeReady && theme && theme.colors && SplashScreen?.hideAsync) {
@@ -144,11 +153,12 @@ export const ResponsiveLayout = ({ children }: ResponsiveLayoutProps) => {
     );
   }
 
-  if (layoutMode === 'mobile') {
-    return <MobileLayoutWithSlot />;
-  }
-
-  return <DesktopLayoutWithSlot />;
+  return (
+    <>
+      <MessagesSyncManager />
+      {layoutMode === 'mobile' ? <MobileLayoutWithSlot /> : <DesktopLayoutWithSlot />}
+    </>
+  );
 };
 
 ResponsiveLayout.displayName = 'ResponsiveLayout';
@@ -162,3 +172,4 @@ const styles = StyleSheet.create({
 });
 
 export default ResponsiveLayout;
+

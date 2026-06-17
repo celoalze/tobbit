@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
     View,
     StyleSheet,
@@ -13,7 +13,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { useQuery } from '@tanstack/react-query';
-import { useLayoutMode } from '@/core/hooks/useLayoutMode';
+import { useLayout } from '@/core/contexts/LayoutContext';
 import { ProfileDetailsPanel } from '@/features/profile/screens/ProfileDetailsPanel';
 
 import { useTheme } from '@/design/theme';
@@ -42,7 +42,7 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
     const theme = useTheme();
     const router = useRouter();
     const { viewProfile, showSettings } = useLocalSearchParams<{ viewProfile?: string; showSettings?: string }>();
-    const layoutMode = useLayoutMode();
+    const { layoutMode, setDetailContent, setShowDetailsPanel } = useLayout();
     const insets = useSafeAreaInsets();
     const { agent, session } = useSession();
     const [inputText, setInputText] = useState('');
@@ -77,13 +77,43 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
         enabled: !!agent && !!viewProfile,
     });
 
-    const handleCloseSidePanel = () => {
-        if (layoutMode === 'desktop') {
+    const handleCloseSidePanel = useCallback(() => {
+        if (layoutMode === 'desktop' || layoutMode === 'wide') {
             router.setParams({ viewProfile: undefined, showSettings: undefined });
         } else {
             router.push(`/messages/${convoId}` as any);
         }
-    };
+    }, [layoutMode, convoId, router]);
+
+    // Sync chat room sub-panels with global layout Column 3 in wide mode
+    useEffect(() => {
+        if (layoutMode === 'wide') {
+            if (viewProfile && detailedProfile) {
+                setDetailContent(
+                    <ProfileDetailsPanel
+                        profile={detailedProfile as any}
+                        isVisible={true}
+                        onClose={handleCloseSidePanel}
+                    />
+                );
+                setShowDetailsPanel(true);
+            } else if (showSettings === 'true') {
+                setDetailContent(
+                    <GroupSettings convoId={convoId} onBackPress={handleCloseSidePanel} />
+                );
+                setShowDetailsPanel(true);
+            } else {
+                setDetailContent(null);
+                setShowDetailsPanel(false);
+            }
+        } else {
+            setDetailContent(null);
+        }
+
+        return () => {
+            setDetailContent(null);
+        };
+    }, [layoutMode, viewProfile, detailedProfile, showSettings, convoId, handleCloseSidePanel, setDetailContent, setShowDetailsPanel]);
 
     // Load conversation metadata (for header details)
     useEffect(() => {
@@ -231,7 +261,7 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
     const handleViewProfile = () => {
         setMenuVisible(false);
         if (otherMember) {
-            if (layoutMode === 'desktop') {
+            if (layoutMode === 'desktop' || layoutMode === 'wide') {
                 router.push(`/messages/${convoId}?viewProfile=${otherMember.did}` as any);
             } else {
                 router.push(`/profile/${otherMember.did}/details` as any);
@@ -269,7 +299,7 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
     };
 
     const handleOpenSettings = () => {
-        if (layoutMode === 'desktop') {
+        if (layoutMode === 'desktop' || layoutMode === 'wide') {
             router.setParams({ showSettings: 'true' });
         } else {
             router.push(`/messages/${convoId}/settings` as any);
@@ -682,7 +712,7 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
         </KeyboardAvoidingView>
     );
 
-    const isDesktop = layoutMode === 'desktop';
+    const isDesktop = layoutMode === 'desktop' || layoutMode === 'tablet';
     const showSidePanel = isDesktop && (!!viewProfile || showSettings === 'true');
 
     if (showSidePanel) {

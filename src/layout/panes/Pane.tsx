@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, ViewStyle, Platform } from 'react-native';
 import { useAppTheme } from '@/core/hooks/useAppTheme';
+import { paneWidths } from '@/design/tokens/layout';
 
 export type PaneType = 'navbar' | 'section' | 'page' | 'detail';
 
@@ -33,12 +34,12 @@ interface PaneProps {
     testID?: string;
 }
 
-// Default widths for each pane type
+// Default widths for each pane type (sourced from design tokens)
 const DEFAULT_WIDTHS: Record<PaneType, number | 'flex'> = {
-    navbar: 68,
-    section: 380,
+    navbar: paneWidths.navbar,
+    section: paneWidths.section,
     page: 'flex',
-    detail: 'flex',
+    detail: paneWidths.detail,
 };
 
 /**

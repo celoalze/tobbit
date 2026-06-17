@@ -1,19 +1,20 @@
 import { useWindowDimensions } from 'react-native';
+import { breakpoints } from '@/design/tokens/layout';
 
-type LayoutMode = 'mobile' | 'tablet' | 'desktop';
-
-const MOBILE_BREAKPOINT = 768;
-const TABLET_BREAKPOINT = 1024;
+export type LayoutMode = 'mobile' | 'tablet' | 'desktop' | 'wide';
 
 export const useLayoutMode = (): LayoutMode => {
     const { width } = useWindowDimensions();
 
-    if (width < MOBILE_BREAKPOINT) {
+    if (width < breakpoints.mobile) {
         return 'mobile';
-    } else if (width < TABLET_BREAKPOINT) {
+    } else if (width < breakpoints.tablet) {
         return 'tablet';
+    } else if (width < breakpoints.wide) {
+        return 'desktop';
     }
-    return 'desktop';
+    return 'wide';
 };
 
 export default useLayoutMode;
+

@@ -13,6 +13,7 @@ import { normalizeFeed } from '@/core/utils/feedLayout';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { upsertProfileCache } from '@/core/state/profileCache';
 import { useUnreadCountsQuery } from '@/features/messages/hooks/useConversations';
+import { isDetailRoute } from '@/core/utils';
 
 import { AppText } from '@/design/components/typography/AppText';
 import { Row } from '@/design/components/lists';
@@ -20,6 +21,7 @@ import { Stack } from '@/design/components/lists';
 import { TouchableRipple } from '@/design/components/buttons';
 
 import { spacing } from '@/design/tokens/spacing';
+import { breakpoints } from '@/design/tokens/layout';
 import { Icons as NavbarIcons, AppLogoIcon } from '@/design/tokens/iconography';
 
 type NavKey = SectionType | 'create';
@@ -156,7 +158,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
     const unreadCount = (unreadCounts?.unreadAcceptedConvos ?? 0) + (unreadCounts?.unreadRequestConvos ?? 0);
     const hasUnreadMessages = unreadCount > 0;
 
-    const isDesktop = Platform.OS === 'web' && width >= 1024;
+    const isDesktop = Platform.OS === 'web' && width >= breakpoints.tablet;
 
     // Determine variant if not provided
     const variant = propVariant || (isDesktop ? 'sidebar' : 'bottom');
@@ -309,20 +311,27 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         }
 
         // Desktop Detail View Logic:
-        // If we represent a section (search, feed, etc) and we are currently viewing a detail page (profile/post)
+        // If we represent a section (search, feed, etc) and we are currently viewing a detail page (profile/post/convo)
         // on desktop, we want to JUST switch the active section in Column 1, keeping the detail in Column 2.
-        const isDesktopDetail = isDesktop && (
-            normalizedPathname.startsWith('/profile') ||
-            normalizedPathname.startsWith('/post') ||
-            normalizedPathname.startsWith('/@')
-        );
+        const isDesktopDetail = isDesktop && isDetailRoute(normalizedPathname);
 
         // Only intercept if we are SWITCHING sections.
         // If clicking the ALREADY ACTIVE section (e.g. clicking Home while on Home),
         // we want to fall through to navigation (router.push) to allow "Reset to Root" / "Close Detail" behavior.
         if (isDesktopDetail && item.key !== 'settings' && item.key !== activeSection && item.route) {
-            setActiveSection(item.key);
-            return;
+            // Global detail routes (profile, posts) can be kept open when switching sections.
+            // Exclusive detail routes (messages, settings, lists) should be closed (so we navigate).
+            const isGlobalDetail = 
+                normalizedPathname.startsWith('/@') || 
+                normalizedPathname.startsWith('/profile') || 
+                normalizedPathname.startsWith('/post');
+
+            if (!isGlobalDetail) {
+                // Section-exclusive detail. Do not intercept; let navigation handle it (router.replace).
+            } else {
+                setActiveSection(item.key);
+                return;
+            }
         }
 
         if (item.route) {
@@ -356,7 +365,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         // Inbox is active IF activeSection is 'inbox' AND we are NOT on a persistent persistent Detail route that has its own tab (You).
         // If we are on You, we want You to be blue, Inbox to be gray (even though Inbox is technically the sidebar).
         if (item.key === 'inbox') {
-            return activeSection === 'inbox' && !normalizedPathname.startsWith('/@');
+            return activeSection === 'inbox' && !normalizedPathname.startsWith('/@') && !normalizedPathname.startsWith('/profile');
         }
 
         // 2. Is this the active Sidebar Section? (Lists, Search, Bookmarks, Notifications)
@@ -371,7 +380,7 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         if (!item.route) return false;
 
         const isRouteMatch = normalizedPathname === item.route || normalizedPathname.startsWith(`${item.route}/`);
-        const isAtProfileRoute = item.key === 'you' && normalizedPathname.startsWith('/@');
+        const isAtProfileRoute = item.key === 'you' && (normalizedPathname.startsWith('/@') || normalizedPathname.startsWith('/profile'));
 
         if (isRouteMatch || isAtProfileRoute) {
             if (activeSection === 'inbox') return true;

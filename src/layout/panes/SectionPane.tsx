@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Pane } from './Pane';
 import { useLayout } from '@/core/contexts/LayoutContext';
+import { paneWidths } from '@/design/tokens/layout';
 
 // Import Screen Components from modular feature directories
 import { InboxScreen } from '@/features/inbox/screens/InboxScreen';
@@ -13,6 +14,7 @@ import { BookmarksScreen } from '@/features/bookmarks/screens/BookmarksScreen';
 import { ListsScreen } from '@/features/lists/screens/ListsScreen';
 import { SettingsScreen } from '@/features/settings/screens/SettingsScreen';
 import { MessagesScreen } from '@/features/messages/screens/MessagesScreen';
+import { LikedScreen } from '@/features/liked';
 
 interface SectionPaneProps {
     /** Override width */
@@ -38,7 +40,7 @@ interface SectionPaneProps {
  * of truth for each section's header and content (avoids duplication).
  */
 export const SectionPane = React.memo<SectionPaneProps>(({
-    width = 380,
+    width = paneWidths.section,
     renderSlot = false,
     showFeed = false, // Ignored in favor of context unless needed for override
     children,
@@ -61,6 +63,8 @@ export const SectionPane = React.memo<SectionPaneProps>(({
                 return <SettingsScreen />;
             case 'messages':
                 return <MessagesScreen embedded />;
+            case 'liked':
+                return <LikedScreen />;
             case 'inbox':
             default:
                 // Use InboxScreen directly - single source of truth for the inbox header

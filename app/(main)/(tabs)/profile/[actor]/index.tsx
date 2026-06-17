@@ -13,6 +13,7 @@ import { AppBskyActorDefs } from '@atproto/api';
 import { SeoHead } from '@/core/utils/SeoHead';
 import { APP_NAME } from '@core/config';
 import { getProfilePath } from '@/core/config';
+import { useLayout } from '@/core/contexts/LayoutContext';
 
 import { useTranslation } from 'react-i18next';
 
@@ -78,16 +79,45 @@ export default function ProfilePage({ actorOverride }: ProfilePageProps = {}) {
     }
   }, [profileIsPartial, profileIsFetching, refetchProfile]);
 
+  const { layoutMode, setDetailContent, setShowDetailsPanel: setGlobalShowDetails } = useLayout();
+
   const seoTitle = profile?.displayName ? `${profile.displayName} (@${profile.handle}) - ${APP_NAME}` : `@${actor} - ${APP_NAME}`;
   const seoDescription = profile?.description || t('profile.seoDescription', { actor, appName: APP_NAME });
 
-  const handleOpenDetails = () => {
-    setShowDetailsPanel(true);
-  };
+  const handleOpenDetails = React.useCallback(() => {
+    if (layoutMode === 'wide') {
+      setGlobalShowDetails(true);
+    } else {
+      setShowDetailsPanel(true);
+    }
+  }, [layoutMode, setGlobalShowDetails]);
 
-  const handleCloseDetails = () => {
-    setShowDetailsPanel(false);
-  };
+  const handleCloseDetails = React.useCallback(() => {
+    if (layoutMode === 'wide') {
+      setGlobalShowDetails(false);
+    } else {
+      setShowDetailsPanel(false);
+    }
+  }, [layoutMode, setGlobalShowDetails]);
+
+  // Sync profile details panel with global layout Column 3 in wide mode
+  React.useEffect(() => {
+    if (layoutMode === 'wide' && profile) {
+      setDetailContent(
+        <ProfileDetailsPanel
+          profile={profile}
+          isVisible={true}
+          onClose={handleCloseDetails}
+        />
+      );
+    } else {
+      setDetailContent(null);
+    }
+
+    return () => {
+      setDetailContent(null);
+    };
+  }, [layoutMode, profile, setDetailContent, handleCloseDetails]);
 
   if (profileError) {
     return (
@@ -111,8 +141,8 @@ export default function ProfilePage({ actorOverride }: ProfilePageProps = {}) {
         />
       </View>
 
-      {/* Details Panel - appears on right, pushes content on desktop */}
-      {profile && (
+      {/* Details Panel - appears on right, pushes content on desktop/tablet/mobile inline */}
+      {profile && layoutMode !== 'wide' && (
         <ProfileDetailsPanel
           profile={profile}
           isVisible={showDetailsPanel}
