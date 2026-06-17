@@ -15,10 +15,10 @@
   "jest": {
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
-      "<rootDir>/.bluesky-app-source-code/"
+      "<rootDir>/bluesky-source-code/"
     ],
     "watchPathIgnorePatterns": [
-      "<rootDir>/.bluesky-app-source-code/"
+      "<rootDir>/bluesky-source-code/"
     ]
   },
   "dependencies": {
