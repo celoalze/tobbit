@@ -50,7 +50,7 @@ export const LoginModal = () => {
 
                 <Stack align="center" gap="lg" style={{ paddingBottom: spacing.md }}>
                     <Image
-                        source={require('../../../assets/images/icon.png')}
+                        source={require('../../../../assets/images/icon.png')}
                         style={{ width: 64, height: 64, borderRadius: 16 }}
                         contentFit="contain"
                     />
