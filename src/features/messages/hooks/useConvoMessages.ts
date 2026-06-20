@@ -30,11 +30,11 @@ export function useSendMessageMutation() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async ({ convoId, text }: { convoId: string; text: string }) => {
+        mutationFn: async ({ convoId, text, replyTo }: { convoId: string; text: string; replyTo?: string }) => {
             if (!agent) {
                 throw new Error('Not authenticated');
             }
-            return chatApi.sendMessage(agent, { convoId, text });
+            return chatApi.sendMessage(agent, { convoId, text, replyTo });
         },
         onMutate: async (newMsg) => {
             // Cancel outgoing queries
@@ -42,6 +42,21 @@ export function useSendMessageMutation() {
 
             // Snapshot previous value
             const previousMessages = queryClient.getQueryData(['messages', 'convo', newMsg.convoId]);
+
+            // Try to find the replyTo parent message in the cache
+            let replyToMessageView = undefined;
+            if (newMsg.replyTo) {
+                const cached = previousMessages as any;
+                if (cached?.pages) {
+                    for (const page of cached.pages) {
+                        const found = page.messages.find((m: any) => m.id === newMsg.replyTo);
+                        if (found) {
+                            replyToMessageView = found;
+                            break;
+                        }
+                    }
+                }
+            }
 
             // Construct optimistic message
             const optimisticMessage = {
@@ -51,6 +66,8 @@ export function useSendMessageMutation() {
                 sender: { did: session?.did || 'viewer' },
                 sentAt: new Date().toISOString(),
                 $type: 'chat.bsky.convo.defs#messageView',
+                replyTo: replyToMessageView,
+                reactions: [],
             };
 
             // Optimistically update
@@ -105,6 +122,100 @@ export function useDeleteMessageMutation() {
         onSuccess: (data, variables) => {
             queryClient.invalidateQueries({ queryKey: ['messages', 'convo', variables.convoId] });
             queryClient.invalidateQueries({ queryKey: ['messages', 'conversations'] });
+        },
+    });
+}
+
+export function useAddReactionMutation() {
+    const { agent, session } = useSession();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ convoId, messageId, value }: { convoId: string; messageId: string; value: string }) => {
+            if (!agent) {
+                throw new Error('Not authenticated');
+            }
+            return chatApi.addReaction(agent, { convoId, messageId, value });
+        },
+        onMutate: async ({ convoId, messageId, value }) => {
+            await queryClient.cancelQueries({ queryKey: ['messages', 'convo', convoId] });
+            const previousMessages = queryClient.getQueryData(['messages', 'convo', convoId]);
+
+            queryClient.setQueryData(['messages', 'convo', convoId], (old: any) => {
+                if (!old) return old;
+                const newPages = old.pages.map((page: any) => {
+                    const newMessages = page.messages.map((m: any) => {
+                        if (m.id === messageId) {
+                            const newReactions = [...(m.reactions || [])];
+                            newReactions.push({
+                                value,
+                                sender: { did: session?.did || 'viewer' },
+                                createdAt: new Date().toISOString(),
+                                $type: 'chat.bsky.convo.defs#reactionView',
+                            });
+                            return { ...m, reactions: newReactions };
+                        }
+                        return m;
+                    });
+                    return { ...page, messages: newMessages };
+                });
+                return { ...old, pages: newPages };
+            });
+
+            return { previousMessages };
+        },
+        onError: (err, variables, context) => {
+            if (context?.previousMessages) {
+                queryClient.setQueryData(['messages', 'convo', variables.convoId], context.previousMessages);
+            }
+        },
+        onSuccess: (data, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo', variables.convoId] });
+        },
+    });
+}
+
+export function useRemoveReactionMutation() {
+    const { agent, session } = useSession();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ convoId, messageId, value }: { convoId: string; messageId: string; value: string }) => {
+            if (!agent) {
+                throw new Error('Not authenticated');
+            }
+            return chatApi.removeReaction(agent, { convoId, messageId, value });
+        },
+        onMutate: async ({ convoId, messageId, value }) => {
+            await queryClient.cancelQueries({ queryKey: ['messages', 'convo', convoId] });
+            const previousMessages = queryClient.getQueryData(['messages', 'convo', convoId]);
+
+            queryClient.setQueryData(['messages', 'convo', convoId], (old: any) => {
+                if (!old) return old;
+                const newPages = old.pages.map((page: any) => {
+                    const newMessages = page.messages.map((m: any) => {
+                        if (m.id === messageId) {
+                            const newReactions = (m.reactions || []).filter(
+                                (r: any) => !(r.value === value && r.sender.did === session?.did)
+                            );
+                            return { ...m, reactions: newReactions };
+                        }
+                        return m;
+                    });
+                    return { ...page, messages: newMessages };
+                });
+                return { ...old, pages: newPages };
+            });
+
+            return { previousMessages };
+        },
+        onError: (err, variables, context) => {
+            if (context?.previousMessages) {
+                queryClient.setQueryData(['messages', 'convo', variables.convoId], context.previousMessages);
+            }
+        },
+        onSuccess: (data, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo', variables.convoId] });
         },
     });
 }

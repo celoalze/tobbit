@@ -3,6 +3,7 @@ import { View, ScrollView, TouchableOpacity, StyleSheet, Share, Animated, useWin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/design/theme';
 import { useTranslation } from 'react-i18next';
+import { ImageSource } from 'expo-image';
 
 import { Stack, Row, AppText, Menu, MenuItem } from '@/design/components';
 import { Header } from '@/design/components/header';
@@ -71,7 +72,14 @@ const getEmbedPreview = (embed: any) => {
     }
 
     if (!thumb) return null;
-    return { thumb, isVideo, isGallery };
+
+    // Optimization: For images, use 'avatar_thumbnail' (128x128) instead of 'feed_thumbnail' (larger)
+    let optimized: string | undefined;
+    if (!isVideo && thumb.includes('/feed_thumbnail/')) {
+        optimized = thumb.replace('/feed_thumbnail/', '/avatar_thumbnail/');
+    }
+
+    return { original: thumb, optimized, isVideo, isGallery };
 };
 
 /**
@@ -175,14 +183,17 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
 
     const renderMediaItem = React.useCallback(({ item }: { item: AppBskyFeedDefs.FeedViewPost }) => {
         const preview = getEmbedPreview(item.post.embed);
-        if (!preview?.thumb) {
+        if (!preview?.original) {
             return <View style={styles.mediaPlaceholder} />;
         }
 
         return (
             <Grids.Item
                 variant="cover"
-                source={{ uri: preview.thumb }}
+                source={(preview.optimized ? [
+                    { uri: preview.optimized },
+                    { uri: preview.original }
+                ] : { uri: preview.original }) as ImageSource}
                 recyclingKey={item.post.uri}
                 icon={preview.isVideo ? 'play-filled' : (preview.isGallery ? 'image-multiple-filled' : undefined)}
                 onPress={() => {

@@ -600,5 +600,13 @@
     "messageOptions": "Opções da mensagem",
     "copyText": "Copiar texto",
     "deleteConfirmDescription": "Isso excluirá a conversa para você. O outro participante ainda poderá ver a conversa."
+  },
+  "emojiPicker": {
+    "searchResults": "Resultados de Busca",
+    "frequentlyUsed": "Mais usados",
+    "history": "Histórico",
+    "search": "Buscar...",
+    "noResults": "Nenhum emoji encontrado.",
+    "placeholder": "Escolha um emoji..."
   }
 }

@@ -30,11 +30,14 @@ export const chatApi = {
         return res.data;
     },
 
-    async sendMessage(agent: BskyAgent, params: { convoId: string; text: string }) {
+    async sendMessage(agent: BskyAgent, params: { convoId: string; text: string; replyTo?: string }) {
         const res = await agent.chat.bsky.convo.sendMessage(
             {
                 convoId: params.convoId,
-                message: { text: params.text },
+                message: {
+                    text: params.text,
+                    replyTo: params.replyTo ? { messageId: params.replyTo } : undefined,
+                },
             },
             {
                 headers: DM_SERVICE_HEADERS,
@@ -209,6 +212,22 @@ export const chatApi = {
 
     async requestJoin(agent: BskyAgent, params: { code: string }) {
         const res = await agent.chat.bsky.group.requestJoin(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async addReaction(agent: BskyAgent, params: { convoId: string; messageId: string; value: string }) {
+        const res = await agent.chat.bsky.convo.addReaction(params, {
+            headers: DM_SERVICE_HEADERS,
+            encoding: 'application/json',
+        });
+        return res.data;
+    },
+
+    async removeReaction(agent: BskyAgent, params: { convoId: string; messageId: string; value: string }) {
+        const res = await agent.chat.bsky.convo.removeReaction(params, {
             headers: DM_SERVICE_HEADERS,
             encoding: 'application/json',
         });

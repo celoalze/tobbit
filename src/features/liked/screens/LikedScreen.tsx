@@ -1,20 +1,14 @@
 import React, { useCallback, useState } from "react";
-import { View } from "react-native";
 import { Header } from "@/design/components/header";
 import { useSession } from "@/core/state/session";
 import { Spinner } from "@/design/components/progress";
-import { useTranslation } from "react-i18next";
-import { useAppTheme } from "@/core/hooks/useAppTheme";
 import { ProfileFeed } from "@/features/profile/components/ProfileFeed";
 import Composer from "@/features/composer";
 import { AppBskyFeedDefs } from "@atproto/api";
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Screen } from "@/design/components/navigation";
 
 export const LikedScreen = () => {
   const { session } = useSession();
-  const { t } = useTranslation();
-  const { theme } = useAppTheme();
-  const insets = useSafeAreaInsets();
   const [composerVisible, setComposerVisible] = useState(false);
   const [replyTo, setReplyTo] = useState<AppBskyFeedDefs.FeedViewPost | undefined>(undefined);
   const [quote, setQuote] = useState<AppBskyFeedDefs.FeedViewPost | undefined>(undefined);
@@ -33,14 +27,14 @@ export const LikedScreen = () => {
 
   if (!session) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+      <Screen style={{ justifyContent: "center", alignItems: "center" }}>
         <Spinner />
-      </View>
+      </Screen>
     );
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
+    <Screen noPadding>
       <Composer
         visible={composerVisible}
         onClose={() => {
@@ -64,7 +58,7 @@ export const LikedScreen = () => {
         onReply={handleReply}
         onQuote={handleQuote}
       />
-    </View>
+    </Screen>
   );
 };
 

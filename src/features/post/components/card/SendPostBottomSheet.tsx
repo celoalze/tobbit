@@ -40,6 +40,8 @@ interface SendPostBottomSheetProps {
 export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottomSheetProps) {
     const { t } = useTranslation();
     const theme = useTheme();
+    const fontScaleMultiplier = theme.fontScaleMultiplier ?? 1;
+    const scaledFontSize = Math.round(fontSize.md * fontScaleMultiplier);
     const { width: windowWidth } = useWindowDimensions();
     const isMobile = windowWidth < 768;
     const { agent, session } = useSession();
@@ -399,7 +401,13 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                     <View style={[styles.searchContainer, { backgroundColor: theme.colors.surface }]}>
                         <Icon name="search" size={18} color={theme.colors.textSecondary} style={styles.searchIcon} />
                         <TextInput
-                            style={[styles.searchInput, { color: theme.colors.textPrimary }]}
+                            style={[
+                                styles.searchInput,
+                                {
+                                    color: theme.colors.textPrimary,
+                                    fontSize: scaledFontSize,
+                                },
+                            ]}
                             value={searchQuery}
                             onChangeText={setSearchQuery}
                             placeholder={t('common.search', 'Pesquisar')}
@@ -409,6 +417,7 @@ export function SendPostBottomSheet({ visible, onDismiss, post }: SendPostBottom
                             returnKeyType="search"
                             accessibilityLabel={t('common.search', 'Pesquisar')}
                             accessibilityRole="search"
+                            allowFontScaling={false}
                         />
                         {searchQuery.length > 0 && (
                             <TouchableOpacity

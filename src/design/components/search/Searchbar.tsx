@@ -50,6 +50,9 @@ export const SearchBar = ({
         inputRef.current?.focus();
     };
 
+    const fontScaleMultiplier = theme.fontScaleMultiplier ?? 1;
+    const scaledFontSize = Math.round(fontSize.md * fontScaleMultiplier);
+
     return (
         <View
             style={[
@@ -71,11 +74,12 @@ export const SearchBar = ({
                     styles.input,
                     {
                         color: theme.colors.textPrimary,
-                        fontSize: fontSize.md,
+                        fontSize: scaledFontSize,
                     },
                     Platform.OS === 'web' && { outlineStyle: 'none' } as any,
                     inputStyle,
                 ]}
+                allowFontScaling={false}
                 value={value}
                 onChangeText={onChangeText}
                 placeholder={placeholder}

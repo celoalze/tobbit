@@ -17,7 +17,7 @@ import { useLayout } from '@/core/contexts/LayoutContext';
 import { ProfileDetailsPanel } from '@/features/profile/screens/ProfileDetailsPanel';
 
 import { useTheme } from '@/design/theme';
-import { AppText, Avatar, Icon, Header, Spinner, Button, Menu, MenuItem } from '@/design/components';
+import { AppText, Avatar, Icon, Header, Spinner, Button, Menu, MenuItem, EmojiPickerPopover } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
 import { fontSize, fontWeight, lineHeight } from '@/design/tokens/typography';
@@ -40,12 +40,17 @@ interface ChatRoomProps {
 export function ChatRoom({ convoId }: ChatRoomProps) {
     const { t } = useTranslation();
     const theme = useTheme();
+    const fontScaleMultiplier = theme.fontScaleMultiplier ?? 1;
+    const scaledFontSize = Math.round(fontSize.smPlus * fontScaleMultiplier);
     const router = useRouter();
     const { viewProfile, showSettings } = useLocalSearchParams<{ viewProfile?: string; showSettings?: string }>();
     const { layoutMode, setDetailContent, setShowDetailsPanel } = useLayout();
     const insets = useSafeAreaInsets();
     const { agent, session } = useSession();
     const [inputText, setInputText] = useState('');
+    const [replyingToMessage, setReplyingToMessage] = useState<any>(null);
+    const [showEmojiBar, setShowEmojiBar] = useState(false);
+    const [emojiPickerVisible, setEmojiPickerVisible] = useState(false);
     const [convoDetails, setConvoDetails] = useState<any>(null);
     const [menuVisible, setMenuVisible] = useState(false);
 
@@ -214,11 +219,17 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
         if (!inputText.trim()) return;
         const text = inputText.trim();
         setInputText('');
+        const replyTo = replyingToMessage?.id;
+        setReplyingToMessage(null);
 
-        sendMessage.mutate({ convoId, text });
+        sendMessage.mutate({ convoId, text, replyTo });
         
         // Optimistically mark as read
         markRead.mutate({ convoId });
+    };
+
+    const handleInsertEmoji = (emoji: string) => {
+        setInputText((prev) => prev + emoji);
     };
 
     const handleAccept = () => {
@@ -518,6 +529,8 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
                                 convoId={convoId}
                                 isGroup={isGroup}
                                 senderProfile={senderProfile}
+                                convoDetails={convoDetails}
+                                onReply={setReplyingToMessage}
                             />
                         );
                     }}
@@ -634,59 +647,114 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
             ) : (
                 <View
                     style={[
-                        styles.inputBar,
+                        styles.inputAreaWrapper,
                         {
                             borderTopColor: theme.colors.border,
+                            borderTopWidth: 0.5,
                             paddingBottom: insets.bottom > 0 ? insets.bottom : spacing.xs,
                             backgroundColor: theme.colors.background,
                         },
                     ]}
                 >
-                    <View
-                        style={[
-                            styles.inputContainer,
+                    {/* Reply Active Bar */}
+                    {replyingToMessage && (
+                        <View style={[
+                            styles.replyActiveContainer,
                             {
                                 backgroundColor: theme.colors.surfaceVariant,
-                            },
-                        ]}
-                    >
-                        <TouchableOpacity
-                            onPress={() => {}} // Future emoji pad trigger
-                            style={styles.iconButton}
-                            accessibilityLabel="Emoji"
-                            accessibilityRole="button"
-                        >
-                            <Icon name="emoji" size={24} color={theme.colors.textSecondary} />
-                        </TouchableOpacity>
+                                borderLeftColor: theme.colors.primary,
+                            }
+                        ]}>
+                            <View style={styles.replyActiveContent}>
+                                <AppText style={[styles.replyActiveTitle, { color: theme.colors.primary }]} numberOfLines={1}>
+                                    {t('messages.replyingTo', {
+                                        name: replyingToMessage.sender?.did === session?.did
+                                            ? t('messages.you') || 'You'
+                                            : convoDetails?.members?.find((m: any) => m.did === replyingToMessage.sender?.did)?.displayName || replyingToMessage.sender?.did
+                                    }) || `Replying to ${replyingToMessage.sender?.did === session?.did ? 'You' : ''}`}
+                                </AppText>
+                                <AppText style={[styles.replyActiveText, { color: theme.colors.textSecondary }]} numberOfLines={1}>
+                                    {replyingToMessage.text}
+                                </AppText>
+                            </View>
+                            <TouchableOpacity onPress={() => setReplyingToMessage(null)} style={styles.replyActiveClose}>
+                                <Icon name="dismiss" size={18} color={theme.colors.textSecondary} />
+                            </TouchableOpacity>
+                        </View>
+                    )}
 
-                        <TextInput
-                            value={inputText}
-                            onChangeText={setInputText}
-                            placeholder={t('messages.typePlaceholder') || 'Type a message...'}
+                    {/* Emoji Helper Row */}
+                    {showEmojiBar && (
+                        <View style={[styles.emojiHelperRow, { borderBottomColor: theme.colors.border }]}>
+                            {['👍', '❤️', '😂', '😮', '😢', '🙏', '🎉', '🔥', '👀', '💯'].map((emoji) => (
+                                <TouchableOpacity
+                                    key={emoji}
+                                    onPress={() => handleInsertEmoji(emoji)}
+                                    style={styles.emojiHelperButton}
+                                >
+                                    <AppText style={styles.emojiHelperText}>{emoji}</AppText>
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+                    )}
+
+                    <View style={styles.inputBar}>
+                        <View
                             style={[
-                                styles.textInput,
+                                styles.inputContainer,
                                 {
-                                    color: theme.colors.textPrimary,
+                                    backgroundColor: theme.colors.surfaceVariant,
                                 },
                             ]}
-                            multiline
-                        />
-
-                        <TouchableOpacity
-                            onPress={handleSend}
-                            disabled={!inputText.trim()}
-                            style={[
-                                styles.sendButton,
-                                {
-                                    backgroundColor: theme.colors.primary,
-                                    opacity: inputText.trim() ? 1 : 0.5,
-                                },
-                            ]}
-                            accessibilityLabel={t('messages.send') || 'Send Message'}
-                            accessibilityRole="button"
                         >
-                            <Icon name="send" size={18} color={theme.colors.onPrimary} />
-                        </TouchableOpacity>
+                            <EmojiPickerPopover
+                                visible={emojiPickerVisible}
+                                onDismiss={() => setEmojiPickerVisible(false)}
+                                onEmojiSelect={handleInsertEmoji}
+                                anchor={
+                                    <TouchableOpacity
+                                        onPress={() => setEmojiPickerVisible(true)}
+                                        onLongPress={() => setShowEmojiBar(!showEmojiBar)}
+                                        style={styles.iconButton}
+                                        accessibilityLabel="Emoji"
+                                        accessibilityRole="button"
+                                    >
+                                        <Icon name="emoji" size={24} color={emojiPickerVisible ? theme.colors.primary : theme.colors.textSecondary} />
+                                    </TouchableOpacity>
+                                }
+                            />
+
+                            <TextInput
+                                value={inputText}
+                                onChangeText={setInputText}
+                                placeholder={t('messages.typePlaceholder') || 'Type a message...'}
+                                style={[
+                                    styles.textInput,
+                                    {
+                                        color: theme.colors.textPrimary,
+                                        fontSize: scaledFontSize,
+                                    },
+                                ]}
+                                multiline
+                                allowFontScaling={false}
+                            />
+
+                            <TouchableOpacity
+                                onPress={handleSend}
+                                disabled={!inputText.trim()}
+                                style={[
+                                    styles.sendButton,
+                                    {
+                                        backgroundColor: theme.colors.primary,
+                                        opacity: inputText.trim() ? 1 : 0.5,
+                                    },
+                                ]}
+                                accessibilityLabel={t('messages.send') || 'Send Message'}
+                                accessibilityRole="button"
+                            >
+                                <Icon name="send" size={18} color={theme.colors.onPrimary} />
+                            </TouchableOpacity>
+                        </View>
                     </View>
                 </View>
             )}
@@ -872,5 +940,47 @@ const styles = StyleSheet.create({
     },
     fullWidthAcceptBtn: {
         width: '100%',
+    },
+    inputAreaWrapper: {
+        flexDirection: 'column',
+    },
+    replyActiveContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.xs,
+        borderLeftWidth: 3,
+        justifyContent: 'space-between',
+    },
+    replyActiveContent: {
+        flex: 1,
+        marginRight: spacing.sm,
+    },
+    replyActiveTitle: {
+        fontSize: fontSize.xs,
+        fontWeight: fontWeight.bold,
+        marginBottom: 2,
+    },
+    replyActiveText: {
+        fontSize: fontSize.xs,
+    },
+    replyActiveClose: {
+        padding: spacing.xxs,
+    },
+    emojiHelperRow: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderBottomWidth: 0.5,
+        gap: spacing.xs,
+    },
+    emojiHelperButton: {
+        padding: spacing.xs,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    emojiHelperText: {
+        fontSize: fontSize.mdPlus,
     },
 });

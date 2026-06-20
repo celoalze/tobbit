@@ -34,7 +34,7 @@ import {
 import { Stack } from '@/design/components/lists';
 import { Row } from '@/design/components/lists';
 import { AppText } from '@/design/components/typography/AppText';
-import { Button, TextField } from '@/design/components';
+import { Button, TextField, EmojiPickerPopover } from '@/design/components';
 import { Icon } from '@/design/components/icons';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
@@ -80,6 +80,7 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
   const theme = useTheme();
   const { agent, session } = useSession();
   const [text, setText] = useState('');
+  const [emojiPickerVisible, setEmojiPickerVisible] = useState(false);
 
   // Selected media
   const [images, setImages] = useState<ImageItem[]>([]);
@@ -648,9 +649,14 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
           <Row gap="xs">
             <IconButton icon="image" size={24} onPress={pickMedia} />
             <IconButton icon="camera" size={24} onPress={() => { }} />
-            {isDesktop && (
-              <IconButton icon="emoji" size={24} onPress={() => { }} />
-            )}
+            <EmojiPickerPopover
+              visible={emojiPickerVisible}
+              onDismiss={() => setEmojiPickerVisible(false)}
+              onEmojiSelect={(emoji) => setText((prev) => prev + emoji)}
+              anchor={
+                <IconButton icon="emoji" size={24} onPress={() => setEmojiPickerVisible(true)} />
+              }
+            />
           </Row>
 
           <Row align="center" gap="md">

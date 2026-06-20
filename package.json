@@ -22,7 +22,7 @@
     ]
   },
   "dependencies": {
-    "@atproto/api": "^0.20.14",
+    "@atproto/api": "^0.20.16",
     "@babel/plugin-proposal-export-namespace-from": "^7.18.9",
     "@babel/plugin-transform-export-namespace-from": "^7.27.1",
     "@expo/vector-icons": "^15.0.0",

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/design/theme';
+import { ImageSource } from 'expo-image';
 import { formatDate } from '@/core/utils/format';
 import { AppText } from '@/design/components/typography/AppText';
 import { List } from '@/design/components/lists/Lists';
@@ -101,46 +102,52 @@ const NotificationRow = ({ notification }: Props) => {
     if (!post || !post.embed) return null;
 
     const embed = post.embed;
+    let thumb: string | undefined;
+    let isVideo = false;
 
     // Images
     if (embed.$type === 'app.bsky.embed.images#view') {
-      return { uri: embed.images?.[0]?.thumb, isVideo: false };
+      thumb = embed.images?.[0]?.thumb;
     }
-
     // Gallery
-    if (embed.$type === 'app.bsky.embed.gallery#view') {
-      return { uri: embed.items?.[0]?.thumbnail, isVideo: false };
+    else if (embed.$type === 'app.bsky.embed.gallery#view') {
+      thumb = embed.items?.[0]?.thumbnail;
     }
-
     // Video
-    if (embed.$type === 'app.bsky.embed.video#view') {
-      return { uri: embed.thumbnail, isVideo: true };
+    else if (embed.$type === 'app.bsky.embed.video#view') {
+      thumb = embed.thumbnail;
+      isVideo = true;
     }
-
     // External (Link card with thumb)
-    if (embed.$type === 'app.bsky.embed.external#view') {
-      return { uri: embed.external?.thumb, isVideo: false };
+    else if (embed.$type === 'app.bsky.embed.external#view') {
+      thumb = embed.external?.thumb;
     }
-
     // Record with Media (Quote with media or media with quote)
-    if (embed.$type === 'app.bsky.embed.recordWithMedia#view') {
+    else if (embed.$type === 'app.bsky.embed.recordWithMedia#view') {
       const media = embed.media;
       if (media.$type === 'app.bsky.embed.images#view') {
-        return { uri: media.images?.[0]?.thumb, isVideo: false };
-      }
-      if (media.$type === 'app.bsky.embed.gallery#view') {
-        return { uri: media.items?.[0]?.thumbnail, isVideo: false };
-      }
-      if (media.$type === 'app.bsky.embed.video#view') {
-        return { uri: media.thumbnail, isVideo: true };
+        thumb = media.images?.[0]?.thumb;
+      } else if (media.$type === 'app.bsky.embed.gallery#view') {
+        thumb = media.items?.[0]?.thumbnail;
+      } else if (media.$type === 'app.bsky.embed.video#view') {
+        thumb = media.thumbnail;
+        isVideo = true;
       }
     }
 
-    return null;
+    if (!thumb) return null;
+
+    // Optimization: For images, use 'avatar_thumbnail' (128x128) instead of 'feed_thumbnail' (larger)
+    let optimized: string | undefined;
+    if (!isVideo && thumb.includes('/feed_thumbnail/')) {
+      optimized = thumb.replace('/feed_thumbnail/', '/avatar_thumbnail/');
+    }
+
+    return { original: thumb, optimized, isVideo };
   }, [notification]);
 
   const renderMediaRight = () => {
-    if (!mediaInfo || !mediaInfo.uri) return undefined;
+    if (!mediaInfo || !mediaInfo.original) return undefined;
 
     // Using size="md" (56px) for standard appearance
     const SIZE = 56;
@@ -148,7 +155,10 @@ const NotificationRow = ({ notification }: Props) => {
     return (
       <View style={{ position: 'relative', width: SIZE, height: SIZE }}>
         <List.Image
-          source={{ uri: mediaInfo.uri }}
+          source={(mediaInfo.optimized ? [
+            { uri: mediaInfo.optimized },
+            { uri: mediaInfo.original }
+          ] : { uri: mediaInfo.original }) as ImageSource}
           contentFit="cover"
           size="md"
           variant="rounded"

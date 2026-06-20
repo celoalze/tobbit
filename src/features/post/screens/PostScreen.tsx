@@ -22,7 +22,8 @@ import { FAB } from '@/design/components/buttons';
 import { Header } from '@/design/components/header';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize, fontWeight } from '@/design/tokens/typography';
-import { AppText } from '@/design/components';
+import { AppText, Screen } from '@/design/components';
+import { LoggerService } from '@/core/services/LoggerService';
 
 
 interface PostScreenProps {
@@ -94,7 +95,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
         });
         return response.data.thread;
       } catch (error) {
-        console.error('🔴 Erro ao buscar post:', error);
+        LoggerService.error('🔴 Erro ao buscar post', error);
         throw error;
       }
     },
@@ -223,7 +224,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
       setReplyText('');
       queryClient.invalidateQueries({ queryKey: ['post-thread', uri] });
     } catch (e) {
-      console.error("Reply failed", e);
+      LoggerService.error("Reply failed", e);
     }
   }, [agent, postData, queryClient, replyText, uri]);
 
@@ -232,7 +233,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
   // 1. Initial Loading State (Show Header + Skeletons)
   if (isLoadingPost) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
+      <Screen noPadding>
         <Header
           showBackButton
           borderBottom
@@ -248,14 +249,14 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
             <PostCardSkeleton />
           </View>
         )}
-      </View>
+      </Screen>
     );
   }
 
   // 2. Error State (Show Header + Error Message)
   if (postError || !thread || !('post' in thread)) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
+      <Screen noPadding>
         <Header
           showBackButton
           borderBottom
@@ -265,12 +266,12 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
         {renderWebWrapper(
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', height: '100%' }}>
             <Icon name="warning" size={48} color={theme.colors.error} />
-            <AppText style={{ color: theme.colors.error, marginTop: 16 }}>
+            <AppText style={{ color: theme.colors.error, marginTop: spacing.md }}>
               {postError ? t('post.errorLoadingPost') : t('post.postNotFound')}
             </AppText>
           </View>
         )}
-      </View>
+      </Screen>
     );
   }
 
@@ -327,7 +328,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
     // Handle specific related posts types
     if (item._type === 'related-header') {
       content = (
-        <View style={{ padding: spacing.md, paddingBottom: spacing.sm, marginTop: spacing.lg, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' }}>
+        <View style={{ padding: spacing.md, paddingBottom: spacing.sm, marginTop: spacing.lg, borderTopWidth: 1, borderTopColor: theme.colors.border }}>
           <AppText variant="h3">
             {t('post.relatedPosts')}
           </AppText>
@@ -433,7 +434,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
     >
-      <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
+      <Screen noPadding>
         <Header
           showBackButton
           borderBottom
@@ -481,7 +482,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
             }}
           />
         )}
-      </View>
+      </Screen>
     </KeyboardAvoidingView>
   );
 }

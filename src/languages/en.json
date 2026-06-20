@@ -600,5 +600,13 @@
     "messageOptions": "Message Options",
     "copyText": "Copy text",
     "deleteConfirmDescription": "This will delete the conversation for you. The other participant will still be able to see it."
+  },
+  "emojiPicker": {
+    "searchResults": "Search Results",
+    "frequentlyUsed": "Frequently used",
+    "history": "History",
+    "search": "Search...",
+    "noResults": "No emojis found.",
+    "placeholder": "Pick an emoji..."
   }
 }

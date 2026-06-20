@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '@/core/hooks/useAppTheme';
+import { ImageSource } from 'expo-image';
 import { ProfileList } from '@/features/user';
 import type { SearchFilter } from './FilterBar';
 import { AppBskyActorDefs, AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedRecordWithMedia, AppBskyEmbedGallery } from '@atproto/api';
@@ -112,11 +113,12 @@ const getEmbedPreview = (embed: any) => {
   if (!thumb) return null;
 
   // Optimization: For images, use 'avatar_thumbnail' (128x128) instead of 'feed_thumbnail' (larger)
+  let optimized: string | undefined;
   if (!isVideo && thumb.includes('/feed_thumbnail/')) {
-    // Keeping simple for now as per NotificationRow example logic
+    optimized = thumb.replace('/feed_thumbnail/', '/avatar_thumbnail/');
   }
 
-  return { thumb, isVideo, isGallery };
+  return { original: thumb, optimized, isVideo, isGallery };
 };
 
 
@@ -316,7 +318,10 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
     const rightNode = item.preview ? (
       <View style={{ position: 'relative', width: 56, height: 56 }}>
         <List.Image
-          source={{ uri: item.preview.thumb }}
+          source={(item.preview.optimized ? [
+            { uri: item.preview.optimized },
+            { uri: item.preview.original }
+          ] : { uri: item.preview.original }) as ImageSource}
           size="md"
           variant="rounded"
         />
@@ -369,14 +374,17 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
     // If no preview, fallback/skip (though filter should ensure image/video)
     // For now, render empty view or generic placeholder?
     // Filtering logic in query ensures we mostly have them, but let's be safe.
-    if (!preview?.thumb) {
+    if (!preview?.original) {
       return <View style={{ flex: 1, aspectRatio: 1, backgroundColor: theme.colors.surface }} />;
     }
 
     return (
       <Grids.Item
         variant="cover"
-        source={{ uri: preview.thumb }}
+        source={(preview.optimized ? [
+          { uri: preview.optimized },
+          { uri: preview.original }
+        ] : { uri: preview.original }) as ImageSource}
         recyclingKey={post.uri}
         onPress={() => {
           const postId = extractPostId(post.uri);

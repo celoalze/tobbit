@@ -56,3 +56,7 @@ export * from './sheets';
 
 // Badges
 export * from './badges';
+
+// Emoji Picker
+export * from './emoji-picker';
+

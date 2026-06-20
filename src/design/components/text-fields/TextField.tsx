@@ -93,6 +93,10 @@ export const TextField = forwardRef<RNTextInput, TextFieldProps>(
         const currentLength = value?.length ?? 0;
         const showCount = showCharacterCount && typeof maxLength === 'number';
 
+        const fontScaleMultiplier = theme.fontScaleMultiplier ?? 1;
+        const scaledFontSize = Math.round(fontSize.md * fontScaleMultiplier);
+        const scaledLineHeight = Math.round(scaledFontSize * 1.4);
+
         const contentStyle = useMemo<ViewStyle>(
             () => ({
                 borderColor,
@@ -140,8 +144,8 @@ export const TextField = forwardRef<RNTextInput, TextFieldProps>(
                             styles.input,
                             {
                                 color: theme.colors.textPrimary,
-                                fontSize: fontSize.md,
-                                lineHeight: Math.round(fontSize.md * 1.4),
+                                fontSize: scaledFontSize,
+                                lineHeight: scaledLineHeight,
                             },
                             multiline ? styles.multiline : null,
                             inputStyle,
