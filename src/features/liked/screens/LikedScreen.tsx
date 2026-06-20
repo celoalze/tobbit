@@ -1,11 +1,13 @@
-import React, { useCallback, useState } from "react";
-import { Header } from "@/design/components/header";
-import { useSession } from "@/core/state/session";
-import { Spinner } from "@/design/components/progress";
-import { ProfileFeed } from "@/features/profile/components/ProfileFeed";
-import Composer from "@/features/composer";
-import { AppBskyFeedDefs } from "@atproto/api";
-import { Screen } from "@/design/components/navigation";
+import React, { useCallback, useState } from 'react';
+
+import { AppBskyFeedDefs } from '@atproto/api';
+
+import { useSession } from '@/core/state/session';
+
+import Composer from '@/features/composer';
+import { ProfileFeed } from '@/features/profile/components/ProfileFeed';
+
+import { Header, Screen, Spinner } from '@/design/components';
 
 export const LikedScreen = () => {
   const { session } = useSession();

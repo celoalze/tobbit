@@ -1,17 +1,23 @@
 import React from 'react';
-import { Dimensions, Linking } from 'react-native';
-import { useTheme } from '@/design/theme';
-import { Modal, Portal } from '@/design/components/dialogs';
-import { Button } from '@/design/components/buttons';
-import { IconButton } from '@/design/components/buttons';
-import { useAuthModal } from '@/core/state/auth-modal';
-import { BSKY_APP_BASE, APP_NAME } from '@/core/config';
-import { useRouter } from 'expo-router';
+import { Linking } from 'react-native';
+
 import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Stack } from '@/design/components/lists';
-import { Row } from '@/design/components/lists';
-import { AppText } from '@/design/components/typography/AppText';
+
+import { APP_NAME, BSKY_APP_BASE } from '@/core/config';
+import { useAuthModal } from '@/core/state/auth-modal';
+
+import {
+  AppText,
+  Button,
+  IconButton,
+  Modal,
+  Portal,
+  Row,
+  Stack,
+} from '@/design/components';
+import { useTheme } from '@/design/theme';
 import { spacing } from '@/design/tokens/spacing';
 
 export const LoginModal = () => {

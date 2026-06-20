@@ -1,13 +1,15 @@
-import React, { useCallback } from "react";
-import { Header } from "@/design/components/header";
-import { useSession } from "@/core/state/session";
-import { Spinner } from "@/design/components/progress";
-import { ProfileFeed } from "@/features/profile/components/ProfileFeed";
-import { useAppTheme } from "@/core/hooks/useAppTheme";
-import { Screen } from '@/design/components/navigation';
-import { useLayout } from '@/core/contexts/LayoutContext';
+import React, { useCallback } from 'react';
+
 import { useFocusEffect, useRouter } from 'expo-router';
+
+import { useLayout } from '@/core/contexts/LayoutContext';
+import { useAppTheme } from '@/core/hooks/useAppTheme';
+import { useSession } from '@/core/state/session';
 import { safeGoBack } from '@/core/utils';
+
+import { ProfileFeed } from '@/features/profile/components/ProfileFeed';
+
+import { Header, Screen, Spinner } from '@/design/components';
 
 export const BookmarksScreen = () => {
     const { session } = useSession();

@@ -1,47 +1,61 @@
-import { AppBskyFeedDefs, RichText } from '@atproto/api';
 import React, { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import {
-  View,
-  Modal,
-  useWindowDimensions,
-  Platform,
   Alert,
+  Modal,
+  Platform,
   TouchableOpacity,
+  useWindowDimensions,
+  View,
 } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { useTheme } from '@/design/theme';
-import { IconButton } from '@/design/components/buttons';
-import { Avatar } from '@/design/components/icons';
-import { TouchableRipple } from '@/design/components/buttons';
 
-import { useSession } from '@/core/state/session';
-import type { AppTheme } from '@/design/theme/types';
-import * as ImagePicker from 'expo-image-picker';
+import { AppBskyFeedDefs, RichText } from '@atproto/api';
+import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import UniversalVideoPlayer from '@/core/utils/VideoPlayer';
+import * as ImagePicker from 'expo-image-picker';
 import * as VideoThumbnails from 'expo-video-thumbnails';
+import { useTranslation } from 'react-i18next';
+
+import { uploadBlobWithProgress } from '@/core/api/uploadBlobWithProgress';
 import {
   MAX_IMAGE_SIZE_BYTES,
-  MAX_VIDEO_SIZE_BYTES,
-  MAX_VIDEO_DURATION_MS,
   MAX_POST_IMAGES,
   MAX_POST_VIDEOS,
+  MAX_VIDEO_DURATION_MS,
+  MAX_VIDEO_SIZE_BYTES,
   SUPPORTED_IMAGE_MIME_TYPES,
   SUPPORTED_VIDEO_MIME_TYPES,
 } from '@/core/config';
+import { upsertProfileCache } from '@/core/state/profileCache';
+import { queryClient } from '@/core/state/queryClient';
+import { useSession } from '@/core/state/session';
+import UniversalVideoPlayer from '@/core/utils/VideoPlayer';
 
-import { Stack } from '@/design/components/lists';
-import { Row } from '@/design/components/lists';
-import { AppText } from '@/design/components/typography/AppText';
-import { Button, TextField, EmojiPickerPopover } from '@/design/components';
-import { Icon } from '@/design/components/icons';
+import {
+  AppText,
+  Avatar,
+  Button,
+  EmojiPickerPopover,
+  Icon,
+  IconButton,
+  Row,
+  Stack,
+  TextField,
+  TouchableRipple,
+} from '@/design/components';
+import { useTheme } from '@/design/theme';
+import type { AppTheme } from '@/design/theme/types';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
-import { queryClient } from '@/core/state/queryClient';
-import { upsertProfileCache } from '@/core/state/profileCache';
-import { uploadBlobWithProgress } from '@/core/api/uploadBlobWithProgress';
-import { Draft, fetchDrafts, createDraft, updateDraft, deleteDraft, DraftImage, DraftVideo } from '../services/drafts';
+
+import {
+  createDraft,
+  deleteDraft,
+  Draft,
+  DraftImage,
+  DraftVideo,
+  fetchDrafts,
+  updateDraft,
+} from '../services/drafts';
 
 interface ComposerProps {
   visible: boolean;

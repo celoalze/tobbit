@@ -1,37 +1,56 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-    View,
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
     StyleSheet,
     TextInput,
     TouchableOpacity,
-    KeyboardAvoidingView,
-    Platform,
-    Alert,
+    View,
 } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { FlashList } from '@shopify/flash-list';
 import { useQuery } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { useLayout } from '@/core/contexts/LayoutContext';
+import { useSession } from '@/core/state/session';
+import { isSameDay } from '@/core/utils/format';
+
 import { ProfileDetailsPanel } from '@/features/profile/screens/ProfileDetailsPanel';
 
+import {
+    AppText,
+    Avatar,
+    Button,
+    EmojiPickerPopover,
+    Header,
+    Icon,
+    Menu,
+    MenuItem,
+    Spinner,
+} from '@/design/components';
 import { useTheme } from '@/design/theme';
-import { AppText, Avatar, Icon, Header, Spinner, Button, Menu, MenuItem, EmojiPickerPopover } from '@/design/components';
-import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
+import { spacing } from '@/design/tokens/spacing';
 import { fontSize, fontWeight, lineHeight } from '@/design/tokens/typography';
-import { useSession } from '@/core/state/session';
-import { useConvoMessagesQuery, useSendMessageMutation } from '../hooks/useConvoMessages';
-import { useMarkConvoRead, useAcceptConvoMutation, useLeaveConvoMutation, useMuteConvoMutation } from '../hooks/useConversations';
-import { MessageBubble } from './MessageBubble';
-import { ChatDateDivider } from './ChatDateDivider';
-import { GroupSettings } from './GroupSettings';
+
 import { chatApi } from '../api/chatApi';
-import { isSameDay } from '@/core/utils/format';
-import { GroupAvatarStack } from './GroupAvatarStack';
+import {
+    useAcceptConvoMutation,
+    useLeaveConvoMutation,
+    useMarkConvoRead,
+    useMuteConvoMutation,
+} from '../hooks/useConversations';
+import { useConvoMessagesQuery, useSendMessageMutation } from '../hooks/useConvoMessages';
 import { AddMembersDialog } from './AddMembersDialog';
+import { ChatDateDivider } from './ChatDateDivider';
+import { GroupAvatarStack } from './GroupAvatarStack';
+import { GroupSettings } from './GroupSettings';
 import { InviteLinkDialog } from './InviteLinkDialog';
+import { MessageBubble } from './MessageBubble';
 
 interface ChatRoomProps {
     convoId: string;
