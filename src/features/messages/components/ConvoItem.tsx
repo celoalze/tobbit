@@ -5,8 +5,7 @@ import { View, StyleSheet, Pressable } from 'react-native';
 import { useTheme } from '@/design/theme';
 import { useSession } from '@/core/state/session';
 import { formatRelativeTime } from '@/core/utils/format';
-import { InboxProfileRow } from '@/features/inbox';
-import { Button } from '@/design/components';
+import { Button, InboxStatus } from '@/design/components';
 import { GroupAvatarStack } from './GroupAvatarStack';
 import { useAcceptConvoMutation, useLeaveConvoMutation } from '../hooks/useConversations';
 import { ConvoItemProps } from '../types';
@@ -84,7 +83,7 @@ export function ConvoItem({ convo, isActive, onPress, isRequest = false }: Convo
 
     if (!isRequest) {
         return (
-            <InboxProfileRow
+            <InboxStatus
                 profile={profileToShow as any}
                 onPress={onPress}
                 isActive={isActive}
@@ -98,7 +97,7 @@ export function ConvoItem({ convo, isActive, onPress, isRequest = false }: Convo
 
     return (
         <View style={{ paddingBottom: spacing.sm }}>
-            <InboxProfileRow
+            <InboxStatus
                 profile={profileToShow as any}
                 onPress={onPress}
                 isActive={isActive}

@@ -19,12 +19,10 @@ import { spacing } from '@/design/tokens/spacing';
 import { useRouter } from 'expo-router';
 import PostCardSkeleton from '@/features/post/components/card/PostCardSkeleton';
 import PostCard from '@/features/post/components/card/PostCard';
-import { PostRow } from '@/features/post/components/PostRow';
 import { useReadTracking } from '../hooks/useReadTracking';
 import { extractPostId, getPostPath } from '@/core/config';
-
 import { normalizeFeed } from '@/core/utils/feedLayout';
-import { Stack, AppText } from '@/design/components';
+import { Stack, AppText, InboxStatus } from '@/design/components';
 import { formatTimelineMarker, isSameDay } from '@/core/utils/format';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 
@@ -481,7 +479,7 @@ export function ProfileFeed({
 
         if (variant === 'row') {
             return (
-                <PostRow
+                <InboxStatus
                     profile={author}
                     subtitle={item.subtitle}
                     subtitleIcon={item.subtitleIcon}
@@ -500,7 +498,6 @@ export function ProfileFeed({
                         router.push(`/post/${encodeURIComponent(post.uri)}` as any);
                     }}
                     embed={embed}
-                    style={{ marginBottom: 0 }}
                 />
             );
         }

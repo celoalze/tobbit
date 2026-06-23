@@ -106,7 +106,7 @@ export const ProfileCard = memo(({
                     fallbackIcon="account"
                 />
 
-                <Stack style={{ flex: 1, justifyContent: 'center' }}>
+                <Stack style={{ flex: 1, justifyContent: 'center' }} gap="xxs">
                     <Row align="center" gap="xxs">
                         <AppText variant="body" style={{ fontWeight: 'bold' }} numberOfLines={1}>
                             {user.displayName || user.handle}

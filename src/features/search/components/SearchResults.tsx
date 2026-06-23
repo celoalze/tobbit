@@ -13,7 +13,7 @@ import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
 import { FlashList } from '@shopify/flash-list';
 import { List } from '@/design/components/lists/Lists';
-import { AppText } from '@/design/components';
+import { AppText, InboxStatus } from '@/design/components';
 import { Grids } from '@/design/components/lists';
 import { getProfilesBatched } from '@/core/utils/getProfilesBatched';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
@@ -69,7 +69,7 @@ const hasVideoEmbed = (embed: any): boolean => {
   return false;
 };
 
-// Helper to extract preview data from embed (adapted from PostRow)
+// Helper to extract preview data from embed (adapted from InboxStatus)
 const getEmbedPreview = (embed: any) => {
   if (!embed) return null;
 
@@ -295,62 +295,13 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
     const { post } = item.feedItem;
     const { author } = post;
 
-    const titleNode = (
-      <AppText variant="body" numberOfLines={1}>
-        <AppText style={{ fontWeight: 'bold' }}>{author.displayName || author.handle}</AppText>
-        <AppText style={{ color: theme.colors.textSecondary, fontSize: fontSize.xs }}>   {item.timeString}</AppText>
-      </AppText>
-    );
-
-    const descriptionNode = (
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-        {item.subtitleIcon && (
-          <View style={{ marginRight: 4 }}>
-            <List.Icon name={item.subtitleIcon as any} size={14} color={theme.colors.textSecondary} />
-          </View>
-        )}
-        <AppText variant="captionMuted" numberOfLines={1} style={{ flex: 1 }}>
-          {item.snippet}
-        </AppText>
-      </View>
-    );
-
-    const rightNode = item.preview ? (
-      <View style={{ position: 'relative', width: 56, height: 56 }}>
-        <List.Image
-          source={(item.preview.optimized ? [
-            { uri: item.preview.optimized },
-            { uri: item.preview.original }
-          ] : { uri: item.preview.original }) as ImageSource}
-          size="md"
-          variant="rounded"
-        />
-        {item.preview.isVideo && (
-          <View style={{
-            position: 'absolute',
-            top: 0, bottom: 0, left: 0, right: 0,
-            justifyContent: 'center', alignItems: 'center',
-            backgroundColor: 'rgba(0,0,0,0.3)',
-            borderRadius: 8
-          }}>
-            <List.Icon name="play-circle" size={24} color="#FFFFFF" />
-          </View>
-        )}
-      </View>
-    ) : undefined;
-
     return (
-      <List.Item
-        title={titleNode}
-        description={descriptionNode}
-        left={(
-          <List.Avatar
-            src={author.avatar}
-            name={author.displayName || author.handle}
-            size={48}
-          />
-        )}
-        right={rightNode}
+      <InboxStatus
+        profile={author}
+        subtitle={item.snippet}
+        subtitleIcon={item.subtitleIcon}
+        time={item.timeString}
+        preview={item.preview}
         onPress={() => {
           const postId = extractPostId(post.uri);
           const handle = post.author?.handle;
@@ -361,10 +312,9 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
           router.push(`/post/${encodeURIComponent(post.uri)}` as any);
         }}
         style={{ backgroundColor: 'transparent' }}
-        align="center"
       />
     );
-  }, [router, theme.colors.textSecondary]);
+  }, [router]);
 
   // New Render Item for Grid
   const renderGridItem = useCallback(({ item }: { item: PreparedSearchPost }) => {

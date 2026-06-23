@@ -83,7 +83,7 @@ const ListIcon = ({ size = 24, ...props }: ListIconProps) => {
     );
 };
 
-const ListAvatar = ({ src, name, size = 48 }: ListAvatarProps) => { // Default to 48px to match PostRow/ProfileCard
+const ListAvatar = ({ src, name, size = 48 }: ListAvatarProps) => { // Default to 48px to match InboxStatus/ProfileCard
     return (
         <Avatar uri={src} label={name} size={size} />
     );
@@ -239,8 +239,8 @@ const styles = StyleSheet.create({
         paddingVertical: spacing.xs,
     },
     container: {
-        paddingVertical: spacing.sm, // 16px matched to PostRow
-        paddingHorizontal: spacing.sm, // 16px matched to PostRow
+        paddingVertical: spacing.sm, // 16px matched to InboxStatus
+        paddingHorizontal: spacing.sm, // 16px matched to InboxStatus
         minHeight: 56,
         justifyContent: 'center',
     },
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
         width: '100%',
     },
     left: {
-        marginRight: spacing.sm, // 16px matched to PostRow gap="sm"
+        marginRight: spacing.sm, // 16px matched to InboxStatus gap="sm"
         justifyContent: 'center',
     },
     content: {

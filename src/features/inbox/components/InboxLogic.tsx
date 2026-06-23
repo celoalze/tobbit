@@ -13,11 +13,9 @@ import { useTranslation } from 'react-i18next';
 import { spacing } from '@/design/tokens/spacing';
 import { usePathname, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
-import { InboxProfileRow } from './InboxProfileRow';
 import PostCardSkeleton from '@/features/post/components/card/PostCardSkeleton';
-
 import { normalizeFeed } from '@/core/utils/feedLayout';
-import { Stack, AppText } from '@/design/components';
+import { Stack, AppText, InboxStatus } from '@/design/components';
 import { DEFAULT_INBOX_PREFERENCES } from '@/features/inbox/hooks/useInboxPreferences';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { DEFAULT_PDS, INBOX_API_URL, getProfilePath } from '@/core/config';
@@ -771,7 +769,7 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
         const isUnread = !isSearch && (!lastReadTs || item.indexedAtTs > lastReadTs);
 
         return (
-            <InboxProfileRow
+            <InboxStatus
                 profile={item.activityAuthor}
                 subtitle={item.snippet}
                 subtitleIcon={item.subtitleIcon}

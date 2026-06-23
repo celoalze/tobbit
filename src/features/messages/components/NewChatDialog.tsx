@@ -9,8 +9,7 @@ import {
 import { useDebounce } from 'use-debounce';
 import { useTranslation } from 'react-i18next';
 
-import { Modal, TextField, Avatar, AppText, Icon, Chip, Spinner } from '@/design/components';
-import { InboxProfileRow } from '@/features/inbox';
+import { Modal, TextField, Avatar, AppText, Icon, Chip, Spinner, InboxStatus } from '@/design/components';
 import { useTheme } from '@/design/theme';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
@@ -275,7 +274,7 @@ export function NewChatDialog({ visible, onDismiss }: NewChatDialogProps) {
                         keyExtractor={(item) => item.did}
                         keyboardShouldPersistTaps="handled"
                         renderItem={({ item }) => (
-                            <InboxProfileRow
+                            <InboxStatus
                                 profile={item}
                                 rightElement={
                                     <TouchableOpacity
@@ -311,7 +310,7 @@ export function NewChatDialog({ visible, onDismiss }: NewChatDialogProps) {
                         const inGroupMode = mode === 'group-select-members';
 
                         return (
-                            <InboxProfileRow
+                            <InboxStatus
                                 profile={item}
                                 onPress={() => (inGroupMode ? handleToggleMember(item) : handleSelectUser(item.did))}
                                 rightElement={inGroupMode ? (

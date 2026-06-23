@@ -8,8 +8,7 @@ import {
 import { useDebounce } from 'use-debounce';
 import { useTranslation } from 'react-i18next';
 
-import { Modal, TextField, Avatar, AppText, Icon, Chip, Spinner, Button } from '@/design/components';
-import { InboxProfileRow } from '@/features/inbox';
+import { Modal, TextField, Avatar, AppText, Icon, Chip, Spinner, Button, InboxStatus } from '@/design/components';
 import { useTheme } from '@/design/theme';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
@@ -190,7 +189,7 @@ export function AddMembersDialog({ visible, onDismiss, convoId, existingMembers 
                                     disabled={isExisting}
                                 >
                                     <View style={{ flex: 1, opacity: isExisting ? 0.5 : 1 }}>
-                                        <InboxProfileRow
+                                        <InboxStatus
                                             profile={item}
                                             subtitle={isExisting ? (t('messages.alreadyMember') || 'Already in group') : undefined}
                                         />
