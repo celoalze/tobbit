@@ -237,7 +237,7 @@ export const InboxStatus = React.memo(({
                 </Stack>
 
                 {computedPreview && (
-                    <View style={{ marginLeft: spacing.sm, flexShrink: 0 }}>
+                    <View style={{ flexShrink: 0 }}>
                         <Image
                             source={computedPreview.optimized ? [
                                 { uri: computedPreview.optimized },

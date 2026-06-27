@@ -1,11 +1,13 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Slot, usePathname } from 'expo-router';
+import { View, StyleSheet, Platform } from 'react-native';
+import { Slot, usePathname, useRouter } from 'expo-router';
+import { GestureDetector, Gesture } from 'react-native-gesture-handler';
+import Animated, { SlideInRight, SlideInLeft } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { useLayoutMode } from '@/core/hooks/useLayoutMode';
-import { useLayout } from '@/core/contexts/LayoutContext';
+import { useLayout, type SectionType } from '@/core/contexts/LayoutContext';
 import { Navbar } from '@/layout/navbar/Navbar';
 import { Pane, SectionPane, PagePane, DetailPane } from '@/layout/panes';
 import { classifyRoute, isDetailRoute } from '@/core/utils';
@@ -82,11 +84,13 @@ const DesktopLayoutWithSlot = React.memo(() => {
 DesktopLayoutWithSlot.displayName = 'DesktopLayoutWithSlot';
 
 /**
- * MobileLayoutWithSlot - Stack-based navigation with bottom tabs
+ * MobileLayoutWithSlot - Stack-based navigation with bottom tabs and horizontal swipe gestures
  */
 const MobileLayoutWithSlot = React.memo(() => {
   const { theme } = useAppTheme();
   const pathname = usePathname();
+  const router = useRouter();
+  const { setActiveSection, sectionHistory } = useLayout();
   const normalizedPathname = React.useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
 
   const tabPaths = React.useMemo(() => ['/inbox', '/search', '/messages', '/notifications', '/more', '/you', '/profile', '/@'], []);
@@ -98,11 +102,83 @@ const MobileLayoutWithSlot = React.memo(() => {
         (!isDetailRoute(normalizedPathname) || normalizedPathname.startsWith('/@') || normalizedPathname.startsWith('/profile')));
   }, [normalizedPathname, tabPaths]);
 
+  const TABS = React.useMemo(() => ['/inbox', '/search', '/messages', '/notifications', '/you'], []);
+  const currentTabPath = normalizedPathname === '/' ? '/inbox' : normalizedPathname;
+  const currentTabIndex = TABS.indexOf(currentTabPath);
+  const enableSwipe = isTabsRoute && currentTabIndex !== -1;
+
+  const [currentIdxState, setCurrentIdxState] = React.useState(currentTabIndex !== -1 ? currentTabIndex : 0);
+  const [slideDirection, setSlideDirection] = React.useState<'left' | 'right'>('left');
+
+  // Derive slide direction directly during the render phase to sync animation frames
+  if (currentTabIndex !== -1 && currentTabIndex !== currentIdxState) {
+    setSlideDirection(currentTabIndex > currentIdxState ? 'left' : 'right');
+    setCurrentIdxState(currentTabIndex);
+  }
+
+  const goToTab = React.useCallback((index: number) => {
+    if (index < 0 || index >= TABS.length) return;
+    const tabRoutes: { [key: number]: { key: SectionType, route: string } } = {
+      0: { key: 'inbox', route: '/inbox' },
+      1: { key: 'search', route: '/search' },
+      2: { key: 'messages', route: '/messages' },
+      3: { key: 'notifications', route: '/notifications' },
+      4: { key: 'you', route: '/you' },
+    };
+
+    const target = tabRoutes[index];
+    if (target) {
+      const lastPath = sectionHistory?.[target.key];
+      if (lastPath) {
+        router.replace(lastPath as any);
+      } else {
+        router.replace(target.route as any);
+      }
+      setActiveSection(target.key);
+    }
+  }, [sectionHistory, setActiveSection, router, TABS]);
+
+  const swipeGesture = React.useMemo(() => {
+    return Gesture.Pan()
+      .activeOffsetX([-60, 60])
+      .failOffsetY([-40, 40])
+      .runOnJS(true)
+      .enabled(enableSwipe)
+      .onEnd((event) => {
+        const isHorizontal = Math.abs(event.translationX) > Math.abs(event.translationY) * 1.5;
+        if (!isHorizontal) return;
+
+        if (event.translationX < -60) {
+          // swipe left -> next tab
+          goToTab(currentTabIndex + 1);
+        } else if (event.translationX > 60) {
+          // swipe right -> prev tab
+          goToTab(currentTabIndex - 1);
+        }
+      });
+  }, [enableSwipe, currentTabIndex, goToTab]);
+
+  const slotContent = (
+    <View style={{ flex: 1 }}>
+      <Slot />
+    </View>
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <View style={{ flex: 1 }}>
-        <Slot />
-      </View>
+      {enableSwipe ? (
+        <GestureDetector gesture={swipeGesture}>
+          <Animated.View
+            key={currentTabPath}
+            entering={slideDirection === 'left' ? SlideInRight.duration(200) : SlideInLeft.duration(200)}
+            style={{ flex: 1 }}
+          >
+            {slotContent}
+          </Animated.View>
+        </GestureDetector>
+      ) : (
+        slotContent
+      )}
       {isTabsRoute && <Navbar variant="bottom" />}
     </View>
   );

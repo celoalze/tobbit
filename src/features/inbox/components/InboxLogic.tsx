@@ -123,7 +123,7 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
     const router = useRouter();
     const pathname = usePathname();
     const normalizedPathname = React.useMemo(() => {
-        const rawPath = pathname || (typeof window !== 'undefined' ? window.location.pathname : '');
+        const rawPath = pathname || (Platform.OS === 'web' && typeof window !== 'undefined' && window.location ? window.location.pathname : '');
         const stripped = rawPath.replace(/\/\([^/]+\)/g, '');
         const cleaned = stripped.replace(/^\/+/, '/');
         return cleaned || '/';
@@ -180,7 +180,7 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
     const INBOX_TARGET_UNIQUE = 40;
     const INBOX_SEEN_AUTHORS_LIMIT = 1500;
     const LIVE_REFRESH_INTERVAL_MS = 60000;
-    const isLocalhost = typeof window !== 'undefined'
+    const isLocalhost = Platform.OS === 'web' && typeof window !== 'undefined' && window.location
         && /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(window.location.hostname);
 
     React.useImperativeHandle(ref, () => ({

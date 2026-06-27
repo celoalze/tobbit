@@ -310,7 +310,7 @@ export const ProfileDetailsPanel = ({ profile, isVisible, onClose }: ProfileDeta
             tabs={tabsConfig}
             activeTab={activeTab}
             onChangeTab={setActiveTab}
-            onEditProfile={() => router.push('/profile/edit')}
+            onEditProfile={() => router.push('/settings/edit-profile')}
         />
     ), [
         activeTab,

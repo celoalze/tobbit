@@ -73,7 +73,7 @@ export default function RootLayout() {
                           <ErrorBoundary>
                             <BiometricGuard>
                               {/* Custom Splash Screen */}
-                              {showSplash && <SplashScreen onFinish={handleSplashFinish} />}
+                              {showSplash && <SplashScreen onFinish={handleSplashFinish} minimumDuration={300} />}
                               {/* ResponsiveLayout now renders Slot directly */}
                               <ResponsiveLayout />
                               <ComposerHost />

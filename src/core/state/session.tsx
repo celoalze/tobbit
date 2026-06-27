@@ -338,38 +338,38 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
         }
 
         // Load Read State:
-        // 1. Try Local Storage first (fastest)
-        if (Platform.OS === "web") {
-          try {
-            if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
-              const savedReadState = localStorage.getItem(READ_STATE_STORAGE_KEY);
-              if (savedReadState) {
-                const parsed = JSON.parse(savedReadState);
-                // V2 Migration Check: If no 'channels' or 'globalLastRead', assume it's V1 flat map
-                if (!parsed.channels && !parsed.globalLastRead) {
-                  setReadStateInternal({ channels: parsed });
-                } else {
-                  setReadStateInternal(parsed);
-                }
-                setReadStateVersion((v) => v + 1);
-              }
-            }
-          } catch (e) { /* ignore */ }
-        }
-
-        // 2. Try Repo (Sync)
+        // 1. Try Local Storage first (fastest) on all platforms
         try {
-          const loadedReadState = await loadReadState(agentRef.current);
-          if (loadedReadState && Object.keys(loadedReadState).length > 0) {
-            setReadStateInternal(prev => ({ ...prev, ...loadedReadState }));
-            await StorageService.general.setItem(READ_STATE_STORAGE_KEY, JSON.stringify(loadedReadState));
+          const savedReadState = await StorageService.general.getItem(READ_STATE_STORAGE_KEY);
+          if (savedReadState) {
+            const parsed = JSON.parse(savedReadState);
+            // V2 Migration Check: If no 'channels' or 'globalLastRead', assume it's V1 flat map
+            if (!parsed.channels && !parsed.globalLastRead) {
+              setReadStateInternal({ channels: parsed });
+            } else {
+              setReadStateInternal(parsed);
+            }
             setReadStateVersion((v) => v + 1);
           }
-        } catch (e) {
-          console.warn('Failed to sync read state from repo', e);
-        }
+        } catch (e) { /* ignore */ }
 
-        await flushPendingReadState();
+        // 2. Try Repo (Sync) in background to avoid blocking app startup
+        if (agentRef.current) {
+          void (async () => {
+            try {
+              const loadedReadState = await loadReadState(agentRef.current!);
+              if (loadedReadState && Object.keys(loadedReadState).length > 0) {
+                setReadStateInternal(prev => ({ ...prev, ...loadedReadState }));
+                await StorageService.general.setItem(READ_STATE_STORAGE_KEY, JSON.stringify(loadedReadState));
+                setReadStateVersion((v) => v + 1);
+              }
+            } catch (e) {
+              console.warn('[Session] Failed to sync read state from repo in background', e);
+            }
+          })();
+
+          void flushPendingReadState();
+        }
       }
     } catch (e) {
       console.error("Failed to load session", e);

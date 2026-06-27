@@ -75,8 +75,8 @@ export const ListsScreen = () => {
             key={item.uri}
             onPress={() => {
                 const rkey = item.uri.split('/').pop();
-                const handle = item.creator.handle || 'unknown';
-                router.push(`${getProfilePath(handle)}/lists/${rkey}` as any);
+                const handle = item.creator.handle || item.creator.did || 'unknown';
+                router.push(`/profile/${encodeURIComponent(handle)}/lists/${rkey}` as any);
             }}
         >
             <Row align="center" style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}>

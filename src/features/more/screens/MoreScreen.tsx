@@ -54,18 +54,16 @@ export const MoreScreen: React.FC = () => {
   };
 
   const gotoFollowing = () => {
-    if (session?.handle) {
-      router.push(`${getProfilePath(session.handle)}/following` as any);
-    } else if (session?.did) {
-      router.push(`${getProfilePath(session.did)}/following` as any);
+    const actor = session?.handle || session?.did;
+    if (actor) {
+      router.push(`/profile/${encodeURIComponent(actor)}/following` as any);
     }
   };
 
   const gotoFollowers = () => {
-    if (session?.handle) {
-      router.push(`${getProfilePath(session.handle)}/followers` as any);
-    } else if (session?.did) {
-      router.push(`${getProfilePath(session.did)}/followers` as any);
+    const actor = session?.handle || session?.did;
+    if (actor) {
+      router.push(`/profile/${encodeURIComponent(actor)}/followers` as any);
     }
   };
 
@@ -110,11 +108,11 @@ export const MoreScreen: React.FC = () => {
       <List.Section>
         <List.Subheader style={{ color: theme.colors.textSecondary }}>{t('shortcuts.title')}</List.Subheader>
 
-        <List.Item
+        {/* <List.Item
           title={t('navigation.feeds')}
           left={() => <Icon name="number-symbol" size="md" color={theme.colors.textPrimary} />}
           onPress={() => router.push('/feeds' as any)}
-        />
+        /> */}
         <List.Item
           title={t('navigation.bookmarks')}
           left={() => <Icon name="bookmark" size="md" color={theme.colors.textPrimary} />}
@@ -135,11 +133,11 @@ export const MoreScreen: React.FC = () => {
       {/* Others */}
       <List.Section>
         <List.Subheader style={{ color: theme.colors.textSecondary }}>{t('others.title')}</List.Subheader>
-        <List.Item
+        {/* <List.Item
           title={t('navigation.inviteFriends')}
           left={() => <Icon name="person-add" size="md" color={theme.colors.textPrimary} />}
           onPress={() => router.push('/invite' as any)}
-        />
+        /> */}
         <List.Item
           title={
             <AppText style={{ color: theme.colors.error }}>
