@@ -1,8 +1,8 @@
 import React from 'react';
-import { View, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { Slot, usePathname, useRouter } from 'expo-router';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
-import Animated, { SlideInRight, SlideInLeft } from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { useAppTheme } from '@/core/hooks/useAppTheme';
@@ -91,6 +91,7 @@ const MobileLayoutWithSlot = React.memo(() => {
   const pathname = usePathname();
   const router = useRouter();
   const { setActiveSection, sectionHistory } = useLayout();
+  const { width } = useWindowDimensions();
   const normalizedPathname = React.useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
 
   const tabPaths = React.useMemo(() => ['/inbox', '/search', '/messages', '/notifications', '/more', '/you', '/profile', '/@'], []);
@@ -107,14 +108,27 @@ const MobileLayoutWithSlot = React.memo(() => {
   const currentTabIndex = TABS.indexOf(currentTabPath);
   const enableSwipe = isTabsRoute && currentTabIndex !== -1;
 
-  const [currentIdxState, setCurrentIdxState] = React.useState(currentTabIndex !== -1 ? currentTabIndex : 0);
-  const [slideDirection, setSlideDirection] = React.useState<'left' | 'right'>('left');
+  // Reanimated shared value for translation offset
+  const translateX = useSharedValue(0);
 
-  // Derive slide direction directly during the render phase to sync animation frames
-  if (currentTabIndex !== -1 && currentTabIndex !== currentIdxState) {
-    setSlideDirection(currentTabIndex > currentIdxState ? 'left' : 'right');
-    setCurrentIdxState(currentTabIndex);
+  // Track previous tab index
+  const prevIndexRef = React.useRef(currentTabIndex);
+
+  const shouldAnimate = currentTabIndex !== -1 && prevIndexRef.current !== -1 && currentTabIndex !== prevIndexRef.current;
+
+  // Synchronously position offscreen during render to prevent visual flashing
+  if (shouldAnimate) {
+    const isMovingLeft = currentTabIndex > prevIndexRef.current;
+    translateX.value = isMovingLeft ? width : -width;
   }
+
+  // Trigger smooth transition to center
+  React.useEffect(() => {
+    if (shouldAnimate) {
+      translateX.value = withTiming(0, { duration: 200 });
+    }
+    prevIndexRef.current = currentTabIndex;
+  }, [currentTabIndex, width, shouldAnimate]);
 
   const goToTab = React.useCallback((index: number) => {
     if (index < 0 || index >= TABS.length) return;
@@ -158,6 +172,10 @@ const MobileLayoutWithSlot = React.memo(() => {
       });
   }, [enableSwipe, currentTabIndex, goToTab]);
 
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
+
   const slotContent = (
     <View style={{ flex: 1 }}>
       <Slot />
@@ -168,11 +186,7 @@ const MobileLayoutWithSlot = React.memo(() => {
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       {enableSwipe ? (
         <GestureDetector gesture={swipeGesture}>
-          <Animated.View
-            key={currentTabPath}
-            entering={slideDirection === 'left' ? SlideInRight.duration(200) : SlideInLeft.duration(200)}
-            style={{ flex: 1 }}
-          >
+          <Animated.View style={[{ flex: 1 }, animatedStyle]}>
             {slotContent}
           </Animated.View>
         </GestureDetector>

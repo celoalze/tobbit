@@ -3,6 +3,7 @@ import { useFonts } from "expo-font";
 import { useRouter, useSegments } from "expo-router";
 import * as ExpoSplashScreen from "expo-splash-screen";
 import React, { useEffect, useState } from "react";
+import { ObserveRoot, useObserve, Observe } from "expo-observe";
 import { I18nextProvider } from "react-i18next";
 import { useColorScheme } from "react-native";
 import { Platform } from "react-native";
@@ -29,9 +30,16 @@ import { ComposerHost } from "@/features/composer";
 // Prevent the splash screen from auto hiding while we load resources.
 ExpoSplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootLayout() {
   const colorScheme = useColorScheme();
   const [showSplash, setShowSplash] = useState(true);
+  const { markInteractive } = useObserve();
+
+  useEffect(() => {
+    if (__DEV__) {
+      Observe.configure({ dispatchInDebug: true });
+    }
+  }, []);
 
   const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
@@ -56,6 +64,7 @@ export default function RootLayout() {
 
   const handleSplashFinish = () => {
     setShowSplash(false);
+    markInteractive();
   };
 
   return (
@@ -130,3 +139,5 @@ function AuthGuard() {
   // This component doesn't render anything, just handles redirects
   return null;
 }
+
+export default ObserveRoot.wrap(RootLayout);

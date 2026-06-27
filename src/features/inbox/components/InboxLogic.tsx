@@ -11,8 +11,7 @@ import { AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExt
 import { useTheme } from '@/design/theme';
 import { useTranslation } from 'react-i18next';
 import { spacing } from '@/design/tokens/spacing';
-import { usePathname, useRouter } from 'expo-router';
-import { useIsFocused } from '@react-navigation/native';
+import { usePathname, useRouter, useNavigation } from 'expo-router';
 import PostCardSkeleton from '@/features/post/components/card/PostCardSkeleton';
 import { normalizeFeed } from '@/core/utils/feedLayout';
 import { Stack, AppText, InboxStatus } from '@/design/components';
@@ -117,7 +116,17 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
     } = props;
 
     const { agent, api, session, readState, readStateVersion, setReadState, markAllAsRead, markReadForAuthors } = useSession();
-    const isFocused = useIsFocused();
+    const navigation = useNavigation();
+    const [isFocused, setIsFocused] = useState(true);
+
+    useEffect(() => {
+        const unsubscribeFocus = navigation.addListener('focus', () => setIsFocused(true));
+        const unsubscribeBlur = navigation.addListener('blur', () => setIsFocused(false));
+        return () => {
+            unsubscribeFocus();
+            unsubscribeBlur();
+        };
+    }, [navigation]);
     const theme = useTheme();
     const { t } = useTranslation();
     const router = useRouter();

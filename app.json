@@ -7,12 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "tobbit",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#000000"
-    },
+
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
@@ -25,7 +20,6 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#000000"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": true,
       "permissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -52,6 +46,14 @@
         {
           "photosPermission": "Allow Tobbit to access your photos to save images and videos.",
           "saveAlbumPermission": "Allow Tobbit to create albums and store media in your photo library."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#000000"
         }
       ]
     ],
