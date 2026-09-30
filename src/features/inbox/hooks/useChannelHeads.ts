@@ -7,18 +7,10 @@ import { upsertProfileCache } from '@/core/state/profileCache';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { loadLatestHeads, saveLatestHeads } from '@/core/state/latestCache';
 import { channelLimiter as limiter, fetchFollowsDids } from '@/features/inbox/api/channelApi';
+import { activityAuthorDid, effectiveTimeMs as getEffectiveTimeMs } from '@/features/inbox/utils/inboxStore';
 
 const HEAD_LIMIT = 1;
-
-function getEffectiveTimeMs(item: AppBskyFeedDefs.FeedViewPost): number {
-  const reason = item?.reason as any;
-  if (reason?.indexedAt) {
-    const t = Date.parse(reason.indexedAt);
-    if (Number.isFinite(t)) return t;
-  }
-  const t = Date.parse(item?.post?.indexedAt ?? '');
-  return Number.isFinite(t) ? t : 0;
-}
+const HEAD_CHUNK = 25;
 
 async function fetchHeadForDid(
   agent: BskyAgent,
@@ -85,24 +77,42 @@ export function useChannelHeads(opts?: { enabled?: boolean }) {
           });
         });
       }
-      const results = await Promise.all(dids.map((did) => fetchHeadForDid(agent!, did)));
+      // Streaming por chunks: cada lote de heads já entra no liveItems —
+      // TTI cai de ~30s (300 follows) para o primeiro lote (~2-3s).
       const map = new Map<string, AppBskyFeedDefs.FeedViewPost>();
-      const now = Date.now();
-      void now;
-      results.forEach((item, i) => {
-        if (!item) return;
-        const did = dids[i];
-        map.set(did, item);
-        // Pre-popula caches para navegação instantânea (padrão já usado no InboxLogic)
-        try {
-          upsertProfileCache((item as any)?.post?.author);
-          const uri = (item as any)?.post?.uri;
-          if (uri) {
-            queryClient.setQueryData(queryKeys.feedAuthor(did), (old: any) => old ?? { pages: [{ feed: [item] }] });
-          }
-        } catch { /* noop */ }
-      });
-      // Merge com live updates que chegaram durante bootstrap
+      for (let i = 0; i < dids.length; i += HEAD_CHUNK) {
+        const slice = dids.slice(i, i + HEAD_CHUNK);
+        const results = await Promise.all(slice.map((did) => fetchHeadForDid(agent!, did)));
+        let chunkChanged = false;
+        const chunk = new Map<string, AppBskyFeedDefs.FeedViewPost>();
+        results.forEach((item, j) => {
+          if (!item) return;
+          const did = slice[j];
+          const keyDid = activityAuthorDid(item) ?? did;
+          map.set(keyDid, item);
+          chunk.set(keyDid, item);
+          chunkChanged = true;
+          // Pre-popula caches para navegação instantânea (padrão já usado no InboxLogic)
+          try {
+            upsertProfileCache((item as any)?.post?.author);
+            const uri = (item as any)?.post?.uri;
+            if (uri) {
+              queryClient.setQueryData(queryKeys.feedAuthor(did), (old: any) => old ?? { pages: [{ feed: [item] }] });
+            }
+          } catch { /* noop */ }
+        });
+        if (chunkChanged) {
+          setLiveItems((prev) => {
+            const next = new Map(prev);
+            for (const [did, item] of chunk) {
+              const cur = next.get(did);
+              if (!cur || getEffectiveTimeMs(item) > getEffectiveTimeMs(cur)) next.set(did, item);
+            }
+            return next;
+          });
+        }
+      }
+      // Reconciliação final: live (poll/persistido) mais novo que bootstrap vence.
       setLiveItems((prev) => {
         const next = new Map(map);
         for (const [did, live] of prev) {
@@ -119,7 +129,8 @@ export function useChannelHeads(opts?: { enabled?: boolean }) {
     gcTime: 1000 * 60 * 30,
   });
 
-  // 3) mergeTimelinePage — chamado pelo poll leve (timeline página 1)
+  // 3) mergeTimelinePage — chamado pelo poll leve (timeline página 1).
+  // Semântica idêntica ao InboxStore (canal = repostador se repost).
   const mergeTimelinePage = useCallback(
     (feed: AppBskyFeedDefs.FeedViewPost[]) => {
       if (!feed?.length) return false;
@@ -127,11 +138,8 @@ export function useChannelHeads(opts?: { enabled?: boolean }) {
       setLiveItems((prev) => {
         const next = new Map(prev);
         for (const item of feed) {
-          const post = (item as any)?.post;
-          if (!post?.author?.did) continue;
-          const reason = (item as any)?.reason as any;
-          const isRepost = !!reason?.by;
-          const did = isRepost ? reason.by.did : post.author.did;
+          const did = activityAuthorDid(item);
+          if (!did) continue;
           const cur = next.get(did);
           if (!cur || getEffectiveTimeMs(item) > getEffectiveTimeMs(cur)) {
             next.set(did, item);
@@ -180,6 +188,12 @@ export function useChannelHeads(opts?: { enabled?: boolean }) {
     }, [followsQuery, headsQuery]),
     mergeTimelinePage,
     followsCount: followsQuery.data?.length ?? 0,
+    /** Mapa completo do último bootstrap (para reconciliar unfollows). */
+    headsMap: (headsQuery.data ?? null) as Map<string, AppBskyFeedDefs.FeedViewPost> | null,
+    /** follows já resolveu (mesmo com erro) — base para CTA de 0 follows. */
+    followsSettled: followsQuery.isFetched,
+    /** bootstrap de heads concluído (map completo disponível). */
+    bootstrapDone: headsQuery.isFetched,
     error: followsQuery.error ?? headsQuery.error,
   };
 }

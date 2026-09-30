@@ -7,7 +7,7 @@ import { BlueskyAdapter } from "@/core/api/adapters/BlueskyAdapter";
 // Defer loading SecureStore to avoid touching `window` on web/SSR
 const SecureStore: any = Platform.OS !== "web" ? require("expo-secure-store") : null;
 
-import { loadReadState, loadReadStateRecord, ReadState, saveReadState } from "@core/sync/readState";
+import { loadReadState, loadReadStateRecord, loadReadStateGlobal, ReadState, saveReadState } from "@core/sync/readState";
 import { DEFAULT_PDS, PUBLIC_PDS, PLC_URL, getOAuthEndpoints } from "@core/config";
 import { useDebouncedCallback } from "use-debounce";
 import { queryClient } from "./queryClient";
@@ -408,8 +408,10 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
       if (syncInFlightRef.current) return;
       syncInFlightRef.current = true;
       try {
-        const { state, updatedAt } = await loadReadStateRecord(agent);
-        const remoteTs = updatedAt ? Date.parse(updatedAt) : 0;
+        // Barato primeiro: 1 req no global. Shards (4 reqs) só se o remoto
+        // for mais novo que o último visto E que a última mudança local.
+        const global = await loadReadStateGlobal(agent);
+        const remoteTs = global.updatedAt ? Date.parse(global.updatedAt) : 0;
         if (!remoteTs || Number.isNaN(remoteTs)) {
           syncInFlightRef.current = false;
           return;
@@ -424,10 +426,13 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
           return;
         }
 
+        const { state } = await loadReadStateRecord(agent);
         lastRemoteReadStateAtRef.current = remoteTs;
         setReadStateInternal((prev) => ({ ...prev, ...state }));
         setReadStateVersion((v) => v + 1);
-        queryClient.invalidateQueries({ queryKey: ['feed'] });
+        // Sem invalidate(['feed']): dots de unread derivam do contexto (já
+        // re-renderiza via version bump); invalidar tudo causava refetch storm
+        // de timelines/author feeds a cada sync. Posts novos chegam via live poll.
       } catch (e) {
         console.warn('[ReadState] Periodic sync failed', e);
       } finally {
@@ -439,7 +444,8 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
 
     const start = () => {
       if (intervalId) return;
-      intervalId = setInterval(syncReadState, 20000);
+      // 60s (era 20s × 5 records = ~1300 req/5min só de readState).
+      intervalId = setInterval(syncReadState, 60000);
       syncReadState();
     };
 

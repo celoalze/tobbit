@@ -66,6 +66,29 @@ export const loadReadState = async (agent: BskyAgent): Promise<ReadState> => {
   return state;
 };
 
+/**
+ * Leitura leve: só o record global (1 req). Usado pelo poll periódico para
+ * decidir SE vale buscar os 4 shards — antes eram 5 reqs a cada 20s
+ * (~1300 req/5min só de readState). Agora ~1-5 req/min.
+ */
+export const loadReadStateGlobal = async (
+  agent: BskyAgent,
+): Promise<{ globalLastRead?: string; updatedAt?: string }> => {
+  try {
+    const raw = await getRecordSafe(agent, GLOBAL_RKEY);
+    if (raw && typeof raw === 'object') {
+      return {
+        globalLastRead: (raw as any)?.globalLastRead as string | undefined,
+        updatedAt: (raw as any)?.updatedAt as string | undefined,
+      };
+    }
+    return {};
+  } catch (error) {
+    LoggerService.error('Failed to load read state global:', error);
+    return {};
+  }
+};
+
 export const loadReadStateRecord = async (
   agent: BskyAgent
 ): Promise<{ state: ReadState; updatedAt?: string }> => {
