@@ -31,7 +31,9 @@ export function IconButton({
     const theme = useTheme();
 
     const color = iconColor || theme.colors.textPrimary;
-    const hitboxSize = size + theme.spacing.sm; // Add padding around icon
+    // WCAG 2.5.8: alvo mínimo 44px (crítico em devices fracos/touch impreciso).
+    // Centralizado aqui — todos os IconButtons do app herdam.
+    const hitboxSize = Math.max(44, size + theme.spacing.sm); // Add padding around icon
 
     return (
         <Pressable

@@ -482,6 +482,7 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
         icon="dismiss"
         size={24}
         onPress={onClose}
+        accessibilityLabel={t('common.close') || 'Close'}
       />
         <AppText variant="h3">{t('composer.newPost')}</AppText>
       </Row>
@@ -661,14 +662,14 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
 
         <Row align="center" justify="space-between">
           <Row gap="xs">
-            <IconButton icon="image" size={24} onPress={pickMedia} />
-            <IconButton icon="camera" size={24} onPress={() => { }} />
+            <IconButton icon="image" size={24} onPress={pickMedia} accessibilityLabel={t('composer.addImage') || 'Add image'} />
+            <IconButton icon="camera" size={24} onPress={() => { }} accessibilityLabel={t('composer.takePhoto') || 'Take photo'} />
             <EmojiPickerPopover
               visible={emojiPickerVisible}
               onDismiss={() => setEmojiPickerVisible(false)}
               onEmojiSelect={(emoji) => setText((prev) => prev + emoji)}
               anchor={
-                <IconButton icon="emoji" size={24} onPress={() => setEmojiPickerVisible(true)} />
+                <IconButton icon="emoji" size={24} onPress={() => setEmojiPickerVisible(true)} accessibilityLabel={t('composer.addEmoji') || 'Add emoji'} />
               }
             />
           </Row>
@@ -757,7 +758,7 @@ const Composer = ({ visible, onClose, replyTo, quote, onPost }: ComposerProps) =
           }}>
             <Row align="center" justify="space-between" style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderBottomWidth: 1, borderBottomColor: theme.colors.outline }}>
               <AppText variant="h3">{t('composer.drafts')}</AppText>
-              <IconButton icon="dismiss" size={22} onPress={() => setDraftsVisible(false)} />
+              <IconButton icon="dismiss" size={22} onPress={() => setDraftsVisible(false)} accessibilityLabel={t('common.close') || 'Close'} />
             </Row>
 
             <Stack style={{ padding: spacing.md }} gap="sm">

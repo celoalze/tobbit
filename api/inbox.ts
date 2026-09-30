@@ -47,6 +47,30 @@ const isSupportedFeedItem = (item: FeedItem, hideReposts: boolean): boolean => {
     return isSupportedPostView(item.post);
 };
 
+/**
+ * O BFF faz fetch no pdsUrl enviado pelo client — sem guarda, vira proxy
+ * aberto (SSRF: file://, localhost, metadata cloud 169.254.x). Só PDS
+ * públicos https, sem host privado/link-local.
+ */
+export function isAllowedPdsUrl(raw: unknown): boolean {
+    if (typeof raw !== 'string' || raw.length > 256) return false;
+    let url: URL;
+    try {
+        url = new URL(raw);
+    } catch {
+        return false;
+    }
+    if (url.protocol !== 'https:') return false;
+    const host = url.hostname.toLowerCase();
+    if (host === 'localhost' || host.endsWith('.localhost')) return false;
+    if (host === '[::1]' || host === '::1') return false;
+    if (/^127\./.test(host) || /^0\./.test(host)) return false;
+    if (/^10\./.test(host) || /^192\.168\./.test(host)) return false;
+    if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return false;
+    if (/^169\.254\./.test(host) || /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host)) return false;
+    return true;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.method !== 'POST') {
         res.status(405).json({ error: 'Method not allowed' });
@@ -66,6 +90,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (!accessJwt || !pdsUrl) {
         res.status(400).json({ error: 'Missing accessJwt or pdsUrl' });
+        return;
+    }
+
+    if (!isAllowedPdsUrl(pdsUrl)) {
+        res.status(400).json({ error: 'Invalid pdsUrl' });
         return;
     }
 

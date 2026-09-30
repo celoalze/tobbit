@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { Slot, usePathname, useRouter } from 'expo-router';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, useReducedMotion } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { useAppTheme } from '@/core/hooks/useAppTheme';
@@ -111,8 +111,9 @@ const MobileLayoutWithSlot = React.memo(() => {
     const currentTabIndex = TABS.indexOf(currentTabPath);
   const enableSwipe = isTabsRoute && currentTabIndex !== -1;
 
-  // Reanimated shared value for translation offset
-  const translateX = useSharedValue(0);
+    // Reanimated shared value for translation offset
+    const translateX = useSharedValue(0);
+    const reduceMotion = useReducedMotion();
 
   // Track previous tab index
   const prevIndexRef = React.useRef(currentTabIndex);
@@ -125,13 +126,13 @@ const MobileLayoutWithSlot = React.memo(() => {
     translateX.value = isMovingLeft ? width : -width;
   }
 
-  // Trigger smooth transition to center
-  React.useEffect(() => {
-    if (shouldAnimate) {
-      translateX.value = withTiming(0, { duration: 200 });
-    }
-    prevIndexRef.current = currentTabIndex;
-  }, [currentTabIndex, width, shouldAnimate]);
+    // Trigger smooth transition to center (instantâneo com reduced motion)
+    React.useEffect(() => {
+        if (shouldAnimate) {
+            translateX.value = withTiming(0, { duration: reduceMotion ? 0 : 200 });
+        }
+        prevIndexRef.current = currentTabIndex;
+    }, [currentTabIndex, width, shouldAnimate, reduceMotion, translateX]);
 
     const goToTab = React.useCallback((index: number) => {
         const target = TAB_SECTIONS[index];

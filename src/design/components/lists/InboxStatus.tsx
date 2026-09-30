@@ -93,6 +93,7 @@ export interface InboxStatusProps {
     size?: 'sm' | 'md';
     boldTitle?: boolean;
     avatarSize?: number;
+    accessibilityLabel?: string;
 }
 
 export const InboxStatus = React.memo(({
@@ -113,6 +114,7 @@ export const InboxStatus = React.memo(({
     size,
     boldTitle,
     avatarSize = 48,
+    accessibilityLabel,
 }: InboxStatusProps) => {
     const theme = useTheme();
 
@@ -139,6 +141,13 @@ export const InboxStatus = React.memo(({
             onPress={onPress}
             activeOpacity={0.7}
             disabled={!onPress}
+            accessibilityLabel={
+                accessibilityLabel ??
+                `${profile?.displayName || profile?.handle || ''}${
+                    typeof subtitle === 'string' && subtitle ? `, ${subtitle}` : ''
+                }${time ? `, ${time}` : ''}`
+            }
+            accessibilityRole="button"
             style={[
                 {
                     paddingHorizontal: spacing.sm,

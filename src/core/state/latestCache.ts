@@ -1,7 +1,9 @@
 import { StorageService } from '@/core/services/StorageService';
 
 const LATEST_KEY_PREFIX = 'tobbit_latest_v1';
-const MAX_ENTRIES = 1000;
+// 250 heads × snapshot já cobre 2-3x o inbox real; acima disso o parse no
+// boot e o AsyncStorage (teto ~6MB em Android fraco) degradam o startup.
+const MAX_ENTRIES = 250;
 
 export type PersistedHead = {
   uri: string;

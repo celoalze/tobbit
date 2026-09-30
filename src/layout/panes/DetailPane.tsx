@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, Platform, Animated } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { Pane } from './Pane';
 import { useAppTheme } from '@/core/hooks/useAppTheme';
@@ -38,11 +39,17 @@ export const DetailPane = React.memo<DetailPaneProps>(({
 }) => {
     const { theme } = useAppTheme();
 
-    // Slide-in animation
+    // Slide-in animation (pulada com reduced motion — acessibilidade)
     const slideAnim = React.useRef(new Animated.Value(width)).current;
     const [isAnimating, setIsAnimating] = React.useState(true);
+    const reduceMotion = useReducedMotion();
 
     React.useEffect(() => {
+        if (reduceMotion) {
+            slideAnim.setValue(0);
+            setIsAnimating(false);
+            return;
+        }
         setIsAnimating(true);
         Animated.timing(slideAnim, {
             toValue: 0,
@@ -51,7 +58,7 @@ export const DetailPane = React.memo<DetailPaneProps>(({
         }).start(() => {
             setIsAnimating(false);
         });
-    }, [slideAnim, width]);
+    }, [slideAnim, width, reduceMotion]);
 
     return (
         <Animated.View

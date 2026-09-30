@@ -107,12 +107,14 @@ export const ListsScreen = () => {
                                 size={20}
                                 disabled={index === 0}
                                 onPress={() => handleReorder(item.uri, 'up')}
+                                accessibilityLabel={t('lists.moveUp') || 'Move up'}
                             />
                             <IconButton
                                 icon="arrow-down"
                                 size={20}
                                 disabled={!pinnedLists || index === ((pinnedLists as any[]).length - 1)}
                                 onPress={() => handleReorder(item.uri, 'down')}
+                                accessibilityLabel={t('lists.moveDown') || 'Move down'}
                             />
                         </>
                     )}
@@ -120,6 +122,7 @@ export const ListsScreen = () => {
                         icon={isPinned ? "pin" : "pin-off"}
                         size={20}
                         onPress={() => togglePin.mutate(item.uri)}
+                        accessibilityLabel={isPinned ? (t('lists.unpin') || 'Unpin') : (t('lists.pin') || 'Pin')}
                     />
                 </Row>
             </Row>
