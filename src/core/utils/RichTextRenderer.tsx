@@ -12,11 +12,14 @@ interface RichTextRendererProps {
     style?: TextStyle;
     numberOfLines?: number;
     extraText?: React.ReactNode;
+    /** Cor dos links/menções/tags. Default: theme.colors.primary */
+    linkColor?: string;
 }
 
-export const RichTextRenderer = ({ text, facets, style, numberOfLines, extraText }: RichTextRendererProps) => {
+export const RichTextRenderer = ({ text, facets, style, numberOfLines, extraText, linkColor }: RichTextRendererProps) => {
     const theme = useTheme();
     const router = useRouter();
+    const linkStyle = { color: linkColor ?? theme.colors.primary };
 
     const segments = useMemo(() => {
         const rt = new AtProtoRichText({ text, facets });
@@ -31,7 +34,7 @@ export const RichTextRenderer = ({ text, facets, style, numberOfLines, extraText
                     return (
                         <Text
                             key={index}
-                            style={{ color: theme.colors.primary }}
+                            style={linkStyle}
                             allowFontScaling={false}
                             onPress={() => {
                                 if (segment.link?.uri) {
@@ -46,7 +49,7 @@ export const RichTextRenderer = ({ text, facets, style, numberOfLines, extraText
                     return (
                         <Text
                             key={index}
-                            style={{ color: theme.colors.primary }}
+                            style={linkStyle}
                             allowFontScaling={false}
                             onPress={() => {
                                 if (segment.mention?.did) {
@@ -65,7 +68,7 @@ export const RichTextRenderer = ({ text, facets, style, numberOfLines, extraText
                     return (
                         <Text
                             key={index}
-                            style={{ color: theme.colors.primary }}
+                            style={linkStyle}
                             allowFontScaling={false}
                             onPress={() => {
                                 if (segment.tag?.tag) {

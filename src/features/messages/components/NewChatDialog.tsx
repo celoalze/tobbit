@@ -6,6 +6,7 @@ import {
     StyleSheet,
     ScrollView,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useDebounce } from 'use-debounce';
 import { useTranslation } from 'react-i18next';
 
@@ -301,10 +302,11 @@ export function NewChatDialog({ visible, onDismiss }: NewChatDialogProps) {
                     <Spinner size="small" />
                 </View>
             ) : (
-                <FlatList
+                <FlashList
                     data={dataToShow}
                     keyExtractor={(item) => item.did}
                     keyboardShouldPersistTaps="handled"
+                    drawDistance={600}
                     renderItem={({ item }) => {
                         const isSelected = selectedMembers.some((m) => m.did === item.did);
                         const inGroupMode = mode === 'group-select-members';

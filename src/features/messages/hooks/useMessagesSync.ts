@@ -33,7 +33,7 @@ export function useMessagesSync() {
     const isAppActive = appState === 'active';
     const pollInterval = isAppActive && agent ? (activeConvoId ? 5000 : 15000) : null;
 
-    // Fetch initial rev (cursor) if not set yet
+    // Fetch initial rev (cursor) if not set yet — with retry, senão o poll nunca inicia
     useEffect(() => {
         if (!agent || !session) {
             latestRev.current = undefined;
@@ -41,6 +41,7 @@ export function useMessagesSync() {
         }
 
         let isMounted = true;
+        let retries = 0;
         async function fetchInitialCursor() {
             try {
                 const data = await chatApi.getLog(agent, {});
@@ -48,7 +49,16 @@ export function useMessagesSync() {
                     latestRev.current = data.cursor;
                 }
             } catch (err) {
-                console.error('[MessagesSync] Failed to fetch initial cursor:', err);
+                if (!isMounted) return;
+                retries += 1;
+                if (retries <= 3) {
+                    // backoff 2s/4s/8s
+                    setTimeout(() => {
+                        if (isMounted && latestRev.current === undefined) fetchInitialCursor();
+                    }, 2000 * retries);
+                } else {
+                    console.error('[MessagesSync] Failed to fetch initial cursor:', err);
+                }
             }
         }
 
@@ -81,7 +91,9 @@ export function useMessagesSync() {
                     let shouldUpdateConvosList = false;
                     let shouldUpdateUnreadCount = false;
                     let shouldUpdateRequestsList = false;
+                    let shouldUpdateConvoDetails = false;
                     const affectedConvoIds = new Set<string>();
+                    const insertedMessageIds = new Set<string>();
 
                     for (const ev of response.logs) {
                         const evAny = ev as any;
@@ -90,7 +102,7 @@ export function useMessagesSync() {
                         }
 
                         const type = evAny.$type || '';
-                        
+
                         if (type.includes('logCreateMessage')) {
                             const createEv = ev as any;
                             shouldUpdateConvosList = true;
@@ -100,6 +112,7 @@ export function useMessagesSync() {
 
                                 // Append message directly into thread cache to show it instantly
                                 if (createEv.message) {
+                                    insertedMessageIds.add(`${createEv.convoId}:${createEv.message.id}`);
                                     queryClient.setQueryData(
                                         ['messages', 'convo', createEv.convoId],
                                         (old: any) => {
@@ -137,11 +150,38 @@ export function useMessagesSync() {
                             }
                         } else if (
                             type.includes('logAccept') ||
-                            type.includes('logLeave')
+                            type.includes('logLeave') ||
+                            type.includes('logBeginConvo')
                         ) {
                             shouldUpdateConvosList = true;
                             shouldUpdateUnreadCount = true;
                             shouldUpdateRequestsList = true;
+                        } else if (
+                            type.includes('logMuteConvo') ||
+                            type.includes('logUnmuteConvo') ||
+                            type.includes('logLockConvo') ||
+                            type.includes('logUnlockConvo') ||
+                            type.includes('logAddMember') ||
+                            type.includes('logRemoveMember') ||
+                            type.includes('logMemberJoin') ||
+                            type.includes('logMemberLeave') ||
+                            type.includes('logEditGroup') ||
+                            type.includes('JoinLink') ||
+                            type.includes('JoinRequest')
+                        ) {
+                            // Mudanças de grupo/mute/join-link/requests: atualiza lista + detalhes
+                            shouldUpdateConvosList = true;
+                            shouldUpdateUnreadCount = true;
+                            shouldUpdateRequestsList = true;
+                            shouldUpdateConvoDetails = true;
+                            const convoId = evAny.convoId;
+                            if (convoId) affectedConvoIds.add(convoId);
+                        } else if (
+                            type.includes('logAddReaction') ||
+                            type.includes('logRemoveReaction')
+                        ) {
+                            const convoId = evAny.convoId;
+                            if (convoId) affectedConvoIds.add(convoId);
                         }
                     }
 
@@ -158,8 +198,25 @@ export function useMessagesSync() {
                     if (shouldUpdateRequestsList) {
                         queryClient.invalidateQueries({ queryKey: ['messages', 'requests'] });
                     }
+                    if (shouldUpdateConvoDetails) {
+                        queryClient.invalidateQueries({ queryKey: ['messages', 'convo-details'] });
+                        queryClient.invalidateQueries({ queryKey: ['messages', 'convo-members'] });
+                    }
                     affectedConvoIds.forEach((convoId) => {
-                        queryClient.invalidateQueries({ queryKey: ['messages', 'convo', convoId] });
+                        // Pula refetch do thread quando já inserimos a mensagem via cache —
+                        // evita flicker/substituição do optimistic insert
+                        const needsThreadRefetch = (() => {
+                            for (const key of insertedMessageIds) {
+                                if (key.startsWith(`${convoId}:`)) return false;
+                            }
+                            return true;
+                        })();
+                        if (needsThreadRefetch) {
+                            queryClient.invalidateQueries({ queryKey: ['messages', 'convo', convoId] });
+                        } else {
+                            // Só garante header/unread frescos; thread já está atualizado
+                            queryClient.invalidateQueries({ queryKey: ['messages', 'convo', convoId], refetchType: 'none' });
+                        }
                     });
                 }
             } catch (err) {

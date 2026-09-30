@@ -14,6 +14,9 @@ import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { upsertProfileCache } from '@/core/state/profileCache';
 import { useUnreadCountsQuery } from '@/features/messages/hooks/useConversations';
 import { isDetailRoute } from '@/core/utils';
+import { TAB_SECTIONS } from '@/layout/sections';
+import { queryKeys } from '@/core/state/queryKeys';
+import { fetchFollowsDids } from '@/features/inbox/api/channelApi';
 
 import { AppText } from '@/design/components/typography/AppText';
 import { Row } from '@/design/components/lists';
@@ -183,19 +186,14 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
         }
 
         if (key === 'inbox') {
-            if (!agent?.session) return;
-            queryClient.prefetchInfiniteQuery({
-                queryKey: ['feed', 'timeline', undefined, undefined, undefined, undefined, agent?.session?.did, undefined],
-                queryFn: async ({ pageParam }) => {
-                    const res = await agent.getTimeline({
-                        limit: pageParam ? 15 : 20,
-                        cursor: pageParam as string | undefined,
-                    });
-                    if (!res.success) throw new Error('Failed to fetch timeline');
-                    return { feed: normalizeFeed(filterFeedItemsForApp(res.data.feed)), cursor: res.data.cursor };
-                },
-                initialPageParam: undefined as string | undefined,
-                staleTime: 1000 * 60,
+            // Aquece o bootstrap RSS (follows → heads). Antes fazia prefetch de
+            // getTimeline numa queryKey que nada lia (cache morto + request à toa).
+            if (!agent || !session?.did) return;
+            const ownerDid = session.did;
+            queryClient.prefetchQuery({
+                queryKey: queryKeys.follows(ownerDid),
+                queryFn: () => fetchFollowsDids(agent, ownerDid),
+                staleTime: 1000 * 60 * 10,
             });
         }
 
@@ -291,13 +289,18 @@ export const Navbar = React.memo(({ variant: propVariant }: AppNavigationProps) 
 
 
 
-    const fullMenu: NavItem[] = [
-        { key: 'inbox', filledIcon: 'mail-inbox-filled', outlineIcon: 'mail-inbox', label: t('navigation.inbox'), route: '/inbox' },
-        { key: 'search', filledIcon: 'search-filled', outlineIcon: 'search', label: t('navigation.search'), route: '/search' },
-        { key: 'messages', filledIcon: 'send-filled', outlineIcon: 'send', label: t('navigation.messages'), route: '/messages' },
-        { key: 'notifications', filledIcon: 'alert-filled', outlineIcon: 'alert', label: t('navigation.notifications'), route: '/notifications' },
-        { key: 'you', filledIcon: 'account-filled', outlineIcon: 'account', label: t('navigation.profile'), route: '/you' },
-    ];
+    // Menu deriva do registry: nova seção com showInTabs aparece sozinha.
+    const fullMenu: NavItem[] = useMemo(
+        () =>
+            TAB_SECTIONS.map((def) => ({
+                key: def.key,
+                filledIcon: (def.filledIcon ?? def.outlineIcon ?? 'asterisk') as keyof typeof NavbarIcons,
+                outlineIcon: (def.outlineIcon ?? def.filledIcon ?? 'asterisk') as keyof typeof NavbarIcons,
+                label: t(def.titleKey),
+                route: def.route,
+            })),
+        [t],
+    );
 
     const menuItems = useMemo(() => {
         // Both mobile and desktop use the same menu items now

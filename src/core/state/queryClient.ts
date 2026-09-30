@@ -8,10 +8,11 @@ import { StorageService } from '@/core/services/StorageService';
 export const queryClient = new QueryClient({
     defaultOptions: {
         queries: {
-            staleTime: 1000 * 60 * 5, // 5 minutes - data considered fresh, won't refetch
-            gcTime: 1000 * 60 * 30, // 30 minutes - cache kept in memory (formerly cacheTime)
-            refetchOnWindowFocus: false, // Don't refetch on tab focus
-            retry: 2, // Retry failed queries twice
+            staleTime: 1000 * 60 * 2, // 2min — RSS inbox é fresco, perfil é estável
+            gcTime: 1000 * 60 * 15, // 15min — feed é descartável, não persiste
+            refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
+            retry: 1, // 1 retry — AppView rate-limita, 2 retries causa storm
         },
     },
 });
@@ -29,13 +30,14 @@ const CACHE_BUSTER = `app@${APP_VERSION}-persist-v${PERSIST_VERSION}`;
 
 const asyncStoragePersister = createAsyncStoragePersister({
   storage: AsyncStorage,
-  key: 'takaka_query_cache',
+  key: 'tobbit_query_cache',
 });
 
 const shouldDehydrateWebQuery = (query: any) => {
   if (query?.state?.status !== 'success') return false;
   const rootKey = query?.queryKey?.[0];
-  return rootKey === 'preferences' || rootKey === 'list-info';
+  // RSS: feed é descartável. Persiste só identidade/prefs.
+  return rootKey === 'preferences' || rootKey === 'list-info' || rootKey === 'profile' || rootKey === 'tobbit';
 };
 
 // Only persist on native or if desired on web (web usually has limits so be careful)
@@ -49,7 +51,7 @@ if (Platform.OS !== 'web') {
 } else {
      const webPersister = createAsyncStoragePersister({
         storage: StorageService.general,
-        key: 'takaka_query_cache',
+        key: 'tobbit_query_cache',
      });
      persistQueryClient({
         queryClient,

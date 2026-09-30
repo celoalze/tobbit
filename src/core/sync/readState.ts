@@ -1,4 +1,5 @@
 import { BskyAgent } from "@atproto/api";
+import { LoggerService } from "@/core/services/LoggerService";
 
 // The shape of the read state object
 export type ChannelState = {
@@ -15,65 +16,106 @@ export type ReadState = {
 
 import { APP_ID } from "@core/config";
 
-const PREFERENCES_KEY = `app.${APP_ID}.readState`;
+const COLLECTION = `app.${APP_ID}.readstate`;
+const LEGACY_RKEY = 'self';
+const GLOBAL_RKEY = 'global';
+const SHARD_COUNT = 4;
+const MAX_CHANNELS = 1000;
+
+const shardRkey = (i: number) => `shard-${i}`;
+
+function hashDid(did: string): number {
+  let h = 5381;
+  for (let i = 0; i < did.length; i++) h = ((h << 5) + h + did.charCodeAt(i)) | 0;
+  return Math.abs(h) % SHARD_COUNT;
+}
+
+function splitByShard(channels: Record<string, ChannelState>): Record<string, Record<string, ChannelState>> {
+  const out: Record<string, Record<string, ChannelState>> = {};
+  for (let i = 0; i < SHARD_COUNT; i++) out[shardRkey(i)] = {};
+  for (const [did, st] of Object.entries(channels ?? {})) {
+    out[shardRkey(hashDid(did))][did] = st;
+  }
+  return out;
+}
+
+async function getRecordSafe(agent: BskyAgent, rkey: string): Promise<any | null> {
+  try {
+    const { data } = await agent.com.atproto.repo.getRecord({
+      repo: agent.session?.did || '',
+      collection: COLLECTION,
+      rkey,
+    });
+    return (data as any)?.value ?? null;
+  } catch (e: any) {
+    if (e?.status !== 404) LoggerService.warn(`[ReadState] getRecord ${rkey} failed`, e);
+    return null;
+  }
+}
+
+function pruneChannels(channels: Record<string, ChannelState>): Record<string, ChannelState> {
+  const entries = Object.entries(channels ?? {});
+  if (entries.length <= MAX_CHANNELS) return channels ?? {};
+  // Mantém os mais recentes por lastRead (LRU aproximado)
+  entries.sort((a, b) => Date.parse(b[1]?.lastRead ?? '0') - Date.parse(a[1]?.lastRead ?? '0'));
+  return Object.fromEntries(entries.slice(0, MAX_CHANNELS));
+}
 
 export const loadReadState = async (agent: BskyAgent): Promise<ReadState> => {
-  try {
-    // Attempt to fetch from custom collection in user's repo
-    // Note: some hosted PDS instances might reject unknown collections, but self-hosted or relaxed PDSs will accept.
-    // If this fails, we might need a backup strategy or the user needs a compatible PDS.
-    // We use a specific collection name for the app.
-    const COLLECTION = `app.${APP_ID}.readstate`;
-    console.log('[ReadState] Loading from collection:', COLLECTION);
-    const RKEY = 'self';
-
-    try {
-      const { data } = await agent.com.atproto.repo.getRecord({
-        repo: agent.session?.did || '',
-        collection: COLLECTION,
-        rkey: RKEY,
-      });
-      if (data.value && typeof data.value === 'object' && 'state' in data.value) {
-        console.log('[ReadState] Successfully loaded from repo');
-        return (data.value as any).state as ReadState;
-      } else {
-        console.log('[ReadState] Record found but empty or invalid format', data.value);
-      }
-    } catch (e: any) {
-      // If record doesn't exist, return empty
-      if (e.status !== 404) {
-        console.warn('Error loading read state from repo:', e);
-      } else {
-        console.log('[ReadState] No remote record found (404), starting fresh.');
-      }
-    }
-    return { channels: {} };
-  } catch (error) {
-    console.error('Failed to load read state:', error);
-    return { channels: {} };
-  }
+  const { state } = await loadReadStateRecord(agent);
+  return state;
 };
 
 export const loadReadStateRecord = async (
   agent: BskyAgent
 ): Promise<{ state: ReadState; updatedAt?: string }> => {
   try {
-    const COLLECTION = `app.${APP_ID}.readstate`;
-    const RKEY = 'self';
-    const { data } = await agent.com.atproto.repo.getRecord({
-      repo: agent.session?.did || '',
-      collection: COLLECTION,
-      rkey: RKEY,
-    });
-    const raw = data.value as any;
-    if (raw && typeof raw === 'object' && 'state' in raw) {
-      return { state: raw.state as ReadState, updatedAt: raw.updatedAt };
+    // Novo formato: global + shard-0..3 em paralelo. Fallback legado: self.
+    const [globalRaw, ...shardsRaw] = await Promise.all([
+      getRecordSafe(agent, GLOBAL_RKEY),
+      ...Array.from({ length: SHARD_COUNT }, (_, i) => getRecordSafe(agent, shardRkey(i))),
+    ]);
+
+    const channels: Record<string, ChannelState> = {};
+    let latestUpdatedAt: string | undefined;
+    let foundSharded = false;
+
+    const considerTs = (ts?: string) => {
+      if (!ts) return;
+      if (!latestUpdatedAt || Date.parse(ts) > Date.parse(latestUpdatedAt)) latestUpdatedAt = ts;
+    };
+
+    for (const raw of shardsRaw) {
+      const st = (raw as any)?.channels;
+      if (st && typeof st === 'object') {
+        foundSharded = true;
+        Object.assign(channels, st);
+        considerTs((raw as any)?.updatedAt);
+      }
+    }
+    const globalLastRead = (globalRaw as any)?.globalLastRead as string | undefined;
+    if (globalRaw) {
+      foundSharded = true;
+      considerTs((globalRaw as any)?.updatedAt);
+    }
+
+    if (foundSharded) {
+      return { state: { globalLastRead, channels: pruneChannels(channels) }, updatedAt: latestUpdatedAt };
+    }
+
+    // Fallback legado: self único
+    const legacy = await getRecordSafe(agent, LEGACY_RKEY);
+    if (legacy && typeof legacy === 'object' && 'state' in (legacy as any)) {
+      const st = (legacy as any).state as ReadState;
+      // Migração preguiçosa: próxima save já escreve shardado
+      return { state: { globalLastRead: st?.globalLastRead, channels: pruneChannels(st?.channels ?? {}) }, updatedAt: (legacy as any)?.updatedAt };
+    }
+    if (legacy && typeof legacy === 'object' && 'channels' in (legacy as any)) {
+      return { state: { channels: pruneChannels((legacy as any).channels ?? {}) } };
     }
     return { state: { channels: {} } };
-  } catch (e: any) {
-    if (e.status !== 404) {
-      console.warn('Error loading read state record from repo:', e);
-    }
+  } catch (error) {
+    LoggerService.error('Failed to load read state:', error);
     return { state: { channels: {} } };
   }
 };
@@ -82,28 +124,45 @@ export const saveReadState = async (
   agent: BskyAgent,
   readState: ReadState
 ): Promise<void> => {
-  try {
-    const COLLECTION = `app.${APP_ID}.readstate`;
-    console.log('[ReadState] Loading from collection:', COLLECTION);
-    const RKEY = 'self';
+  const channels = pruneChannels(readState.channels ?? {});
+  const now = new Date().toISOString();
+  const byShard = splitByShard(channels);
 
-    // We write a simple record. $type is optional if we bypass validation or if the PDS is lenient?
-    // Usually we need a $type. Since we don't have a registered lexicon, we might omit it or use a custom one.
-    // Let's try sending the record.
-    await agent.com.atproto.repo.putRecord({
+  const puts: Promise<unknown>[] = [];
+  // Global separado — markAllAsRead escreve 1 record minúsculo, não 4 shards
+  puts.push(
+    agent.com.atproto.repo.putRecord({
       repo: agent.session?.did || '',
       collection: COLLECTION,
-      rkey: RKEY,
+      rkey: GLOBAL_RKEY,
       record: {
         $type: COLLECTION,
-        state: readState,
-        updatedAt: new Date().toISOString()
+        globalLastRead: readState.globalLastRead,
+        updatedAt: now,
       },
-      validate: false // Important! Skip lexicon validation on client (and hope PDS skips or accepts)
-    });
-    console.log('[ReadState] Successfully saved to repo');
+      validate: false,
+    } as any),
+  );
+  for (let i = 0; i < SHARD_COUNT; i++) {
+    const rkey = shardRkey(i);
+    puts.push(
+      agent.com.atproto.repo.putRecord({
+        repo: agent.session?.did || '',
+        collection: COLLECTION,
+        rkey,
+        record: {
+          $type: COLLECTION,
+          channels: byShard[rkey] ?? {},
+          updatedAt: now,
+        },
+        validate: false,
+      } as any),
+    );
+  }
+  try {
+    await Promise.all(puts);
   } catch (error) {
-    console.error('Failed to save read state:', error);
+    LoggerService.error('Failed to save read state (sharded):', error);
     throw error;
   }
 };

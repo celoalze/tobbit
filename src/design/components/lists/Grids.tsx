@@ -41,7 +41,7 @@ export interface GridItemProps {
  * A square (1:1 aspect ratio) item for use inside Grids.
  * Supports 'cover' mode for full-bleed images/video thumbnails.
  */
-const GridItem = ({
+const GridItem = React.memo(({
     children,
     source,
     variant = 'cover',
@@ -90,6 +90,7 @@ const GridItem = ({
                     )}
                 </View>
             );
+
         }
         return null;
     };
@@ -106,7 +107,7 @@ const GridItem = ({
             </ContentWrapper>
         </View>
     );
-};
+});
 
 /**
  * Grids
@@ -165,7 +166,6 @@ function Grids<T>({
                 // For horizontal gaps: The easiest way is usually to effectively ignoring them or using a wrapper in RenderItem.
                 // We will skip complex gap logic for now and assume the `renderItem` produces a block that fills the column.
                 // A common pattern for tiled grids is `borderRight` / `borderBottom` on items.
-
                 {...props}
             />
         </View>
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
         height: '100%',
     },
     overlayContainer: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         justifyContent: 'flex-start',
         alignItems: 'flex-end',
         padding: spacing.xs,

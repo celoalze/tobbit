@@ -363,59 +363,8 @@ const EmbedVideo = React.memo(({ video, fullHeight, isActive }: { video: AppBsky
 /* PostEmbed replaces EmbedRecord and ReplyPreview */
 
 
-// --- Post Action Button Component ---
-interface PostActionButtonProps {
-    icon: IconName;
-    count?: number;
-    onPress?: () => void;
-    isActive?: boolean;
-    activeColor?: string;
-    defaultColor?: string;
-    accessibilityLabel?: string;
-    accessibilityRole?: 'button' | 'image' | 'link' | 'none' | 'search' | 'text' | 'checkbox' | 'radio' | 'tab' | 'header';
-}
-
-const PostActionButton = React.memo(({
-    icon,
-    count,
-    onPress,
-    isActive = false,
-    activeColor,
-    defaultColor,
-    accessibilityLabel,
-    accessibilityRole = 'button',
-}: PostActionButtonProps) => {
-    const theme = useTheme();
-    const color = isActive ? (activeColor || theme.colors.primary) : (defaultColor || theme.colors.textPrimary);
-
-    return (
-        <TouchableOpacity
-            onPress={onPress}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4, // consistent gap between icon and text
-                padding: spacing.xs, // standard padding for all buttons (reduced)
-            }}
-            accessibilityLabel={accessibilityLabel}
-            accessibilityRole={accessibilityRole}
-        >
-            <Icon
-                name={icon}
-                size={20}
-                color={color}
-            />
-            {count !== undefined && count > 0 && (
-                <AppText variant="caption" style={{ color: color, fontSize: fontSize.xs }}>
-                    {formatNumber(count)}
-                </AppText>
-            )}
-        </TouchableOpacity>
-    );
-});
-
-PostActionButton.displayName = 'PostActionButton';
+// --- Post Action Button Component (extraído: ./PostActionButton) ---
+import { PostActionButton } from './PostActionButton';
 
 // --- Main PostCard Component ---
 

@@ -18,6 +18,7 @@ import { Stack, AppText, InboxStatus } from '@/design/components';
 import { DEFAULT_INBOX_PREFERENCES } from '@/features/inbox/hooks/useInboxPreferences';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { DEFAULT_PDS, INBOX_API_URL, getProfilePath } from '@/core/config';
+import { useChannelHeads } from '@/features/inbox/hooks/useChannelHeads';
 
 type SearchFilter = 'top' | 'new' | 'photo' | 'video' | 'link';
 
@@ -38,50 +39,8 @@ interface InboxLogicProps {
 }
 
 
-// Helper functions for embed detection
-const hasImageEmbed = (embed: any): boolean => {
-    if (!embed) return false;
-    if (AppBskyEmbedImages.isView(embed)) return true;
-    if (AppBskyEmbedRecordWithMedia.isView(embed)) {
-        return AppBskyEmbedImages.isView((embed as any).media);
-    }
-    return false;
-};
-
-const hasExternalEmbed = (embed: any): boolean => {
-    if (!embed) return false;
-    if (AppBskyEmbedExternal.isView(embed)) return true;
-    if (AppBskyEmbedRecordWithMedia.isView(embed)) {
-        return AppBskyEmbedExternal.isView((embed as any).media);
-    }
-    return false;
-};
-
-const hasVideoEmbed = (embed: any): boolean => {
-    if (!embed) return false;
-    if (AppBskyEmbedVideo.isView(embed)) return true;
-    if (AppBskyEmbedRecordWithMedia.isView(embed)) {
-        return AppBskyEmbedVideo.isView((embed as any).media);
-    }
-    return false;
-};
-
-const hasQuoteEmbed = (embed: any): boolean => {
-    if (!embed) return false;
-    if (AppBskyEmbedRecord.isView(embed)) return true;
-    if (AppBskyEmbedRecordWithMedia.isView(embed)) return true;
-    return false;
-};
-
-const formatShortTime = (indexedAtTs: number, indexedAt: string, nowTs: number): string => {
-    if (!Number.isFinite(indexedAtTs)) return new Date(indexedAt).toLocaleDateString();
-    const diff = (nowTs - indexedAtTs) / 1000;
-    if (diff < 60) return 'Now';
-    if (diff < 3600) return `${(diff / 60) | 0}m`;
-    if (diff < 86400) return `${(diff / 3600) | 0}h`;
-    if (diff < 604800) return `${(diff / 86400) | 0}d`;
-    return new Date(indexedAtTs).toLocaleDateString();
-};
+// Helpers extraídos para utils (RSS: inboxFormat) — reduz god-component
+import { hasImageEmbed, hasExternalEmbed, hasVideoEmbed, hasQuoteEmbed, formatShortTime } from '@/features/inbox/utils/inboxFormat';
 
 type InboxListItem =
     | { _type: 'skeleton'; id: string }
@@ -116,6 +75,8 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
     } = props;
 
     const { agent, api, session, readState, readStateVersion, setReadState, markAllAsRead, markReadForAuthors } = useSession();
+    // RSS Social 2-fases: follows + head limit:1 (barato). Timeline scan vira fallback/live.
+    const channelRSS = useChannelHeads({ enabled: type === 'timeline' });
     const navigation = useNavigation();
     const [isFocused, setIsFocused] = useState(true);
 
@@ -241,12 +202,12 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
+                                Authorization: `Bearer ${session?.accessJwt}`,
                             },
                             body: JSON.stringify({
                                 cursor: pageParam,
                                 seenAuthors,
                                 targetUnique: INBOX_TARGET_UNIQUE,
-                                accessJwt: session?.accessJwt,
                                 pdsUrl,
                                 hideReposts: DEFAULT_INBOX_PREFERENCES.hideReposts,
                             }),
@@ -624,6 +585,21 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
         setPosts(nextPosts);
     }, [data?.pages, isLoading, getEffectiveTime, dataUpdatedAt, mergeLatestByAuthor]);
 
+    // RSS fast-path: heads via follows+limit:1 fazem merge direto, sem scan de timeline.
+    // Mantém timeline scan como fallback/live para quem tem 0 follows ou dado stale.
+    useEffect(() => {
+        if (type !== 'timeline') return;
+        if (!channelRSS.posts?.length) return;
+        const changed = mergeLatestByAuthor(channelRSS.posts as AppBskyFeedDefs.FeedViewPost[]);
+        // Feed RSS para o live-merge futuro (poll página 1)
+        if (changed) {
+            const nextPosts = Array.from(latestByAuthorRef.current.values()).sort(
+                (a, b) => getEffectiveTime(b) - getEffectiveTime(a)
+            );
+            setPosts(nextPosts);
+        }
+    }, [channelRSS.posts, type, mergeLatestByAuthor, getEffectiveTime]);
+
     // Pre-populate profile and post cache with data from feed
     // This enables instant navigation without loading spinners
     useEffect(() => {
@@ -970,6 +946,7 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
             data={inboxItems}
             keyExtractor={(item) => item.id}
             renderItem={renderItem}
+            drawDistance={600}
             ListHeaderComponent={ListHeaderComponent}
                 ListFooterComponent={renderFooter}
                 ListEmptyComponent={renderEmptyComponent}
@@ -984,7 +961,7 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
                     }
                 }
             }}
-            onEndReachedThreshold={1}
+            onEndReachedThreshold={0.4}
             contentContainerStyle={{
                 paddingBottom: 100, // Safe bottom padding
                 ...contentContainerStyle
@@ -994,9 +971,8 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
                 getItemType={(item) => {
                     return item._type;
                 }}
-            removeClippedSubviews
             onScroll={handleScroll}
-            scrollEventThrottle={16}
+            scrollEventThrottle={32}
         />
     );
 });

@@ -445,6 +445,7 @@ export function PostScreen({ uri, initialPost }: PostScreenProps) {
           ref={listRef as any}
           data={listData}
           renderItem={renderItem}
+          drawDistance={600}
           keyExtractor={(item: any) => {
             if (item._type) return item.id;
             return item.post?.uri ?? 'reply-unknown';

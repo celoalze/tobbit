@@ -3,8 +3,11 @@ import { useWindowDimensions } from 'react-native';
 import { usePathname } from 'expo-router';
 import { breakpoints } from '@/design/tokens/layout';
 import type { LayoutMode } from '@/core/hooks/useLayoutMode';
+import { SECTION_REGISTRY, matchSection, normalizeAppPath } from '@/layout/sections';
+import type { SectionType } from '@/layout/sections';
 
-export type SectionType = 'inbox' | 'search' | 'messages' | 'notifications' | 'bookmarks' | 'lists' | 'settings' | 'you' | 'liked';
+// Re-export para compatibilidade: importe o tipo de '@/layout/sections' em código novo.
+export type { SectionType };
 
 interface LayoutContextType {
     layoutMode: LayoutMode;
@@ -36,19 +39,13 @@ export const LayoutProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     const [showDetailsPanel, setShowDetailsPanel] = useState(false);
     const [activeSection, setActiveSection] = useState<SectionType>('inbox');
     const [detailContent, setDetailContent] = useState<React.ReactNode | null>(null);
-    const [sectionHistory, setSectionHistory] = useState<Partial<Record<SectionType, string>>>({
-        inbox: '/inbox',
-        search: '/search',
-        messages: '/messages',
-        notifications: '/notifications',
-        you: '/you',
-        bookmarks: '/bookmarks',
-        lists: '/lists',
-        settings: '/settings',
-        liked: '/liked',
-    });
+    const [sectionHistory, setSectionHistory] = useState<Partial<Record<SectionType, string>>>(() =>
+        Object.fromEntries(
+            Object.values(SECTION_REGISTRY).map((def) => [def.key, def.route]),
+        ) as Record<SectionType, string>,
+    );
     const pathname = usePathname();
-    const normalizedPathname = useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
+    const normalizedPathname = useMemo(() => normalizeAppPath(pathname), [pathname]);
 
     const layoutMode: LayoutMode =
         width < breakpoints.mobile ? 'mobile' :
@@ -62,16 +59,7 @@ export const LayoutProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     }, []);
 
     const getSectionFromPath = useCallback((path: string): SectionType | null => {
-        if (path === '/' || path.startsWith('/inbox')) return 'inbox';
-        if (path.startsWith('/search')) return 'search';
-        if (path.startsWith('/messages')) return 'messages';
-        if (path.startsWith('/notifications')) return 'notifications';
-        if (path.startsWith('/you/bookmarks') || path.startsWith('/more/bookmarks') || path.startsWith('/bookmarks')) return 'bookmarks';
-        if (path.startsWith('/you/lists') || path.startsWith('/more/lists') || path.startsWith('/lists')) return 'lists';
-        if (path.startsWith('/you') || path.startsWith('/more')) return 'you';
-        if (path.startsWith('/settings')) return 'settings';
-        if (path.startsWith('/liked')) return 'liked';
-        return null;
+        return matchSection(path);
     }, []);
 
     useEffect(() => {
@@ -96,24 +84,39 @@ export const LayoutProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         }
     }, [normalizedPathname, getSectionFromPath]);
 
-    const value: LayoutContextType = {
-        layoutMode,
-        isMobile: layoutMode === 'mobile',
-        isTablet: layoutMode === 'tablet',
-        isDesktop: layoutMode === 'desktop' || layoutMode === 'wide',
-        isWide: layoutMode === 'wide',
-        screenWidth: width,
-        screenHeight: height,
-        showDetailsPanel,
-        setShowDetailsPanel,
-        toggleDetailsPanel,
-        activeSection,
-        setActiveSection,
-        sectionHistory,
-        detailContent,
-        setDetailContent,
-        canShowDetailPanel,
-    };
+    // Memoizado: sem isso, CADA resize/frame recriava o value e re-renderizava
+    // a árvore inteira (todos os consumidores do contexto) — jank no drag de resize web.
+    const value: LayoutContextType = useMemo(
+        () => ({
+            layoutMode,
+            isMobile: layoutMode === 'mobile',
+            isTablet: layoutMode === 'tablet',
+            isDesktop: layoutMode === 'desktop' || layoutMode === 'wide',
+            isWide: layoutMode === 'wide',
+            screenWidth: width,
+            screenHeight: height,
+            showDetailsPanel,
+            setShowDetailsPanel,
+            toggleDetailsPanel,
+            activeSection,
+            setActiveSection,
+            sectionHistory,
+            detailContent,
+            setDetailContent,
+            canShowDetailPanel,
+        }),
+        [
+            layoutMode,
+            width,
+            height,
+            showDetailsPanel,
+            toggleDetailsPanel,
+            activeSection,
+            sectionHistory,
+            detailContent,
+            canShowDetailPanel,
+        ],
+    );
 
     return (
         <LayoutContext.Provider value={value}>

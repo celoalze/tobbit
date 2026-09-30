@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 
 import { AppText, Icon, Avatar, Modal } from '@/design/components';
+import { RichTextRenderer } from '@/core/utils/RichTextRenderer';
 import { spacing } from '@/design/tokens/spacing';
 import { radius } from '@/design/tokens/radius';
 import { fontSize, fontWeight, lineHeight } from '@/design/tokens/typography';
@@ -23,7 +24,7 @@ interface MessageBubbleProps {
     convoDetails?: any;
 }
 
-export function MessageBubble({
+export const MessageBubble = React.memo(function MessageBubble({
     message,
     convoId,
     isGroup = false,
@@ -56,6 +57,8 @@ export function MessageBubble({
             return data;
         },
         enabled: !!agent && !!msg.sender?.did && !senderProfile && !isOwnMessage && isGroup,
+        staleTime: 1000 * 60 * 10,
+        gcTime: 1000 * 60 * 60,
         placeholderData: (prev) => prev ?? (queryClient.getQueryData(['profile', msg.sender?.did]) as any),
     });
 
@@ -261,7 +264,18 @@ export function MessageBubble({
                             color: isOwnMessage ? theme.colors.onPrimary : theme.colors.textPrimary,
                         }}
                     >
-                        {msg.text}
+                        {msg.facets?.length ? (
+                            <RichTextRenderer
+                                text={msg.text}
+                                facets={msg.facets}
+                                linkColor={isOwnMessage ? theme.colors.onPrimary : undefined}
+                                style={{
+                                    color: isOwnMessage ? theme.colors.onPrimary : theme.colors.textPrimary,
+                                }}
+                            />
+                        ) : (
+                            msg.text
+                        )}
                     </AppText>
                 </TouchableOpacity>
 
@@ -399,7 +413,7 @@ export function MessageBubble({
             </Modal>
         </View>
     );
-}
+});
 
 const styles = StyleSheet.create({
     wrapper: {

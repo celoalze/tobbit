@@ -7,7 +7,8 @@ import * as SplashScreen from 'expo-splash-screen';
 
 import { useAppTheme } from '@/core/hooks/useAppTheme';
 import { useLayoutMode } from '@/core/hooks/useLayoutMode';
-import { useLayout, type SectionType } from '@/core/contexts/LayoutContext';
+import { useLayout } from '@/core/contexts/LayoutContext';
+import { TAB_SECTIONS, normalizeAppPath } from '@/layout/sections';
 import { Navbar } from '@/layout/navbar/Navbar';
 import { Pane, SectionPane, PagePane, DetailPane } from '@/layout/panes';
 import { classifyRoute, isDetailRoute } from '@/core/utils';
@@ -92,9 +93,11 @@ const MobileLayoutWithSlot = React.memo(() => {
   const router = useRouter();
   const { setActiveSection, sectionHistory } = useLayout();
   const { width } = useWindowDimensions();
-  const normalizedPathname = React.useMemo(() => pathname.replace(/\/\([^/]+\)/g, ''), [pathname]);
+    const normalizedPathname = React.useMemo(() => normalizeAppPath(pathname), [pathname]);
 
-  const tabPaths = React.useMemo(() => ['/inbox', '/search', '/messages', '/notifications', '/more', '/you', '/profile', '/@'], []);
+    // Tabs derivadas do registry — nova seção com showInTabs entra no swipe sozinha.
+    const tabRoutes = React.useMemo(() => TAB_SECTIONS.map((s) => s.route), []);
+    const tabPaths = React.useMemo(() => [...tabRoutes, '/more', '/profile', '/@'], [tabRoutes]);
   const isTabsRoute = React.useMemo(() => {
     return normalizedPathname === '/' ||
       (tabPaths.some((p) => normalizedPathname === p || normalizedPathname.startsWith(`${p}/`)) &&
@@ -103,9 +106,9 @@ const MobileLayoutWithSlot = React.memo(() => {
         (!isDetailRoute(normalizedPathname) || normalizedPathname.startsWith('/@') || normalizedPathname.startsWith('/profile')));
   }, [normalizedPathname, tabPaths]);
 
-  const TABS = React.useMemo(() => ['/inbox', '/search', '/messages', '/notifications', '/you'], []);
-  const currentTabPath = normalizedPathname === '/' ? '/inbox' : normalizedPathname;
-  const currentTabIndex = TABS.indexOf(currentTabPath);
+    const TABS = tabRoutes;
+    const currentTabPath = normalizedPathname === '/' ? '/inbox' : normalizedPathname;
+    const currentTabIndex = TABS.indexOf(currentTabPath);
   const enableSwipe = isTabsRoute && currentTabIndex !== -1;
 
   // Reanimated shared value for translation offset
@@ -130,27 +133,17 @@ const MobileLayoutWithSlot = React.memo(() => {
     prevIndexRef.current = currentTabIndex;
   }, [currentTabIndex, width, shouldAnimate]);
 
-  const goToTab = React.useCallback((index: number) => {
-    if (index < 0 || index >= TABS.length) return;
-    const tabRoutes: { [key: number]: { key: SectionType, route: string } } = {
-      0: { key: 'inbox', route: '/inbox' },
-      1: { key: 'search', route: '/search' },
-      2: { key: 'messages', route: '/messages' },
-      3: { key: 'notifications', route: '/notifications' },
-      4: { key: 'you', route: '/you' },
-    };
-
-    const target = tabRoutes[index];
-    if (target) {
-      const lastPath = sectionHistory?.[target.key];
-      if (lastPath) {
-        router.replace(lastPath as any);
-      } else {
-        router.replace(target.route as any);
-      }
-      setActiveSection(target.key);
-    }
-  }, [sectionHistory, setActiveSection, router, TABS]);
+    const goToTab = React.useCallback((index: number) => {
+        const target = TAB_SECTIONS[index];
+        if (!target) return;
+        const lastPath = sectionHistory?.[target.key];
+        if (lastPath) {
+            router.replace(lastPath as any);
+        } else {
+            router.replace(target.route as any);
+        }
+        setActiveSection(target.key);
+    }, [sectionHistory, setActiveSection, router]);
 
   const swipeGesture = React.useMemo(() => {
     return Gesture.Pan()

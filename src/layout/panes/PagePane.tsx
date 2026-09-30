@@ -9,6 +9,7 @@ import { APP_NAME } from '@/core/config';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/design/components/icons';
 import { useLayout } from '@/core/contexts/LayoutContext';
+import { SECTION_REGISTRY } from '@/layout/sections';
 
 interface PagePaneProps {
     /** Children to render (page content from Slot) */
@@ -38,65 +39,19 @@ export const PagePane = React.memo<PagePaneProps>(({
     const { t } = useTranslation();
     const { activeSection } = useLayout();
 
-    // Contextual blank page configuration based on currently active section (Portuguese default fallback)
+    // Placeholder por seção ativa — copy vem do SECTION_REGISTRY (WhatsApp-style).
     const state = useMemo(() => {
-        switch (activeSection) {
-            case 'messages':
-                return {
-                    icon: 'mail-inbox', // or 'send'
-                    title: t('navigation.messages') || 'Mensagens',
-                    description: t('navigation.selectConversation') || 'Selecione uma conversa para começar a conversar.'
-                };
-            case 'search':
-                return {
-                    icon: 'search',
-                    title: t('navigation.search') || 'Buscar',
-                    description: 'Busque por perfis, posts e assuntos em toda a rede.'
-                };
-            case 'notifications':
-                return {
-                    icon: 'alert',
-                    title: t('navigation.notifications') || 'Notificações',
-                    description: 'Acompanhe respostas, curtidas, reposts e novas interações.'
-                };
-            case 'settings':
-                return {
-                    icon: 'settings',
-                    title: t('navigation.settings') || 'Configurações',
-                    description: 'Ajuste a aparência do aplicativo, conta e preferências.'
-                };
-            case 'you':
-                return {
-                    icon: 'account',
-                    title: t('navigation.profile') || 'Seu Perfil',
-                    description: 'Selecione opções de perfil ou visualize suas postagens.'
-                };
-            case 'bookmarks':
-                return {
-                    icon: 'bookmark',
-                    title: 'Itens salvos',
-                    description: 'Visualize seus posts e canais favoritados.'
-                };
-            case 'lists':
-                return {
-                    icon: 'list',
-                    title: 'Listas',
-                    description: 'Gerencie e veja seus feeds e listas de contas personalizadas.'
-                };
-            case 'liked':
-                return {
-                    icon: 'heart',
-                    title: t('navigation.liked') || 'Curtidos',
-                    description: 'Selecione uma postagem para visualizar detalhes.'
-                };
-            case 'inbox':
-            default:
-                return {
-                    icon: 'mail-inbox',
-                    title: t('navigation.welcomeApp', { appName: APP_NAME }),
-                    description: t('navigation.selectConversation') || 'Selecione uma conversa ou feed na barra lateral.'
-                };
-        }
+        const def = SECTION_REGISTRY[activeSection] ?? SECTION_REGISTRY.inbox;
+        const ph = def.placeholder;
+        const title =
+            ph.titleKey === 'navigation.welcomeApp'
+                ? t('navigation.welcomeApp', { appName: APP_NAME })
+                : t(ph.titleKey) || ph.titleFallback;
+        return {
+            icon: ph.icon,
+            title,
+            description: (ph.descKey ? t(ph.descKey) : '') || ph.descFallback,
+        };
     }, [activeSection, t]);
 
     return (
@@ -165,7 +120,7 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
     },
     placeholder: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         alignItems: 'center',
         justifyContent: 'center',
     },

@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
-import { View, FlatList, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useTranslation } from 'react-i18next';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useTheme } from '@/design/theme';
@@ -54,7 +55,7 @@ export const ListsScreen = () => {
         enabled: !!agent && !!pinnedUris && pinnedUris.length > 0
     });
 
-    const handleReorder = (uri: string, direction: 'up' | 'down') => {
+    const handleReorder = useCallback((uri: string, direction: 'up' | 'down') => {
         if (!pinnedUris || !pinnedLists) return;
         const visibleIndex = pinnedLists.findIndex((l: any) => l.uri === uri);
         if (visibleIndex === -1) return;
@@ -68,9 +69,9 @@ export const ListsScreen = () => {
         const newOrder = [...pinnedUris];
         [newOrder[fromRealIndex], newOrder[toRealIndex]] = [newOrder[toRealIndex], newOrder[fromRealIndex]];
         reorderPinned.mutate(newOrder);
-    };
+    }, [pinnedUris, pinnedLists, reorderPinned]);
 
-    const renderListItem = (item: any, isPinned: boolean, index?: number) => (
+    const renderListItem = useCallback((item: any, isPinned: boolean, index?: number) => (
         <TouchableRipple
             key={item.uri}
             onPress={() => {
@@ -123,7 +124,12 @@ export const ListsScreen = () => {
                 </Row>
             </Row>
         </TouchableRipple>
-    );
+    ), [router, theme, pinnedLists, handleReorder, togglePin]);
+
+    const renderItem = useCallback(({ item }: { item: any }) => {
+        const isPinned = pinnedUris?.includes(item.uri) || false;
+        return renderListItem(item, isPinned);
+    }, [renderListItem, pinnedUris]);
 
     const isLoading = isMyListsLoading || isPinnedLoading || isPinnedDetailsLoading;
 
@@ -140,10 +146,12 @@ export const ListsScreen = () => {
                     <ActivityIndicator size="large" color={theme.colors.primary} />
                 </View>
             ) : (
-                <FlatList
+                <FlashList
                     data={myLists}
                     keyExtractor={(item) => item.uri}
-                    renderItem={({ item }) => renderListItem(item, pinnedUris?.includes(item.uri) || false)}
+                    renderItem={renderItem}
+                    extraData={pinnedUris}
+                    drawDistance={600}
                     contentContainerStyle={{ paddingBottom: 80 }}
                     ListHeaderComponent={
                         <View>

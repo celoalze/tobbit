@@ -111,6 +111,7 @@ const NotificationList = ({ selectedFilter, ListHeaderComponent }: Props) => {
       data={filteredNotifications}
       renderItem={renderNotification}
       keyExtractor={(item) => item.uri}
+      drawDistance={600}
       // Remove scrollEnabled check, let it scroll naturally
       style={{ flex: 1 }}
       onEndReached={loadMore}

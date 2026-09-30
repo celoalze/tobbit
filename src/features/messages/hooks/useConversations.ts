@@ -3,7 +3,7 @@ import { useSession } from '@/core/state/session';
 import { chatApi } from '../api/chatApi';
 import { useRouter } from 'expo-router';
 
-export function useConversationsList(limit = 20) {
+export function useConversationsList(limit = 20, opts?: { enabled?: boolean }) {
     const { agent } = useSession();
 
     return useInfiniteQuery({
@@ -19,7 +19,7 @@ export function useConversationsList(limit = 20) {
         },
         initialPageParam: undefined as string | undefined,
         getNextPageParam: (lastPage) => lastPage.cursor || undefined,
-        enabled: !!agent,
+        enabled: !!agent && (opts?.enabled ?? true),
     });
 }
 
@@ -67,7 +67,7 @@ export function useCreateConvo() {
     });
 }
 
-export function useConvoRequestsList(limit = 20) {
+export function useConvoRequestsList(limit = 20, opts?: { enabled?: boolean }) {
     const { agent } = useSession();
 
     return useInfiniteQuery({
@@ -83,7 +83,7 @@ export function useConvoRequestsList(limit = 20) {
         },
         initialPageParam: undefined as string | undefined,
         getNextPageParam: (lastPage) => lastPage.cursor || undefined,
-        enabled: !!agent,
+        enabled: !!agent && (opts?.enabled ?? true),
     });
 }
 
@@ -117,6 +117,7 @@ export function useAcceptConvoMutation() {
             queryClient.invalidateQueries({ queryKey: ['messages', 'conversations'] });
             queryClient.invalidateQueries({ queryKey: ['messages', 'requests'] });
             queryClient.invalidateQueries({ queryKey: ['messages', 'convo', variables.convoId] });
+            queryClient.invalidateQueries({ queryKey: ['messages', 'convo-details', variables.convoId] });
             queryClient.invalidateQueries({ queryKey: ['messages', 'unread-counts'] });
         },
     });

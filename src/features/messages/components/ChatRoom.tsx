@@ -37,9 +37,9 @@ import { radius } from '@/design/tokens/radius';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize, fontWeight, lineHeight } from '@/design/tokens/typography';
 
-import { chatApi } from '../api/chatApi';
 import {
     useAcceptConvoMutation,
+    useConvoQuery,
     useLeaveConvoMutation,
     useMarkConvoRead,
     useMuteConvoMutation,
@@ -70,8 +70,12 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
     const [replyingToMessage, setReplyingToMessage] = useState<any>(null);
     const [showEmojiBar, setShowEmojiBar] = useState(false);
     const [emojiPickerVisible, setEmojiPickerVisible] = useState(false);
-    const [convoDetails, setConvoDetails] = useState<any>(null);
     const [menuVisible, setMenuVisible] = useState(false);
+
+    // Fonte única de verdade para metadados da convo (cache compartilhado com
+    // GroupSettings via ['messages','convo-details',id]; antes era fetch local
+    // que nunca atualizava — rename de outro membro não refletia no header).
+    const { data: convoDetails, isLoading: isLoadingDetails } = useConvoQuery(convoId || undefined);
 
     // Dialog state
     const [addMembersVisible, setAddMembersVisible] = useState(false);
@@ -139,32 +143,38 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
         };
     }, [layoutMode, viewProfile, detailedProfile, showSettings, convoId, handleCloseSidePanel, setDetailContent, setShowDetailsPanel]);
 
-    // Load conversation metadata (for header details)
-    useEffect(() => {
-        async function fetchDetails() {
-            if (!agent || !convoId) return;
-            try {
-                const details = await chatApi.getConvo(agent, { convoId });
-                setConvoDetails(details.convo);
-            } catch (err) {
-                console.error('Failed to get convo details:', err);
-            }
-        }
-        fetchDetails();
-    }, [convoId, agent]);
-
     // Mark conversation as read on load / mount (only if accepted)
+    // + quando chegam mensagens novas com o thread aberto (sync injeta no cache)
+    const latestIncomingId = useMemo(() => {
+        if (!data) return null;
+        const all = data.pages.flatMap((p) => p.messages) as any[];
+        const incoming = all.find((m) => m?.sender?.did && m.sender.did !== session?.did);
+        return (incoming as any)?.id ?? null;
+    }, [data, session?.did]);
+    const lastMarkedRef = React.useRef<string | null>(null);
     useEffect(() => {
-        if (convoId && convoDetails?.status !== 'request') {
-            markRead.mutate({ convoId });
-        }
-    }, [convoId, convoDetails]);
+        if (!convoId || convoDetails?.status === 'request') return;
+        if (!convoDetails) return;
+        // Evita markRead repetido para o mesmo estado
+        const key = `${convoId}:${latestIncomingId ?? 'open'}`;
+        if (lastMarkedRef.current === key) return;
+        lastMarkedRef.current = key;
+        markRead.mutate({ convoId });
+    }, [convoId, convoDetails, latestIncomingId, markRead]);
 
     // Extract other member's info
     const otherMember = useMemo(() => {
         if (!convoDetails || !session?.did) return null;
         return convoDetails.members.find((m: any) => m.did !== session.did);
     }, [convoDetails, session]);
+
+    const membersMap = useMemo(() => {
+        const map = new Map<string, any>();
+        convoDetails?.members?.forEach((m: any) => {
+            map.set(m.did, m);
+        });
+        return map;
+    }, [convoDetails?.members]);
 
     const isGroup = useMemo(() => {
         if (!convoDetails) return false;
@@ -252,12 +262,9 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
     };
 
     const handleAccept = () => {
-        acceptMutation.mutate({ convoId }, {
-            onSuccess: () => {
-                // Instantly update local state to reflect accepted status
-                setConvoDetails((prev: any) => prev ? { ...prev, status: 'accepted' } : prev);
-            }
-        });
+        // Sem setState local: useAcceptConvoMutation invalida convo-details +
+        // lista/requests, o header atualiza via cache (fonte única).
+        acceptMutation.mutate({ convoId });
     };
 
     const handleIgnore = () => {
@@ -444,7 +451,25 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
         );
     };
 
-    if (isLoading && !convoDetails) {
+    const renderItem = useCallback(({ item }: { item: any }) => {
+        const chatItem = item as any;
+        if (chatItem.isDivider) {
+            return <ChatDateDivider date={chatItem.sentAt} />;
+        }
+        const senderProfile = membersMap.get(chatItem.sender?.did);
+        return (
+            <MessageBubble
+                message={chatItem}
+                convoId={convoId}
+                isGroup={isGroup}
+                senderProfile={senderProfile}
+                convoDetails={convoDetails}
+                onReply={setReplyingToMessage}
+            />
+        );
+    }, [membersMap, convoId, isGroup, convoDetails, setReplyingToMessage]);
+
+    if ((isLoading || isLoadingDetails) && !convoDetails) {
         return (
             <View style={styles.centerContainer}>
                 <Spinner size="large" />
@@ -534,25 +559,7 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
                         }
                     }}
                     onEndReachedThreshold={0.5}
-                    renderItem={({ item }) => {
-                        const chatItem = item as any;
-                        if (chatItem.isDivider) {
-                            return <ChatDateDivider date={chatItem.sentAt} />;
-                        }
-                        const senderProfile = convoDetails?.members?.find(
-                            (m: any) => m.did === chatItem.sender?.did
-                        );
-                        return (
-                            <MessageBubble
-                                message={chatItem}
-                                convoId={convoId}
-                                isGroup={isGroup}
-                                senderProfile={senderProfile}
-                                convoDetails={convoDetails}
-                                onReply={setReplyingToMessage}
-                            />
-                        );
-                    }}
+                    renderItem={renderItem}
                     getItemType={(item) => {
                         return (item as any).isDivider ? 'divider' : 'message';
                     }}
@@ -792,7 +799,7 @@ export function ChatRoom({ convoId }: ChatRoomProps) {
                         onDismiss={() => setInviteLinkVisible(false)}
                         convoId={convoId}
                         convoDetails={convoDetails}
-                        isOwner={isGroup && convoDetails.members.find((m: any) => m.did === session?.did)?.role === 'owner'}
+                        isOwner={isGroup && (convoDetails.members.find((m) => (m as any).did === session?.did) as any)?.role === 'owner'}
                     />
                 </>
             )}

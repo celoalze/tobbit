@@ -245,14 +245,14 @@ export function UniversalVideoPlayer({
 
         {/* Loading Indicator */}
         {(isLoadingUrl || (isLoading && shouldUseWebHls)) && (
-          <View style={{ ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center', zIndex: 5 }}>
+          <View style={{ ...StyleSheet.absoluteFill, justifyContent: 'center', alignItems: 'center', zIndex: 5 }}>
             <ActivityIndicator size="large" color={theme.colors.primary} />
           </View>
         )}
 
         {/* Center Play/Pause Indicator */}
         {userPaused && !playerError && (
-          <View style={{ ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center', zIndex: 5 }}>
+          <View style={{ ...StyleSheet.absoluteFill, justifyContent: 'center', alignItems: 'center', zIndex: 5 }}>
             <Icon name="play" size="xl" color="rgba(255,255,255,0.8)" />
           </View>
         )}
@@ -282,7 +282,7 @@ export function UniversalVideoPlayer({
         </Pressable>
       </Pressable>
 
-      {children ? <View style={{ ...StyleSheet.absoluteFillObject }} pointerEvents="box-none">{children}</View> : null}
+      {children ? <View style={{ ...StyleSheet.absoluteFill }} pointerEvents="box-none">{children}</View> : null}
     </View>
   );
 }

@@ -430,6 +430,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
           data={preparedPosts}
           renderItem={renderPostItem}
           keyExtractor={(item) => item.id}
+          drawDistance={600}
           onEndReached={() => {
             if (postsHasNext && !postsFetchingNext) {
               postsFetchNext();

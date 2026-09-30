@@ -12,7 +12,9 @@ import {
 } from '@atproto/api';
 
 import { Avatar, Icon } from '@/design/components/icons';
-import { Row, Stack, AppText } from '@/design/components';
+import { Row } from './Row';
+import { Stack } from './Stack';
+import { AppText } from '../typography/AppText';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
 

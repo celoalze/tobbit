@@ -2,7 +2,31 @@ import { BskyAgent } from "@atproto/api";
 import { get, set } from "../utils/cache";
 import { filterFeedItemsForApp } from "@/core/services/ContentFilterService";
 
-const UNREAD_CACHE_TTL = 15 * 1000; // 15 seconds
+const UNREAD_CACHE_TTL = 30 * 1000; // 30s — lista usa dot, detalhe usa count exato
+
+/** RSS: lista só precisa saber hasUnread (O(1)). Count exato é lazy no detalhe. */
+export const hasUnreadForProfile = async (
+  agent: BskyAgent,
+  did: string,
+  lastReadIso: string | null,
+  lastReadUri?: string | null,
+  signal?: AbortSignal
+): Promise<boolean> => {
+  if (!lastReadIso && !lastReadUri) return true; // nunca lido = unread
+  try {
+    const feed = await (agent.app.bsky.feed.getAuthorFeed as any)(
+      { actor: did, limit: 1, filter: 'posts_no_replies' },
+      { signal },
+    );
+    const head = filterFeedItemsForApp(feed?.data?.feed ?? [])[0] as any;
+    if (!head?.post) return false;
+    if (lastReadUri && head.post.uri === lastReadUri) return false;
+    if (lastReadIso && head.post.indexedAt <= lastReadIso) return false;
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 export const getUnreadCountForProfile = async (
   agent: BskyAgent,
@@ -18,19 +42,22 @@ export const getUnreadCountForProfile = async (
     return cachedCount;
   }
 
-  // If there's no prior read state, count the first page (up to 100) as unread for speed.
-  if (!lastReadIso && !lastReadUri) {
-    const feed = await (agent.app.bsky.feed.getAuthorFeed as any)({ actor: did, limit: 100 }, { signal });
-    const count = filterFeedItemsForApp(feed.data.feed).length;
-    set(cacheKey, count, UNREAD_CACHE_TTL);
-    return count;
+  // Fast path O(1): head limit:1 decide 0 ou >=1 sem scan
+  const hasUnread = await hasUnreadForProfile(agent, did, lastReadIso, lastReadUri, signal);
+  if (!hasUnread) {
+    set(cacheKey, 0, UNREAD_CACHE_TTL);
+    return 0;
   }
 
+  // Slow path: só quando há unread e o detalhe precisa do número exato.
+  // Limitado a 3 páginas (300 posts) para não DDoSar o AppView.
+  // Lista usa dot — não chama este path.
   let cursor: string | undefined;
   let count = 0;
   const limit = 100;
+  let pages = 0;
 
-  while (true) {
+  while (pages < 3) {
     const feed = await (agent.app.bsky.feed.getAuthorFeed as any)({
       actor: did,
       limit,
@@ -64,8 +91,10 @@ export const getUnreadCountForProfile = async (
     }
 
     cursor = feed.data.cursor;
+    pages += 1;
   }
 
+  // Cap: se passou de 3 páginas, retorna 300+ como "muitos" sem continuar scan
   set(cacheKey, count, UNREAD_CACHE_TTL);
 
   return count;

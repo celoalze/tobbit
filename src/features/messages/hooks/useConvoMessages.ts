@@ -18,10 +18,12 @@ export function useConvoMessagesQuery(convoId: string, limit = 50) {
             });
         },
         initialPageParam: undefined as string | undefined,
-        // Since messages are returned chronological (oldest first),
-        // we paginate BACKWARDS (to older messages) using the cursor.
+        // Páginas em ordem reversa: pages[0] = mais recentes, getNextPage busca
+        // mais antigas via cursor. A thread inverte na UI (scaleY) — FlashList
+        // v2 não tem prop `inverted`, por isso o hack documentado no ChatRoom.
         getNextPageParam: (lastPage) => lastPage.cursor || undefined,
         enabled: !!agent && !!convoId,
+        staleTime: 1000 * 30,
     });
 }
 
@@ -34,7 +36,18 @@ export function useSendMessageMutation() {
             if (!agent) {
                 throw new Error('Not authenticated');
             }
-            return chatApi.sendMessage(agent, { convoId, text, replyTo });
+            // Facets (links/menções clicáveis) — mesmo padrão do Composer de posts.
+            // Sem isso, URLs e @handles chegam como texto puro e a bubble não linka.
+            let facets: any[] | undefined;
+            try {
+                const { RichText } = await import('@atproto/api');
+                const rt = new RichText({ text });
+                await rt.detectFacets(agent as any);
+                facets = rt.facets as any;
+            } catch {
+                facets = undefined;
+            }
+            return chatApi.sendMessage(agent, { convoId, text, facets, replyTo });
         },
         onMutate: async (newMsg) => {
             // Cancel outgoing queries
@@ -73,12 +86,12 @@ export function useSendMessageMutation() {
             // Optimistically update
             queryClient.setQueryData(['messages', 'convo', newMsg.convoId], (old: any) => {
                 if (!old) return old;
-                
+
                 // clone pages structure
                 const newPages = [...old.pages];
                 if (newPages.length > 0) {
-                    // Since the cache stores pages in chronological (oldest-first) order,
-                    // we append the optimistic message to the end of the first page.
+                    // pages[0] guarda as mensagens mais recentes: prepend = aparece
+                    // no fim da thread invertida (embaixo, como WhatsApp/Telegram).
                     newPages[0] = {
                         ...newPages[0],
                         messages: [optimisticMessage, ...newPages[0].messages],

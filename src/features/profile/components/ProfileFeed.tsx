@@ -422,6 +422,8 @@ export function ProfileFeed({
     }, [data?.pages]);
 
     const [activePostUri, setActivePostUri] = useState<string | null>(null);
+    const activePostUriRef = useRef<string | null>(null);
+    activePostUriRef.current = activePostUri;
 
     // Viewability Config for active post tracking (optional, kept for video autoplay etc)
     const viewabilityConfig = useRef({
@@ -505,7 +507,7 @@ export function ProfileFeed({
         return (
             <PostCard
                 item={feedItem}
-                isActive={activePostUri === post.uri}
+                isActive={activePostUriRef.current === post.uri}
                 onPost={() => {
                     // Handle post interaction if needed, often internal to PostCard or passed down
                 }}
@@ -513,7 +515,7 @@ export function ProfileFeed({
                 showBottomDivider={item.showDivider}
             />
         );
-    }, [router, theme, activePostUri, variant, width]);
+    }, [router, theme, variant, width, type]);
 
     const renderEmptyComponent = useCallback(() => {
         if (isLoading) return null;
@@ -543,6 +545,7 @@ export function ProfileFeed({
             data={posts}
             keyExtractor={(item: ProfileFeedItem) => item.id}
             renderItem={renderItem}
+            drawDistance={600}
             ListHeaderComponent={ListHeaderComponent}
             ListEmptyComponent={renderEmptyComponent}
             refreshControl={

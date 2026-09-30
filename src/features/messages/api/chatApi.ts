@@ -30,12 +30,13 @@ export const chatApi = {
         return res.data;
     },
 
-    async sendMessage(agent: BskyAgent, params: { convoId: string; text: string; replyTo?: string }) {
+    async sendMessage(agent: BskyAgent, params: { convoId: string; text: string; facets?: any[]; replyTo?: string }) {
         const res = await agent.chat.bsky.convo.sendMessage(
             {
                 convoId: params.convoId,
                 message: {
                     text: params.text,
+                    facets: params.facets,
                     replyTo: params.replyTo ? { messageId: params.replyTo } : undefined,
                 },
             },

@@ -1,11 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
-const FETCH_LIMIT = 100;
+const FETCH_LIMIT = 50;
 const TARGET_UNIQUE_DEFAULT = 40;
-const MAX_PAGES_PER_REQUEST = 8;
-const MAX_RUNTIME_MS = 2500;
+const MAX_PAGES_PER_REQUEST = 4;
+const MAX_RUNTIME_MS = 2000;
 const MAX_SEEN_AUTHORS = 2000;
-const CACHE_MAX_AGE_SECONDS = 5;
+const CACHE_MAX_AGE_SECONDS = 10;
 
 type FeedItem = {
     post?: {
@@ -54,7 +54,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-    const accessJwt = body?.accessJwt as string | undefined;
+    // Auth via header (não loga em APM como body). Mantém body como fallback legado.
+    const headerAuth = (req.headers?.authorization as string | undefined) ?? '';
+    const bearerJwt = headerAuth.startsWith('Bearer ') ? headerAuth.slice(7) : undefined;
+    const accessJwt = bearerJwt ?? (body?.accessJwt as string | undefined);
     const pdsUrl = body?.pdsUrl as string | undefined;
     const cursor = body?.cursor as string | undefined;
     const targetUnique = Math.max(1, Math.min(200, Number(body?.targetUnique ?? TARGET_UNIQUE_DEFAULT)));
@@ -114,6 +117,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (newlySeenAuthors.size >= targetUnique) break;
     }
 
-    res.setHeader('Cache-Control', `private, max-age=${CACHE_MAX_AGE_SECONDS}`);
-    res.status(200).json({ feed: accumulated, cursor: pageCursor });
+    res.setHeader('Cache-Control', `private, max-age=${CACHE_MAX_AGE_SECONDS}, stale-while-revalidate=60`);
+    // RSS: retorna heads leves. Client hidrata perfil/post via cache. ~10x menos bytes.
+    const heads = new Map<string, FeedItem>();
+    for (const item of accumulated) {
+        const isRepost = isReasonRepost(item);
+        const did = isRepost ? item?.reason?.by?.did : item?.post?.author?.did;
+        if (did && !heads.has(did)) heads.set(did, item);
+    }
+    res.status(200).json({ feed: Array.from(heads.values()), cursor: pageCursor, unique: heads.size });
 }

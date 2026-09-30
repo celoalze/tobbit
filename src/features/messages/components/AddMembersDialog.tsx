@@ -5,6 +5,7 @@ import {
     TouchableOpacity,
     StyleSheet,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useDebounce } from 'use-debounce';
 import { useTranslation } from 'react-i18next';
 
@@ -92,7 +93,7 @@ export function AddMembersDialog({ visible, onDismiss, convoId, existingMembers 
         fetchActors();
     }, [debouncedQuery, agent]);
 
-    const handleToggleMember = (member: any) => {
+    const handleToggleMember = React.useCallback((member: any) => {
         setSelectedMembers((prev) => {
             if (prev.some((m) => m.did === member.did)) {
                 return prev.filter((m) => m.did !== member.did);
@@ -100,7 +101,56 @@ export function AddMembersDialog({ visible, onDismiss, convoId, existingMembers 
                 return [...prev, member];
             }
         });
-    };
+    }, []);
+
+    const renderChipItem = React.useCallback(({ item }: { item: any }) => (
+        <Chip
+            onClose={() => handleToggleMember(item)}
+            style={styles.chip}
+        >
+            {item.displayName || item.handle}
+        </Chip>
+    ), [handleToggleMember]);
+
+    const renderSearchItem = React.useCallback(({ item }: { item: any }) => {
+        const isSelected = selectedMembers.some((m) => m.did === item.did);
+        const isExisting = existingMembers.some((m) => m.did === item.did);
+
+        return (
+            <TouchableOpacity
+                onPress={() => !isExisting && handleToggleMember(item)}
+                activeOpacity={0.7}
+                style={styles.userRow}
+                disabled={isExisting}
+            >
+                <View style={{ flex: 1, opacity: isExisting ? 0.5 : 1 }}>
+                    <InboxStatus
+                        profile={item}
+                        subtitle={isExisting ? (t('messages.alreadyMember') || 'Already in group') : undefined}
+                    />
+                </View>
+                <View style={{ marginRight: spacing.md }}>
+                    <View
+                        style={[
+                            styles.checkbox,
+                            {
+                                borderColor: isSelected
+                                    ? theme.colors.primary
+                                    : theme.colors.border,
+                                backgroundColor: isSelected
+                                    ? theme.colors.primary
+                                    : 'transparent',
+                            },
+                        ]}
+                    >
+                        {isSelected && (
+                            <Icon name="checkmark" size={14} color={theme.colors.onPrimary} />
+                        )}
+                    </View>
+                </View>
+            </TouchableOpacity>
+        );
+    }, [selectedMembers, existingMembers, handleToggleMember, theme, t]);
 
     const handleAddSelected = () => {
         if (selectedMembers.length === 0) return;
@@ -156,14 +206,7 @@ export function AddMembersDialog({ visible, onDismiss, convoId, existingMembers 
                         horizontal
                         keyExtractor={(item) => item.did}
                         showsHorizontalScrollIndicator={false}
-                        renderItem={({ item }) => (
-                            <Chip
-                                onClose={() => handleToggleMember(item)}
-                                style={styles.chip}
-                            >
-                                {item.displayName || item.handle}
-                            </Chip>
-                        )}
+                        renderItem={renderChipItem}
                     />
                 </View>
             )}
@@ -174,48 +217,12 @@ export function AddMembersDialog({ visible, onDismiss, convoId, existingMembers 
                         <Spinner />
                     </View>
                 ) : (
-                    <FlatList
+                    <FlashList
                         data={searchQuery.trim() ? results : suggestions}
                         keyExtractor={(item) => item.did}
-                        renderItem={({ item }) => {
-                            const isSelected = selectedMembers.some((m) => m.did === item.did);
-                            const isExisting = existingMembers.some((m) => m.did === item.did);
-
-                            return (
-                                <TouchableOpacity
-                                    onPress={() => !isExisting && handleToggleMember(item)}
-                                    activeOpacity={0.7}
-                                    style={styles.userRow}
-                                    disabled={isExisting}
-                                >
-                                    <View style={{ flex: 1, opacity: isExisting ? 0.5 : 1 }}>
-                                        <InboxStatus
-                                            profile={item}
-                                            subtitle={isExisting ? (t('messages.alreadyMember') || 'Already in group') : undefined}
-                                        />
-                                    </View>
-                                    <View style={{ marginRight: spacing.md }}>
-                                        <View
-                                            style={[
-                                                styles.checkbox,
-                                                {
-                                                    borderColor: isSelected
-                                                        ? theme.colors.primary
-                                                        : theme.colors.border,
-                                                    backgroundColor: isSelected
-                                                        ? theme.colors.primary
-                                                        : 'transparent',
-                                                },
-                                            ]}
-                                        >
-                                            {isSelected && (
-                                                <Icon name="checkmark" size={14} color={theme.colors.onPrimary} />
-                                            )}
-                                        </View>
-                                    </View>
-                                </TouchableOpacity>
-                            );
-                        }}
+                        drawDistance={600}
+                        renderItem={renderSearchItem}
+                        extraData={selectedMembers}
                     />
                 )}
             </View>

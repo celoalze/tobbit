@@ -352,6 +352,7 @@ export function ProfileList({
                 data={users}
                 renderItem={renderUser}
                 keyExtractor={(item) => item.did}
+                drawDistance={600}
                 getItemType={(item) => 'user'}
                 numColumns={variant === 'grid' ? numColumns : 1}
                 contentContainerStyle={[

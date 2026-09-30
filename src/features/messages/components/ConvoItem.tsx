@@ -11,7 +11,7 @@ import { useAcceptConvoMutation, useLeaveConvoMutation } from '../hooks/useConve
 import { ConvoItemProps } from '../types';
 import { spacing } from '@/design/tokens/spacing';
 
-export function ConvoItem({ convo, isActive, onPress, isRequest = false }: ConvoItemProps & { isRequest?: boolean }) {
+export const ConvoItem = React.memo(function ConvoItem({ convo, isActive, onPress, isRequest = false }: ConvoItemProps & { isRequest?: boolean }) {
     const { t } = useTranslation();
     const theme = useTheme();
     const { session } = useSession();
@@ -52,6 +52,14 @@ export function ConvoItem({ convo, isActive, onPress, isRequest = false }: Convo
         return `${prefix}${(lastMsg as any).text || ''}`;
     };
 
+    const handleAccept = () => {
+        acceptMutation.mutate({ convoId: convo.id });
+    };
+
+    const handleIgnore = () => {
+        leaveMutation.mutate({ convoId: convo.id });
+    };
+
     const lastMsg = convo.lastMessage as any;
     const lastMessageTime = lastMsg?.sentAt
         ? formatRelativeTime(lastMsg.sentAt)
@@ -63,14 +71,6 @@ export function ConvoItem({ convo, isActive, onPress, isRequest = false }: Convo
         displayName: (convo.kind as any)?.name || t('messages.groupChat') || 'Group Chat',
         avatar: (convo.kind as any)?.avatar,
     } : otherMember;
-
-    const handleAccept = () => {
-        acceptMutation.mutate({ convoId: convo.id });
-    };
-
-    const handleIgnore = () => {
-        leaveMutation.mutate({ convoId: convo.id });
-    };
 
     // Construct the avatar stack
     const avatars = isGroup
@@ -96,7 +96,7 @@ export function ConvoItem({ convo, isActive, onPress, isRequest = false }: Convo
     }
 
     return (
-        <View style={{ paddingBottom: spacing.sm }}>
+        <View style={{ backgroundColor: theme.colors.background }}>
             <InboxStatus
                 profile={profileToShow as any}
                 onPress={onPress}
@@ -129,7 +129,7 @@ export function ConvoItem({ convo, isActive, onPress, isRequest = false }: Convo
             </Pressable>
         </View>
     );
-}
+});
 
 const styles = StyleSheet.create({
     actionsRow: {

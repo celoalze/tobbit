@@ -1,11 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useCallback } from 'react';
 import { View, StyleSheet, RefreshControl } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useTranslation } from 'react-i18next';
 import { useRouter, usePathname } from 'expo-router';
 
 import { useTheme } from '@/design/theme';
-import { AppText, Spinner } from '@/design/components';
+import { AppText, Button, Spinner } from '@/design/components';
 import { spacing } from '@/design/tokens/spacing';
 import { useConversationsList, useConvoRequestsList } from '../hooks/useConversations';
 import { ConvoItem } from './ConvoItem';
@@ -34,6 +34,9 @@ export function ConvoList({ activeConvoId, selectedFilter, searchQuery }: ConvoL
         return undefined;
     }, [pathname, activeConvoId]);
 
+    const selectedFilterIsInbox = selectedFilter === 'inbox';
+
+    // Só busca a aba ativa — antes buscava inbox + requests sempre (2x custo)
     const {
         data: conversationsData,
         isLoading: isConversationsLoading,
@@ -42,7 +45,9 @@ export function ConvoList({ activeConvoId, selectedFilter, searchQuery }: ConvoL
         hasNextPage: hasNextConvoPage,
         isFetchingNextPage: isFetchingNextConvoPage,
         refetch: refetchConversations,
-    } = useConversationsList();
+        isError: isConversationsError,
+        error: conversationsError,
+    } = useConversationsList(20, { enabled: selectedFilterIsInbox });
 
     const {
         data: requestsData,
@@ -52,9 +57,9 @@ export function ConvoList({ activeConvoId, selectedFilter, searchQuery }: ConvoL
         hasNextPage: hasNextRequestsPage,
         isFetchingNextPage: isFetchingNextRequestsPage,
         refetch: refetchRequests,
-    } = useConvoRequestsList();
-
-    const selectedFilterIsInbox = selectedFilter === 'inbox';
+        isError: isRequestsError,
+        error: requestsError,
+    } = useConvoRequestsList(20, { enabled: !selectedFilterIsInbox });
 
     const currentItems = useMemo(() => {
         if (selectedFilterIsInbox) {
@@ -68,6 +73,8 @@ export function ConvoList({ activeConvoId, selectedFilter, searchQuery }: ConvoL
     const isRefetching = selectedFilterIsInbox ? isConversationsRefetching : isRequestsRefetching;
     const isFetchingNextPage = selectedFilterIsInbox ? isFetchingNextConvoPage : isFetchingNextRequestsPage;
     const hasNextPage = selectedFilterIsInbox ? hasNextConvoPage : hasNextRequestsPage;
+    const isError = selectedFilterIsInbox ? isConversationsError : isRequestsError;
+    const error = selectedFilterIsInbox ? conversationsError : requestsError;
 
     const fetchNextPage = selectedFilterIsInbox ? fetchNextConvoPage : fetchNextRequestsPage;
     const refetch = selectedFilterIsInbox ? refetchConversations : refetchRequests;
@@ -102,14 +109,44 @@ export function ConvoList({ activeConvoId, selectedFilter, searchQuery }: ConvoL
         });
     }, [currentItems, searchQuery, session?.did]);
 
-    const handlePressConvo = (convo: ConvoView) => {
+    const handlePressConvo = useCallback((convo: ConvoView) => {
         router.push(`/messages/${convo.id}` as any);
-    };
+    }, [router]);
+
+    const renderItem = useCallback(({ item }: { item: ConvoView }) => (
+        <ConvoItem
+            convo={item}
+            isActive={item.id === activeId}
+            onPress={() => handlePressConvo(item)}
+            isRequest={!selectedFilterIsInbox}
+        />
+    ), [activeId, handlePressConvo, selectedFilterIsInbox]);
 
     if (isLoading) {
         return (
             <View style={styles.centerContainer}>
                 <Spinner size="large" />
+            </View>
+        );
+    }
+
+    if (isError) {
+        return (
+            <View style={styles.centerContainer}>
+                <AppText color={theme.colors.textSecondary} style={{ textAlign: 'center' }}>
+                    {t('common.errorLoading') || 'Failed to load conversations.'}
+                </AppText>
+                <AppText variant="caption" color={theme.colors.textSecondary} style={{ textAlign: 'center' }}>
+                    {(error as Error)?.message || ''}
+                </AppText>
+                <View style={{ marginTop: spacing.sm }}>
+                    <Button
+                        label={t('common.retry') || 'Retry'}
+                        variant="secondary"
+                        size="sm"
+                        onPress={() => refetch()}
+                    />
+                </View>
             </View>
         );
     }
@@ -140,14 +177,7 @@ export function ConvoList({ activeConvoId, selectedFilter, searchQuery }: ConvoL
                         colors={[theme.colors.primary]}
                     />
                 }
-                renderItem={({ item }) => (
-                    <ConvoItem
-                        convo={item}
-                        isActive={item.id === activeId}
-                        onPress={() => handlePressConvo(item)}
-                        isRequest={!selectedFilterIsInbox}
-                    />
-                )}
+                renderItem={renderItem}
                 ListFooterComponent={() =>
                     isFetchingNextPage ? (
                         <View style={styles.footerLoader}>

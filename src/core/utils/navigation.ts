@@ -1,4 +1,9 @@
-import { Router, Href } from "expo-router";
+import type { Href } from "expo-router";
+type RouterLike = {
+  back(): void;
+  replace(href: Href): void;
+  canGoBack(): boolean;
+};
 import { Platform } from "react-native";
 
 /**
@@ -152,7 +157,7 @@ export function classifyRoute(path: string): RouteClassification {
  * @param fallback Route to fallback when there is no history entry. Or current path to extract parent.
  * @param currentPath Explicit pathname of the current route to resolve parent.
  */
-export function safeGoBack(router: Router, fallback?: string, currentPath?: string) {
+export function safeGoBack(router: RouterLike, fallback?: string, currentPath?: string) {
   const isDetail = currentPath ? isDetailRoute(currentPath) : false;
 
   try {
