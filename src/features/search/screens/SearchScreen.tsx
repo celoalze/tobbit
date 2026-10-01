@@ -83,6 +83,7 @@ export const SearchScreen = () => {
     if (filterParam) {
       setSelectedFilter(filterParam as SearchFilter);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qParam, filterParam]);
 
   const handleSearch = useCallback((text: string) => {

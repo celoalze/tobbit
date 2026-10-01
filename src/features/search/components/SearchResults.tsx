@@ -7,13 +7,13 @@ import { ProfileList } from '@/features/user';
 import type { SearchFilter } from './FilterBar';
 import { AppBskyActorDefs, AppBskyFeedDefs, AppBskyEmbedImages, AppBskyEmbedVideo, AppBskyEmbedExternal, AppBskyEmbedRecordWithMedia, AppBskyEmbedGallery } from '@atproto/api';
 import { useSession } from '@/core/state/session';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
 import Composer from '@/features/composer';
 import { spacing } from '@/design/tokens/spacing';
 import { fontSize } from '@/design/tokens/typography';
 import { FlashList } from '@shopify/flash-list';
 import { List } from '@/design/components/lists/Lists';
-import { AppText, InboxStatus } from '@/design/components';
+import { AppText, Button, InboxStatus } from '@/design/components';
 import { Grids } from '@/design/components/lists';
 import { getProfilesBatched } from '@/core/utils/getProfilesBatched';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
@@ -135,26 +135,32 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
   const [quote, setQuote] = useState<AppBskyFeedDefs.FeedViewPost | undefined>(undefined);
 
   // --- Profiles Search ---
+  // SDK 0.22: parâmetro é `q` (`term` foi depreciado e o AppView ignora —
+  // era isso que quebrava o filtro de perfis: retornava vazio/erro mudo).
   const {
     data: profilesData,
     isLoading: profilesLoading,
     isFetchingNextPage: profilesFetchingNext,
     fetchNextPage: profilesFetchNext,
     hasNextPage: profilesHasNext,
+    isError: profilesIsError,
+    error: profilesError,
+    refetch: profilesRefetch,
   } = useInfiniteQuery<{ items: any[]; cursor?: string }, Error>({
     initialPageParam: undefined,
     queryKey: ['search-profiles', query],
     enabled: filter === 'profile' && !!query.trim() && !!api,
+    placeholderData: keepPreviousData,
     getNextPageParam: (lastPage: any) => lastPage?.cursor ?? undefined,
-    queryFn: async ({ pageParam }) => {
+    queryFn: async ({ pageParam, signal }) => {
       if (!api) return { items: [], cursor: undefined };
 
       const res = await (api.app.bsky.actor.searchActors as any)({
-        term: query,
+        q: query,
         limit: 25,
         cursor: pageParam,
-      });
-      let items: any[] = res.data.actors;
+      }, { signal });
+      let items: any[] = res.data.actors ?? [];
 
       if (items.length) {
         const missing = items.filter((actor: any) => typeof actor.followersCount !== 'number').map((actor: any) => actor.did);
@@ -177,65 +183,81 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
 
   const flatProfiles = profilesData?.pages.flatMap((p) => p.items) ?? [];
 
-  // --- Posts Search ---
+  // --- Posts Search: UMA base por ordenação, filtros de mídia derivam dela.
+  // Antes cada aba (foto/vídeo/link) refazia searchPosts limit:100 e filtrava
+  // client-side por página: grade esparsa + N round-trips por tela (lentidão).
+  // Agora: top/latest têm base própria; photo/video/link compartilham a base
+  // 'media' (sort default) e o grid se auto-preenche até ter densidade.
+  const isMediaFilter = filter === 'photo' || filter === 'video' || filter === 'link';
+  const postsSort = filter === 'latest' ? 'latest' : filter === 'top' ? 'top' : 'media';
   const {
     data: postsData,
     isLoading: postsLoading,
     isFetchingNextPage: postsFetchingNext,
     fetchNextPage: postsFetchNext,
     hasNextPage: postsHasNext,
+    isError: postsIsError,
+    error: postsError,
+    refetch: postsRefetch,
   } = useInfiniteQuery<{ items: AppBskyFeedDefs.FeedViewPost[]; cursor?: string }, Error>({
     initialPageParam: undefined,
-    queryKey: ['search-posts', query, filter],
+    queryKey: ['search-posts', query, postsSort],
     enabled: filter !== 'profile' && !!query.trim() && !!api,
+    placeholderData: keepPreviousData,
     getNextPageParam: (lastPage: any) => lastPage?.cursor ?? undefined,
-    queryFn: async ({ pageParam }) => {
+    queryFn: async ({ pageParam, signal }) => {
       if (!agent?.session || !api) return { items: [], cursor: undefined };
 
-      const isFiltered = filter === 'photo' || filter === 'video' || filter === 'link';
-      const LIMIT_PER_FETCH = isFiltered ? 100 : 50;
-      const params: any = {
-        q: query,
-        limit: LIMIT_PER_FETCH
-      };
+      const params: any = { q: query, limit: 50 };
       if (pageParam) params.cursor = pageParam;
-      if (filter === 'latest') params.sort = 'latest';
-      if (filter === 'top') params.sort = 'top';
+      if (postsSort === 'latest') params.sort = 'latest';
+      if (postsSort === 'top') params.sort = 'top';
 
-      let posts: AppBskyFeedDefs.PostView[] = [];
-      let cursor: string | undefined = undefined;
-
-      try {
-        const res = await (api.app.bsky.feed.searchPosts as any)(params);
-        posts =
-          (res.data as any).posts ??
-          ((res.data as any).feed ? (res.data as any).feed.map((f: any) => f.post) : []);
-        cursor = res.data.cursor ?? undefined;
-      } catch (e) {
-        console.error('Search fetch error', e);
-        return { items: [], cursor: undefined };
-      }
-
-      if (filter === 'photo') {
-        posts = posts.filter((p) => hasImageEmbed(p.embed));
-      } else if (filter === 'video') {
-        posts = posts.filter((p) => hasVideoEmbed(p.embed));
-      } else if (filter === 'link') {
-        posts = posts.filter((p) => hasExternalEmbed(p.embed));
-      }
+      const res = await (api.app.bsky.feed.searchPosts as any)(params, { signal });
+      const posts: AppBskyFeedDefs.PostView[] =
+        (res.data as any).posts ??
+        ((res.data as any).feed ? (res.data as any).feed.map((f: any) => f.post) : []);
 
       const items: AppBskyFeedDefs.FeedViewPost[] = posts.map((post) => ({
         post,
       }));
-      return { items: filterFeedItemsForApp(items), cursor };
+      return { items: filterFeedItemsForApp(items), cursor: res.data.cursor ?? undefined };
     }
   });
 
   const flatPosts = postsData?.pages.flatMap((p) => p.items) ?? [];
 
+  // Derivação por aba: top/latest mostram tudo; mídia filtra por embed.
+  const visiblePosts = useMemo(() => {
+    if (filter === 'photo') return flatPosts.filter((it) => hasImageEmbed(it.post.embed));
+    if (filter === 'video') return flatPosts.filter((it) => hasVideoEmbed(it.post.embed));
+    if (filter === 'link') return flatPosts.filter((it) => hasExternalEmbed(it.post.embed));
+    return flatPosts;
+  }, [flatPosts, filter]);
+
+  // Auto-fill da grade: mídia é minoria nos resultados — busca mais páginas
+  // sozinho (limitado) até a grade ter densidade, em vez de exigir paginação
+  // manual para cada punhado de fotos.
+  const MEDIA_GRID_MIN = 12;
+  const MEDIA_AUTOFILL_MAX_PAGES = 3;
+  const autofillUsedRef = React.useRef(0);
+  const autofillKey = `${query}|${filter}`;
+  useEffect(() => {
+    autofillUsedRef.current = 0;
+  }, [autofillKey]);
+  useEffect(() => {
+    if (!isMediaFilter) return;
+    if (postsLoading || postsFetchingNext) return;
+    if (!postsHasNext) return;
+    if (visiblePosts.length >= MEDIA_GRID_MIN) return;
+    if (autofillUsedRef.current >= MEDIA_AUTOFILL_MAX_PAGES) return;
+    autofillUsedRef.current += 1;
+    void postsFetchNext();
+  }, [isMediaFilter, postsLoading, postsFetchingNext, postsHasNext, visiblePosts.length, postsFetchNext]);
+
   const preparedPosts = useMemo<PreparedSearchPost[]>(() => {
     const nowTs = Date.now();
-    return flatPosts.map((feedItem) => {
+    return visiblePosts.map((feedItem) => {
       const { post } = feedItem;
       const { record, embed } = post;
       const indexedAtTs = Date.parse(post.indexedAt);
@@ -268,7 +290,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
         preview: getEmbedPreview(embed),
       };
     });
-  }, [flatPosts]);
+  }, [visiblePosts]);
 
   useEffect(() => {
     if (!preparedPosts.length) return;
@@ -368,6 +390,25 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
         ListHeaderComponent={ListHeaderComponent}
         contentContainerStyle={contentContainerStyle}
         variant="list"
+        ListEmptyComponent={
+          profilesIsError ? (
+            <View style={{ padding: spacing.xl, alignItems: 'center', gap: spacing.sm }}>
+              <AppText style={{ color: theme.colors.textSecondary }}>
+                {t('common.errorLoading')}
+              </AppText>
+              <Button
+                label={t('common.retry') || 'Retry'}
+                variant="secondary"
+                size="sm"
+                onPress={() => profilesRefetch()}
+              />
+            </View>
+          ) : profilesLoading && flatProfiles.length === 0 ? (
+            <View style={{ padding: spacing.xl, alignItems: 'center' }}>
+              <ActivityIndicator />
+            </View>
+          ) : undefined
+        }
       />
     );
   }
@@ -395,6 +436,9 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
           data={preparedPosts}
           renderItem={renderGridItem}
           numColumns={3}
+          keyExtractor={(item) => item.id}
+          getItemType={() => 'photo'}
+          drawDistance={800}
           onEndReached={() => {
             if (postsHasNext && !postsFetchingNext) {
               postsFetchNext();
@@ -414,6 +458,18 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
               <View style={{ padding: spacing.xl, alignItems: 'center' }}>
                 <ActivityIndicator />
               </View>
+            ) : postsIsError ? (
+              <View style={{ padding: spacing.xl, alignItems: 'center', gap: spacing.sm }}>
+                <AppText style={{ color: theme.colors.textSecondary }}>
+                  {t('common.errorLoading')}
+                </AppText>
+                <Button
+                  label={t('common.retry') || 'Retry'}
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => postsRefetch()}
+                />
+              </View>
             ) : (
               <View style={{ padding: spacing.xl, alignItems: 'center' }}>
                 <AppText style={{ color: theme.colors.textSecondary }}>
@@ -430,6 +486,7 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
           data={preparedPosts}
           renderItem={renderPostItem}
           keyExtractor={(item) => item.id}
+          getItemType={() => 'post'}
           drawDistance={600}
           onEndReached={() => {
             if (postsHasNext && !postsFetchingNext) {
@@ -449,6 +506,18 @@ export default function SearchResults({ query, filter, onProfilePress, ListHeade
             postsLoading ? (
               <View style={{ padding: spacing.xl, alignItems: 'center' }}>
                 <ActivityIndicator />
+              </View>
+            ) : postsIsError ? (
+              <View style={{ padding: spacing.xl, alignItems: 'center', gap: spacing.sm }}>
+                <AppText style={{ color: theme.colors.textSecondary }}>
+                  {t('common.errorLoading')}
+                </AppText>
+                <Button
+                  label={t('common.retry') || 'Retry'}
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => postsRefetch()}
+                />
               </View>
             ) : (
               <View style={{ padding: spacing.xl, alignItems: 'center' }}>
