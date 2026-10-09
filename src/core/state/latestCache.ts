@@ -1,61 +1,65 @@
+import type { AppBskyFeedDefs } from '@atproto/api';
 import { StorageService } from '@/core/services/StorageService';
+import { isChannelUpdate } from '@/core/utils/feedPolicy';
 
-const LATEST_KEY_PREFIX = 'tobbit_latest_v1';
-// 250 heads × snapshot já cobre 2-3x o inbox real; acima disso o parse no
-// boot e o AsyncStorage (teto ~6MB em Android fraco) degradam o startup.
+const PREFIX = 'tobbit_latest_v2';
 const MAX_ENTRIES = 250;
-
-export type PersistedHead = {
+const MAX_CHARS = 1000000;
+const MAX_SNAPSHOT_CHARS = 32000;
+export interface PersistedHead {
   uri: string;
-  cid?: string;
+  cid: string;
   indexedAt: string;
   authorDid: string;
-  // FeedViewPost mínimo para renderizar InboxStatus sem refetch
-  snapshot?: unknown;
-};
-
-function keyFor(ownerDid: string): string {
-  return `${LATEST_KEY_PREFIX}:${ownerDid || 'anon'}`;
+  snapshot: AppBskyFeedDefs.FeedViewPost;
 }
 
-/** Carrega heads persistidos — evita re-bootstrap caro a cada abertura. */
+export function isHeadSnapshot(value: unknown): value is AppBskyFeedDefs.FeedViewPost {
+  if (!value || typeof value !== 'object' || !('post' in value)) return false;
+  const post = value.post;
+  if (!post || typeof post !== 'object') return false;
+  const candidate = post as Record<string, unknown>;
+  const author = candidate.author as Record<string, unknown> | undefined;
+  return typeof candidate.uri === 'string' && typeof candidate.cid === 'string' &&
+    typeof candidate.indexedAt === 'string' && Number.isFinite(Date.parse(candidate.indexedAt)) &&
+    !!author && typeof author.did === 'string' && typeof author.handle === 'string' &&
+    !!candidate.record && typeof candidate.record === 'object' &&
+    isChannelUpdate(value as AppBskyFeedDefs.FeedViewPost);
+}
+
 export async function loadLatestHeads(ownerDid: string): Promise<Map<string, PersistedHead>> {
+  const result = new Map<string, PersistedHead>();
+  if (!ownerDid) return result;
   try {
-    const raw = await StorageService.general.getItem(keyFor(ownerDid));
-    if (!raw) return new Map();
-    const arr = JSON.parse(raw) as PersistedHead[];
-    const map = new Map<string, PersistedHead>();
-    for (const h of arr.slice(0, MAX_ENTRIES)) {
-      if (h?.authorDid && h?.uri) map.set(h.authorDid, h);
+    const raw = await StorageService.general.getItem(`${PREFIX}:${ownerDid}`);
+    if (!raw || raw.length > MAX_CHARS) return result;
+    const entries: unknown = JSON.parse(raw);
+    if (!Array.isArray(entries)) return result;
+    for (const entry of entries.slice(0, MAX_ENTRIES)) {
+      if (!entry || typeof entry !== 'object' || !('snapshot' in entry) || !isHeadSnapshot(entry.snapshot)) continue;
+      const snapshot = entry.snapshot;
+      result.set(snapshot.post.author.did, { uri: snapshot.post.uri, cid: snapshot.post.cid,
+        indexedAt: snapshot.post.indexedAt, authorDid: snapshot.post.author.did, snapshot });
     }
-    return map;
-  } catch {
-    return new Map();
-  }
+  } catch { /* Cache corruption must not prevent startup. */ }
+  return result;
 }
 
-/** Persiste heads com debounce feito pelo chamador (não a cada merge). */
-export async function saveLatestHeads(ownerDid: string, map: Map<string, unknown>): Promise<void> {
+export async function saveLatestHeads(ownerDid: string, map: ReadonlyMap<string, unknown>): Promise<void> {
+  if (!ownerDid) return;
   try {
-    const arr: PersistedHead[] = [];
-    for (const [, item] of map) {
-      const it = item as any;
-      const post = it?.post;
-      if (!post?.uri || !post?.author?.did) continue;
-      const isRepost = !!it?.reason;
-      const activityDid = isRepost ? (it.reason as any)?.by?.did ?? post.author.did : post.author.did;
-      const indexedAt = isRepost ? (it.reason as any)?.indexedAt ?? post.indexedAt : post.indexedAt;
-      arr.push({
-        uri: post.uri,
-        cid: post.cid,
-        indexedAt,
-        authorDid: activityDid,
-        snapshot: it,
-      });
-      if (arr.length >= MAX_ENTRIES) break;
+    const snapshots = Array.from(map.values()).filter(isHeadSnapshot)
+      .sort((a, b) => Date.parse(b.post.indexedAt) - Date.parse(a.post.indexedAt));
+    const serialized: string[] = [];
+    let chars = 2;
+    for (const snapshot of snapshots) {
+      const entry: PersistedHead = { uri: snapshot.post.uri, cid: snapshot.post.cid,
+        indexedAt: snapshot.post.indexedAt, authorDid: snapshot.post.author.did, snapshot };
+      const json = JSON.stringify(entry);
+      if (json.length > MAX_SNAPSHOT_CHARS || chars + json.length + 1 > MAX_CHARS) continue;
+      serialized.push(json); chars += json.length + 1;
+      if (serialized.length >= MAX_ENTRIES) break;
     }
-    await StorageService.general.setItem(keyFor(ownerDid), JSON.stringify(arr));
-  } catch {
-    // best-effort, nunca quebra inbox
-  }
+    await StorageService.general.setItem(`${PREFIX}:${ownerDid}`, `[${serialized.join(',')}]`);
+  } catch { /* Best effort bounded cache. */ }
 }

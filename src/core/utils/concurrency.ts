@@ -3,44 +3,74 @@
  */
 export const MAX_CONCURRENT = 6; // allow more parallel metas to avoid stalls when a few hang
 
+/** Compatible with native AbortSignal implementations without throwIfAborted(). */
+export function throwIfAborted(signal?: AbortSignal): void {
+  if (!signal?.aborted) return;
+  const error = new Error('Request aborted');
+  error.name = 'AbortError';
+  throw error;
+}
+
+interface QueueEntry {
+  resolve: () => void;
+  reject: (error: Error) => void;
+  cleanup: () => void;
+}
+
+export class QueueCapacityError extends Error {
+  constructor() { super('Request queue is full'); this.name = 'QueueCapacityError'; }
+}
+
 export class PriorityLimiter {
   private active = 0;
-  private hi: Array<() => void> = [];
-  private lo: Array<() => void> = [];
+  private hi: QueueEntry[] = [];
+  private lo: QueueEntry[] = [];
 
-  private tryStart(resolve?: () => void) {
-    if (this.active < MAX_CONCURRENT) {
-      this.active += 1;
-      resolve?.();
-      return true;
+  constructor(private readonly concurrency = MAX_CONCURRENT, private readonly maxPending = 2048) {
+    if (!Number.isInteger(concurrency) || concurrency < 1 || !Number.isInteger(maxPending) || maxPending < 0) {
+      throw new RangeError('Invalid queue capacity');
     }
-    return false;
   }
 
-  private dequeue() {
-    const next = this.hi.shift() || this.lo.shift();
+  getStats() { return { active: this.active, pending: this.hi.length + this.lo.length }; }
+
+  private release() {
+    this.active--;
+    const next = this.hi.shift() ?? this.lo.shift();
     if (next) {
-      this.tryStart(next);
-    } else {
-      this.active = Math.max(0, this.active - 1);
+      next.cleanup();
+      this.active++;
+      next.resolve();
     }
   }
 
-  private acquire(priority: 'high' | 'low') {
-    if (this.tryStart()) return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      if (priority === 'high') this.hi.push(resolve);
-      else this.lo.push(resolve);
+  private acquire(priority: 'high' | 'low', signal?: AbortSignal): Promise<void> {
+    throwIfAborted(signal);
+    if (this.active < this.concurrency) { this.active++; return Promise.resolve(); }
+    if (this.hi.length + this.lo.length >= this.maxPending) throw new QueueCapacityError();
+    return new Promise<void>((resolve, reject) => {
+      const queue = priority === 'high' ? this.hi : this.lo;
+      const onAbort = () => {
+        const index = queue.indexOf(entry);
+        if (index < 0) return;
+        queue.splice(index, 1);
+        entry.cleanup();
+        const error = new Error('Request aborted'); error.name = 'AbortError';
+        reject(error);
+      };
+      const entry: QueueEntry = {
+        resolve, reject,
+        cleanup: () => signal?.removeEventListener('abort', onAbort),
+      };
+      queue.push(entry);
+      signal?.addEventListener('abort', onAbort, { once: true });
     });
   }
 
-  async run<T>(task: () => Promise<T>, priority: 'high' | 'low') {
-    await this.acquire(priority);
-    try {
-      return await task();
-    } finally {
-      this.dequeue();
-    }
+  async run<T>(task: () => Promise<T>, priority: 'high' | 'low', signal?: AbortSignal): Promise<T> {
+    await this.acquire(priority, signal);
+    try { throwIfAborted(signal); return await task(); }
+    finally { this.release(); }
   }
 }
 
@@ -49,15 +79,15 @@ export class PriorityLimiter {
  */
 export function mergedAbortWithTimeout(ms: number, external?: AbortSignal | undefined) {
   const controller = new AbortController();
-  const onAbort = () => controller.abort((external as any)?.reason);
+  const onAbort = () => controller.abort(external?.reason);
   if (external) {
-    if (external.aborted) controller.abort((external as any)?.reason);
-    else external.addEventListener('abort', onAbort, { once: true } as any);
+    if (external.aborted) controller.abort(external.reason);
+    else external.addEventListener('abort', onAbort, { once: true });
   }
   const timer = setTimeout(() => controller.abort('timeout'), ms);
   const cleanup = () => {
     clearTimeout(timer);
-    if (external) external.removeEventListener('abort', onAbort as any);
+    if (external) external.removeEventListener('abort', onAbort);
   };
-  return { signal: controller.signal, cleanup };
+  return { signal: controller.signal, cleanup, abort: () => controller.abort() };
 }

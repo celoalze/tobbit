@@ -1,0 +1,97 @@
+{
+  "date": "2026-10-09",
+  "runtime": "v24.19.0",
+  "tests": {
+    "failed": 0,
+    "suites": 22,
+    "passed": 102
+  },
+  "typecheck": {
+    "appBackend": "passed",
+    "tests": "passed"
+  },
+  "load": {
+    "mode": "in-process mocked upstream; no network",
+    "results": [
+      {
+        "name": "same session burst",
+        "requests": 1000,
+        "contexts": 1,
+        "success": 1000,
+        "rejected": 0,
+        "upstreamCalls": 1,
+        "peakUpstream": 1,
+        "durationMs": 68,
+        "cache": {
+          "hits": 0,
+          "misses": 1,
+          "sharedHits": 0,
+          "coalesced": 999,
+          "rejected": 0,
+          "entries": 1,
+          "pending": 0,
+          "chars": 7038
+        }
+      },
+      {
+        "name": "isolated sessions burst",
+        "requests": 400,
+        "contexts": 16,
+        "success": 400,
+        "rejected": 0,
+        "upstreamCalls": 16,
+        "peakUpstream": 16,
+        "durationMs": 28,
+        "cache": {
+          "hits": 0,
+          "misses": 16,
+          "sharedHits": 0,
+          "coalesced": 384,
+          "rejected": 0,
+          "entries": 16,
+          "pending": 0,
+          "chars": 112608
+        }
+      },
+      {
+        "name": "bounded overload",
+        "requests": 128,
+        "contexts": 128,
+        "success": 64,
+        "rejected": 64,
+        "upstreamCalls": 64,
+        "peakUpstream": 64,
+        "durationMs": 22,
+        "cache": {
+          "hits": 0,
+          "misses": 64,
+          "sharedHits": 0,
+          "coalesced": 0,
+          "rejected": 64,
+          "entries": 64,
+          "pending": 0,
+          "chars": 450432
+        }
+      }
+    ]
+  },
+  "dependencyAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 16,
+    "high": 47,
+    "critical": 0,
+    "total": 63
+  },
+  "limitations": [
+    "Single-process load with simulated upstream",
+    "No distributed Redis or real PDS load test",
+    "No real-device or signed binary validation"
+  ],
+  "exports": {
+    "android": "passed",
+    "web": "passed",
+    "ios": "passed",
+    "repeatedAfterDependencyUpdates": true
+  }
+}

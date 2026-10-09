@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["node", "jest"] },
+  "include": ["src/**/*.test.ts", "src/**/*.test.tsx", "__tests__/**/*.ts", ".expo/types/**/*.ts", "expo-env.d.ts"],
+  "exclude": ["node_modules", "dist", "bluesky-source-code"]
+}

@@ -2,26 +2,26 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/core/state/session';
 
 export const usePinnedItems = () => {
-    const { agent } = useSession();
+    const { agent, session } = useSession();
     const queryClient = useQueryClient();
 
     const { data: preferences, isLoading } = useQuery({
-        queryKey: ['preferences'],
+        queryKey: ['preferences', session?.did ?? 'anon'],
         queryFn: async () => {
             if (!agent) return null;
             // Use high-level getPreferences which handles V1/V2 normalization
             return await agent.getPreferences();
         },
-        enabled: !!agent,
+        enabled: !!session?.did,
     });
 
     // savedFeeds from getPreferences is already normalized
     const savedFeeds = preferences?.savedFeeds || [];
-    const listFeeds = savedFeeds.filter((f: any) =>
+    const listFeeds = savedFeeds.filter((f) =>
         f?.type === 'list' || (typeof f?.value === 'string' && f.value.includes('app.bsky.graph.list'))
     );
-    const pinnedUris: string[] = listFeeds.filter((f: any) => f.pinned).map((f: any) => f.value);
-    const savedUris: string[] = listFeeds.map((f: any) => f.value);
+    const pinnedUris: string[] = listFeeds.filter((f) => f.pinned).map((f) => f.value);
+    const savedUris: string[] = listFeeds.map((f) => f.value);
 
     const togglePin = useMutation({
         mutationFn: async (uri: string) => {
@@ -34,12 +34,12 @@ export const usePinnedItems = () => {
             const currentPrefs = await agent.getPreferences();
             const feeds = currentPrefs.savedFeeds;
 
-            const existing = feeds.find((f: any) => f.value === uri);
+            const existing = feeds.find((f) => f.value === uri);
 
             if (existing) {
                 // Toggle pinned property
                 // We must use overwriteSavedFeeds with the updated list
-                const updatedFeeds = feeds.map((f: any) =>
+                const updatedFeeds = feeds.map((f) =>
                     f.value === uri ? { ...f, pinned: !f.pinned } : f
                 );
                 await agent.overwriteSavedFeeds(updatedFeeds);
@@ -68,8 +68,8 @@ export const usePinnedItems = () => {
             const feeds = currentPrefs.savedFeeds;
 
             // Reconstruct the full list with the new order for pinned items
-            const feedsMap = new Map(feeds.map((f: any) => [f.value, f]));
-            const reorderedFeeds: any[] = [];
+            const feedsMap = new Map(feeds.map((f) => [f.value, f] as const));
+            const reorderedFeeds: typeof feeds = [];
 
             // 1. Add pinned items in order
             for (const uri of newOrder) {

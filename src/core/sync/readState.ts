@@ -1,4 +1,4 @@
-import { BskyAgent } from "@atproto/api";
+import type { BskyAgent } from "@atproto/api";
 import { LoggerService } from "@/core/services/LoggerService";
 
 // The shape of the read state object
@@ -39,16 +39,19 @@ function splitByShard(channels: Record<string, ChannelState>): Record<string, Re
   return out;
 }
 
-async function getRecordSafe(agent: BskyAgent, rkey: string): Promise<any | null> {
+async function getRecordSafe(agent: BskyAgent, rkey: string, signal?: AbortSignal): Promise<Record<string, unknown> | null> {
   try {
     const { data } = await agent.com.atproto.repo.getRecord({
       repo: agent.session?.did || '',
       collection: COLLECTION,
       rkey,
-    });
-    return (data as any)?.value ?? null;
-  } catch (e: any) {
-    if (e?.status !== 404) LoggerService.warn(`[ReadState] getRecord ${rkey} failed`, e);
+    }, { signal });
+    const value = data.value;
+    return value && typeof value === "object" ? value as Record<string, unknown> : null;
+  } catch (e: unknown) {
+    const status = e && typeof e === "object" && "status" in e ? e.status : undefined;
+    if (signal && status !== 404) throw e;
+    if (status !== 404) LoggerService.warn(`[ReadState] getRecord ${rkey} failed`, e);
     return null;
   }
 }
@@ -73,9 +76,10 @@ export const loadReadState = async (agent: BskyAgent): Promise<ReadState> => {
  */
 export const loadReadStateGlobal = async (
   agent: BskyAgent,
+  signal?: AbortSignal,
 ): Promise<{ globalLastRead?: string; updatedAt?: string }> => {
   try {
-    const raw = await getRecordSafe(agent, GLOBAL_RKEY);
+    const raw = await getRecordSafe(agent, GLOBAL_RKEY, signal);
     if (raw && typeof raw === 'object') {
       return {
         globalLastRead: (raw as any)?.globalLastRead as string | undefined,
@@ -84,19 +88,21 @@ export const loadReadStateGlobal = async (
     }
     return {};
   } catch (error) {
+    if (signal) throw error;
     LoggerService.error('Failed to load read state global:', error);
     return {};
   }
 };
 
 export const loadReadStateRecord = async (
-  agent: BskyAgent
+  agent: BskyAgent,
+  signal?: AbortSignal,
 ): Promise<{ state: ReadState; updatedAt?: string }> => {
   try {
     // Novo formato: global + shard-0..3 em paralelo. Fallback legado: self.
     const [globalRaw, ...shardsRaw] = await Promise.all([
-      getRecordSafe(agent, GLOBAL_RKEY),
-      ...Array.from({ length: SHARD_COUNT }, (_, i) => getRecordSafe(agent, shardRkey(i))),
+      getRecordSafe(agent, GLOBAL_RKEY, signal),
+      ...Array.from({ length: SHARD_COUNT }, (_, i) => getRecordSafe(agent, shardRkey(i), signal)),
     ]);
 
     const channels: Record<string, ChannelState> = {};
@@ -127,7 +133,7 @@ export const loadReadStateRecord = async (
     }
 
     // Fallback legado: self único
-    const legacy = await getRecordSafe(agent, LEGACY_RKEY);
+    const legacy = await getRecordSafe(agent, LEGACY_RKEY, signal);
     if (legacy && typeof legacy === 'object' && 'state' in (legacy as any)) {
       const st = (legacy as any).state as ReadState;
       // Migração preguiçosa: próxima save já escreve shardado
@@ -138,6 +144,7 @@ export const loadReadStateRecord = async (
     }
     return { state: { channels: {} } };
   } catch (error) {
+    if (signal) throw error;
     LoggerService.error('Failed to load read state:', error);
     return { state: { channels: {} } };
   }

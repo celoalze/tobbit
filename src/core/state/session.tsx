@@ -15,6 +15,9 @@ import { upsertProfileCache } from "./profileCache";
 import { authorizeWithPKCE, applyOAuthToAgent, TokenResponse, resolvePdsEndpointForDid } from '@core/api/oauth';
 
 import { APP_ID } from "@core/config";
+import { useAppForeground } from "@/core/hooks/useAppForeground";
+import { startPolling, type PollingState } from "@/core/utils/polling";
+import { mergedAbortWithTimeout } from "@/core/utils/concurrency";
 
 const SESSION_STORAGE_KEY = `${APP_ID}_session`;
 const READ_STATE_STORAGE_KEY = `${APP_ID}_readState`;
@@ -70,7 +73,9 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
   const [loading, setLoading] = useState(true);
   const lastLocalReadStateChangeRef = React.useRef(0);
   const lastRemoteReadStateAtRef = React.useRef(0);
-  const syncInFlightRef = React.useRef(false);
+  const readSyncOwnerRef = React.useRef<string | undefined>(undefined);
+  const foreground = useAppForeground();
+  const readPollingRef = React.useRef<PollingState>({ failures: 0, retryAt: 0 });
   const refreshReadStateNowRef = React.useRef<() => Promise<void>>(async () => {});
 
   const persistSessionHandler = (evt: string, session?: any) => {
@@ -401,78 +406,40 @@ export function SessionProvider(props: React.PropsWithChildren<{}>) {
   }, [agent]);
 
   useEffect(() => {
-    if (!agent.session) return;
-    let intervalId: ReturnType<typeof setInterval> | null = null;
-
-    const syncReadState = async () => {
-      if (syncInFlightRef.current) return;
-      syncInFlightRef.current = true;
-      try {
-        // Barato primeiro: 1 req no global. Shards (4 reqs) só se o remoto
-        // for mais novo que o último visto E que a última mudança local.
-        const global = await loadReadStateGlobal(agent);
-        const remoteTs = global.updatedAt ? Date.parse(global.updatedAt) : 0;
-        if (!remoteTs || Number.isNaN(remoteTs)) {
-          syncInFlightRef.current = false;
-          return;
-        }
-        if (remoteTs <= lastRemoteReadStateAtRef.current) {
-          syncInFlightRef.current = false;
-          return;
-        }
-        // Avoid overwriting recent local changes.
-        if (remoteTs <= lastLocalReadStateChangeRef.current) {
-          syncInFlightRef.current = false;
-          return;
-        }
-
-        const { state } = await loadReadStateRecord(agent);
-        lastRemoteReadStateAtRef.current = remoteTs;
-        setReadStateInternal((prev) => ({ ...prev, ...state }));
-        setReadStateVersion((v) => v + 1);
-        // Sem invalidate(['feed']): dots de unread derivam do contexto (já
-        // re-renderiza via version bump); invalidar tudo causava refetch storm
-        // de timelines/author feeds a cada sync. Posts novos chegam via live poll.
-      } catch (e) {
-        console.warn('[ReadState] Periodic sync failed', e);
-      } finally {
-        syncInFlightRef.current = false;
-      }
-    };
-
-    refreshReadStateNowRef.current = syncReadState;
-
-    const start = () => {
-      if (intervalId) return;
-      // 60s (era 20s × 5 records = ~1300 req/5min só de readState).
-      intervalId = setInterval(syncReadState, 60000);
-      syncReadState();
-    };
-
-    const stop = () => {
-      if (!intervalId) return;
-      clearInterval(intervalId);
-      intervalId = null;
-    };
-
-    if (Platform.OS === 'web') {
-      const onVisibility = () => {
-        if (document.visibilityState === 'visible') start();
-        else stop();
-      };
-      document.addEventListener('visibilitychange', onVisibility);
-      start();
-      return () => {
-        document.removeEventListener('visibilitychange', onVisibility);
-        stop();
-      };
+    refreshReadStateNowRef.current = async () => {};
+    const ownerDid = session?.did;
+    if (readSyncOwnerRef.current !== ownerDid) {
+      readSyncOwnerRef.current = ownerDid;
+      readPollingRef.current = { failures: 0, retryAt: 0 };
+      lastRemoteReadStateAtRef.current = 0;
+      lastLocalReadStateChangeRef.current = 0;
     }
-
-    start();
+    if (!ownerDid || !foreground) return;
+    const worker = startPolling(async signal => {
+      const request = mergedAbortWithTimeout(10000, signal);
+      try {
+        const global = await loadReadStateGlobal(agent, request.signal);
+        const remoteTs = global.updatedAt ? Date.parse(global.updatedAt) : 0;
+        if (signal.aborted || agent.session?.did !== ownerDid || !remoteTs || Number.isNaN(remoteTs)) return;
+        if (remoteTs <= lastRemoteReadStateAtRef.current || remoteTs <= lastLocalReadStateChangeRef.current) return;
+        const { state } = await loadReadStateRecord(agent, request.signal);
+        // Local edits can happen while the shards are in flight.
+        if (signal.aborted || request.signal.aborted || agent.session?.did !== ownerDid ||
+            remoteTs <= lastLocalReadStateChangeRef.current) return;
+        lastRemoteReadStateAtRef.current = remoteTs;
+        setReadStateInternal(previous => ({ ...previous, ...state }));
+        setReadStateVersion(version => version + 1);
+      } finally {
+        request.abort();
+        request.cleanup();
+      }
+    }, { intervalMs: 60000, state: readPollingRef.current });
+    refreshReadStateNowRef.current = worker.trigger;
     return () => {
-      stop();
+      worker.stop();
+      refreshReadStateNowRef.current = async () => {};
     };
-  }, [agent]);
+  }, [agent, session?.did, foreground]);
 
   const login = async (handleOrEmail: string, appPasword: string, serviceUrl?: string) => {
     let finalServiceUrl = serviceUrl;

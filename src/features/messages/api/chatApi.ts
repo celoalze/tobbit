@@ -1,5 +1,6 @@
-import { BskyAgent } from '@atproto/api';
+import type { BskyAgent } from '@atproto/api';
 import { DM_SERVICE_HEADERS } from '@/core/config';
+import { mergedAbortWithTimeout } from '@/core/utils/concurrency';
 
 export const chatApi = {
     async listConvos(agent: BskyAgent, params?: { limit?: number; cursor?: string }) {
@@ -94,11 +95,17 @@ export const chatApi = {
         return res.data;
     },
 
-    async getLog(agent: BskyAgent, params?: { cursor?: string }) {
-        const res = await agent.chat.bsky.convo.getLog(params, {
-            headers: DM_SERVICE_HEADERS,
-        });
-        return res.data;
+    async getLog(agent: BskyAgent, params?: { cursor?: string }, signal?: AbortSignal) {
+        const request = mergedAbortWithTimeout(10000, signal);
+        try {
+            const res = await agent.chat.bsky.convo.getLog(params, {
+                headers: DM_SERVICE_HEADERS,
+                signal: request.signal,
+            });
+            return res.data;
+        } finally {
+            request.cleanup();
+        }
     },
 
     async getActorDeclaration(agent: BskyAgent, did: string) {

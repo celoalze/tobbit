@@ -1,199 +1,154 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AppBskyFeedDefs, BskyAgent } from '@atproto/api';
+import type { AppBskyFeedDefs } from '@atproto/api';
 import { useSession } from '@/core/state/session';
 import { queryKeys } from '@/core/state/queryKeys';
 import { upsertProfileCache } from '@/core/state/profileCache';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { loadLatestHeads, saveLatestHeads } from '@/core/state/latestCache';
-import { channelLimiter as limiter, fetchFollowsDids } from '@/features/inbox/api/channelApi';
-import { activityAuthorDid, effectiveTimeMs as getEffectiveTimeMs } from '@/features/inbox/utils/inboxStore';
+import { fetchChannelHead, fetchFollowsDids } from '@/features/inbox/api/channelApi';
+import { effectiveTimeMs } from '@/features/inbox/utils/inboxStore';
+import { throwIfAborted } from '@/core/utils/concurrency';
 
-const HEAD_LIMIT = 1;
+type Head = AppBskyFeedDefs.FeedViewPost;
+type Heads = Map<string, Head>;
 const HEAD_CHUNK = 25;
+const HEAD_STALE_MS = 1000 * 60 * 10;
 
-async function fetchHeadForDid(
-  agent: BskyAgent,
-  did: string,
-): Promise<AppBskyFeedDefs.FeedViewPost | null> {
-  return limiter.run(async () => {
-    try {
-      const res = await (agent as any).getAuthorFeed({
-        actor: did,
-        limit: HEAD_LIMIT,
-        filter: 'posts_no_replies',
-      });
-      const feed = filterFeedItemsForApp(res?.data?.feed ?? []);
-      return feed[0] ?? null;
-    } catch {
-      return null;
-    }
-  }, 'low');
-}
-
-/**
- * RSS Social — 2 fases:
- * 1) Bootstrap: follows + head limit:1 por DID (paralelo, persistido)
- * 2) Live: timeline página 1 faz merge incremental (barato)
- *
- * Retorna lista ordenada latest-by-author pronta para InboxStatus.
- */
+/** Channels are followed profiles; cached heads render before background refresh. */
 export function useChannelHeads(opts?: { enabled?: boolean }) {
   const { agent, session } = useSession();
   const queryClient = useQueryClient();
   const ownerDid = session?.did ?? '';
   const enabled = (opts?.enabled ?? true) && !!agent && !!ownerDid;
+  const currentOwner = useRef(ownerDid);
+  currentOwner.current = ownerDid;
+  const [live, setLive] = useState<{ owner: string; items: Heads }>({ owner: ownerDid, items: new Map() });
+  const lastPersist = useRef(0);
 
-  const [liveItems, setLiveItems] = useState<Map<string, AppBskyFeedDefs.FeedViewPost>>(new Map());
-  const persistedLoadedRef = useRef(false);
+  const merge = useCallback((items: Head[], owner: string) => {
+    if (currentOwner.current !== owner) return;
+    setLive(previous => {
+      const next = new Map(previous.owner === owner ? previous.items : []);
+      for (const item of filterFeedItemsForApp(items)) {
+        const did = item.post.author.did;
+        const old = next.get(did);
+        if (!old || effectiveTimeMs(item) > effectiveTimeMs(old)) next.set(did, item);
+      }
+      return { owner, items: next };
+    });
+  }, []);
 
-  // 1) follows como fonte da verdade (não timeline scan)
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    lastPersist.current = 0;
+    void loadLatestHeads(ownerDid).then(persisted => {
+      if (!active) return;
+      const snapshots: Head[] = [];
+      for (const head of persisted.values()) {
+        const snapshot = head.snapshot as Head | undefined;
+        if (snapshot?.post?.author?.did && snapshot.post.uri) snapshots.push(snapshot);
+      }
+      merge(snapshots, ownerDid);
+    });
+    return () => { active = false; };
+  }, [enabled, ownerDid, merge]);
+
   const followsQuery = useQuery({
     queryKey: queryKeys.follows(ownerDid),
-    queryFn: () => fetchFollowsDids(agent!, ownerDid),
+    queryFn: ({ signal }) => fetchFollowsDids(agent!, ownerDid, undefined, signal),
     enabled,
-    staleTime: 1000 * 60 * 10,
+    staleTime: HEAD_STALE_MS,
     gcTime: 1000 * 60 * 60,
   });
+  const followedDids = useMemo(() => new Set(followsQuery.data ?? []), [followsQuery.data]);
 
-  // 2) heads — 1 por DID, com cache persistido como placeholder
   const headsQuery = useQuery({
-    queryKey: queryKeys.channelHeads(ownerDid),
-    queryFn: async () => {
+    queryKey: [...queryKeys.channelHeads(ownerDid), followsQuery.dataUpdatedAt],
+    queryFn: async ({ signal }) => {
+      const map: Heads = new Map();
       const dids = followsQuery.data ?? [];
-      // Hidrata placeholder persistido primeiro (stale-while-revalidate visual)
-      if (!persistedLoadedRef.current) {
-        persistedLoadedRef.current = true;
-        void loadLatestHeads(ownerDid).then((persisted) => {
-          if (persisted.size === 0) return;
-          setLiveItems((prev) => {
-            const next = new Map(prev);
-            for (const [did, h] of persisted) {
-              if (!next.has(did) && (h as any)?.snapshot) {
-                next.set(did, (h as any).snapshot as AppBskyFeedDefs.FeedViewPost);
-              }
-            }
-            return next;
-          });
-        });
-      }
-      // Streaming por chunks: cada lote de heads já entra no liveItems —
-      // TTI cai de ~30s (300 follows) para o primeiro lote (~2-3s).
-      const map = new Map<string, AppBskyFeedDefs.FeedViewPost>();
+      let failed = 0;
       for (let i = 0; i < dids.length; i += HEAD_CHUNK) {
+        throwIfAborted(signal);
         const slice = dids.slice(i, i + HEAD_CHUNK);
-        const results = await Promise.all(slice.map((did) => fetchHeadForDid(agent!, did)));
-        let chunkChanged = false;
-        const chunk = new Map<string, AppBskyFeedDefs.FeedViewPost>();
-        results.forEach((item, j) => {
-          if (!item) return;
-          const did = slice[j];
-          const keyDid = activityAuthorDid(item) ?? did;
-          map.set(keyDid, item);
-          chunk.set(keyDid, item);
-          chunkChanged = true;
-          // Pre-popula caches para navegação instantânea (padrão já usado no InboxLogic)
-          try {
-            upsertProfileCache((item as any)?.post?.author);
-            const uri = (item as any)?.post?.uri;
-            if (uri) {
-              queryClient.setQueryData(queryKeys.feedAuthor(did), (old: any) => old ?? { pages: [{ feed: [item] }] });
-            }
-          } catch { /* noop */ }
-        });
-        if (chunkChanged) {
-          setLiveItems((prev) => {
-            const next = new Map(prev);
-            for (const [did, item] of chunk) {
-              const cur = next.get(did);
-              if (!cur || getEffectiveTimeMs(item) > getEffectiveTimeMs(cur)) next.set(did, item);
-            }
-            return next;
-          });
-        }
+        const results = await Promise.allSettled(slice.map(did => queryClient.fetchQuery({
+          queryKey: queryKeys.channelHead(did, ownerDid),
+          queryFn: () => fetchChannelHead(agent!, did, signal),
+          staleTime: HEAD_STALE_MS,
+          gcTime: 1000 * 60 * 30,
+          retry: false,
+        }).then(item => {
+          if (signal.aborted || !item) return;
+          map.set(did, item);
+          if (currentOwner.current !== ownerDid) return;
+          upsertProfileCache(item.post.author);
+          // Stream each result, without waiting for the slowest author in the batch.
+          merge([item], ownerDid);
+        })));
+        throwIfAborted(signal);
+        failed += results.filter(result => result.status === 'rejected').length;
       }
-      // Reconciliação final: live (poll/persistido) mais novo que bootstrap vence.
-      setLiveItems((prev) => {
-        const next = new Map(map);
-        for (const [did, live] of prev) {
-          const cur = next.get(did);
-          if (!cur || getEffectiveTimeMs(live) > getEffectiveTimeMs(cur)) next.set(did, live);
-        }
-        return next;
-      });
-      void saveLatestHeads(ownerDid, map);
+      // Partial results remain visible; never treat an upstream failure as unfollow.
+      if (failed > 0) throw new Error(`Channel refresh failed for ${failed} profiles`);
       return map;
     },
-    enabled: enabled && !!followsQuery.data,
-    staleTime: 1000 * 60 * 2,
+    enabled: enabled && followsQuery.isSuccess,
+    staleTime: HEAD_STALE_MS,
     gcTime: 1000 * 60 * 30,
+    retry: false,
   });
 
-  // 3) mergeTimelinePage — chamado pelo poll leve (timeline página 1).
-  // Semântica idêntica ao InboxStore (canal = repostador se repost).
-  const mergeTimelinePage = useCallback(
-    (feed: AppBskyFeedDefs.FeedViewPost[]) => {
-      if (!feed?.length) return false;
-      let changed = false;
-      setLiveItems((prev) => {
-        const next = new Map(prev);
-        for (const item of feed) {
-          const did = activityAuthorDid(item);
-          if (!did) continue;
-          const cur = next.get(did);
-          if (!cur || getEffectiveTimeMs(item) > getEffectiveTimeMs(cur)) {
-            next.set(did, item);
-            changed = true;
-          }
-        }
-        return changed ? next : prev;
-      });
-      return changed;
-    },
-    [],
-  );
-
   const posts = useMemo(() => {
-    const base = headsQuery.data ?? new Map<string, AppBskyFeedDefs.FeedViewPost>();
-    // liveItems tem precedência (mais fresco que bootstrap)
-    const merged = new Map(base);
-    for (const [did, live] of liveItems) {
-      const cur = merged.get(did);
-      if (!cur || getEffectiveTimeMs(live) > getEffectiveTimeMs(cur)) merged.set(did, live);
+    const merged = new Map(headsQuery.data ?? []);
+    if (live.owner === ownerDid) {
+      for (const [did, item] of live.items) {
+        const old = merged.get(did);
+        if (!old || effectiveTimeMs(item) > effectiveTimeMs(old)) merged.set(did, item);
+      }
     }
-    return Array.from(merged.values()).sort((a, b) => getEffectiveTimeMs(b) - getEffectiveTimeMs(a));
-  }, [headsQuery.data, liveItems]);
+    return Array.from(merged.values())
+      .filter(item => !followsQuery.isSuccess || followedDids.has(item.post.author.did))
+      .sort((a, b) => effectiveTimeMs(b) - effectiveTimeMs(a));
+  }, [headsQuery.data, live, ownerDid, followsQuery.isSuccess, followedDids]);
 
-  // Persiste periodicamente (não a cada merge) — evita write storm
-  const lastPersistRef = useRef(0);
   useEffect(() => {
-    const now = Date.now();
-    if (now - lastPersistRef.current < 30000 || posts.length === 0) return;
-    lastPersistRef.current = now;
-    const map = new Map<string, AppBskyFeedDefs.FeedViewPost>();
-    for (const p of posts) {
-      const did = (p as any)?.post?.author?.did ?? (p as any)?.reason?.by?.did;
-      if (did) map.set(did, p);
-    }
-    void saveLatestHeads(ownerDid, map);
-  }, [posts, ownerDid]);
+    if (!enabled || !followsQuery.isSuccess || posts.length === 0) return;
+    const persist = () => {
+      lastPersist.current = Date.now();
+      void saveLatestHeads(ownerDid, new Map(posts.map(item => [item.post.author.did, item])));
+    };
+    const remaining = 30000 - (Date.now() - lastPersist.current);
+    if (remaining <= 0) { persist(); return; }
+    const timer = setTimeout(persist, remaining);
+    return () => clearTimeout(timer);
+  }, [enabled, followsQuery.isSuccess, posts, ownerDid]);
 
   return {
     posts,
     isLoading: followsQuery.isLoading || headsQuery.isLoading,
     isRefetching: followsQuery.isRefetching || headsQuery.isRefetching,
     refetch: useCallback(async () => {
-      await followsQuery.refetch();
-      await headsQuery.refetch();
-    }, [followsQuery, headsQuery]),
-    mergeTimelinePage,
+      const result = await followsQuery.refetch();
+      if (result.isSuccess) {
+        await queryClient.invalidateQueries({ queryKey: ['channel', 'head', ownerDid], refetchType: 'none' });
+        await headsQuery.refetch();
+      }
+    }, [followsQuery, headsQuery, queryClient, ownerDid]),
+    mergeTimelinePage: useCallback((feed: Head[]) => {
+      if (currentOwner.current !== ownerDid) return;
+      for (const item of filterFeedItemsForApp(feed)) {
+        queryClient.setQueryData<Head | null>(queryKeys.channelHead(item.post.author.did, ownerDid), old =>
+          !old || effectiveTimeMs(item) > effectiveTimeMs(old) ? item : old);
+      }
+      merge(feed, ownerDid);
+    }, [merge, ownerDid, queryClient]),
     followsCount: followsQuery.data?.length ?? 0,
-    /** Mapa completo do último bootstrap (para reconciliar unfollows). */
-    headsMap: (headsQuery.data ?? null) as Map<string, AppBskyFeedDefs.FeedViewPost> | null,
-    /** follows já resolveu (mesmo com erro) — base para CTA de 0 follows. */
-    followsSettled: followsQuery.isFetched,
-    /** bootstrap de heads concluído (map completo disponível). */
-    bootstrapDone: headsQuery.isFetched,
+    followedDids,
+    headsMap: headsQuery.data ?? null,
+    followsSettled: followsQuery.isSuccess,
+    bootstrapDone: headsQuery.isSuccess,
     error: followsQuery.error ?? headsQuery.error,
   };
 }

@@ -4,7 +4,7 @@
  */
 export const queryKeys = {
   // Canal = perfil: head (último post) por DID
-  channelHead: (did: string) => ['channel', 'head', did] as const,
+  channelHead: (did: string, ownerDid?: string) => ['channel', 'head', ownerDid ?? 'anon', did] as const,
   channelHeads: (ownerDid?: string) => ['channel', 'heads', ownerDid ?? 'anon'] as const,
   follows: (did?: string) => ['graph', 'follows', did ?? 'anon'] as const,
   // Feeds legados (timeline scan fallback, author detail, etc)

@@ -1,11 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useFonts } from "expo-font";
 import { useRouter, useSegments } from "expo-router";
 import * as ExpoSplashScreen from "expo-splash-screen";
 import React, { useEffect, useState } from "react";
 import { ObserveRoot, useObserve, Observe } from "expo-observe";
 import { I18nextProvider } from "react-i18next";
-import { useColorScheme } from "react-native";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -31,7 +29,6 @@ import { ComposerHost } from "@/features/composer";
 ExpoSplashScreen.preventAutoHideAsync();
 
 function RootLayout() {
-  const colorScheme = useColorScheme();
   const [showSplash, setShowSplash] = useState(true);
   const { markInteractive } = useObserve();
 
@@ -41,26 +38,7 @@ function RootLayout() {
     }
   }, []);
 
-  const [loaded] = useFonts({
-    SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
-  });
-
-  useEffect(() => {
-    // SystemUI.setBackgroundColorAsync será chamado dentro do ThemeProvider
-  }, [colorScheme]);
-
-
-
-  React.useEffect(() => {
-    // Hide expo splash when resources and theme ready.
-    if (loaded) {
-      ExpoSplashScreen.hideAsync();
-    }
-  }, [loaded]);
-
-  if (!loaded) {
-    return null; // Keep splash until fonts loaded
-  }
+  // Typography uses platform fonts; theme readiness owns native splash dismissal.
 
   const handleSplashFinish = () => {
     setShowSplash(false);

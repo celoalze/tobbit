@@ -3,6 +3,7 @@ import { persistQueryClient } from '@tanstack/react-query-persist-client';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from "react-native";
+import { shouldPersistQuery } from '@/core/utils/cachePolicy';
 import { StorageService } from '@/core/services/StorageService';
 
 export const queryClient = new QueryClient({
@@ -17,7 +18,7 @@ export const queryClient = new QueryClient({
     },
 });
 
-const PERSIST_VERSION = 1;
+const PERSIST_VERSION = 2;
 const APP_VERSION = (() => {
   try {
     const config = require('../../../app.json');
@@ -33,13 +34,6 @@ const asyncStoragePersister = createAsyncStoragePersister({
   key: 'tobbit_query_cache',
 });
 
-const shouldDehydrateWebQuery = (query: any) => {
-  if (query?.state?.status !== 'success') return false;
-  const rootKey = query?.queryKey?.[0];
-  // RSS: feed é descartável. Persiste só identidade/prefs.
-  return rootKey === 'preferences' || rootKey === 'list-info' || rootKey === 'profile' || rootKey === 'tobbit';
-};
-
 // Only persist on native or if desired on web (web usually has limits so be careful)
 if (Platform.OS !== 'web') {
     persistQueryClient({
@@ -47,6 +41,7 @@ if (Platform.OS !== 'web') {
         persister: asyncStoragePersister,
         maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
         buster: CACHE_BUSTER,
+        dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
     });
 } else {
      const webPersister = createAsyncStoragePersister({
@@ -59,7 +54,7 @@ if (Platform.OS !== 'web') {
         maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
         buster: CACHE_BUSTER,
         dehydrateOptions: {
-          shouldDehydrateQuery: shouldDehydrateWebQuery,
+          shouldDehydrateQuery: shouldPersistQuery,
         },
      });
 }

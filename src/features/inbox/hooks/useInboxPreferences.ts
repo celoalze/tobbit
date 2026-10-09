@@ -6,8 +6,8 @@ export type InboxPreferences = {
 
 export const DEFAULT_INBOX_PREFERENCES: InboxPreferences = {
     hideReplies: true,
-    hideQuotePosts: false,
-    hideReposts: false,
+    hideQuotePosts: true,
+    hideReposts: true,
 };
 
 export const useInboxPreferences = () => {

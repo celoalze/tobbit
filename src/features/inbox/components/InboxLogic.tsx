@@ -18,6 +18,7 @@ import { Stack, AppText, InboxStatus, Button } from '@/design/components';
 import { DEFAULT_INBOX_PREFERENCES } from '@/features/inbox/hooks/useInboxPreferences';
 import { filterFeedItemsForApp } from '@/core/services/ContentFilterService';
 import { DEFAULT_PDS, INBOX_API_URL, getProfilePath } from '@/core/config';
+import { useInboxLiveSync } from '@/features/inbox/hooks/useInboxLiveSync';
 import { useChannelHeads } from '@/features/inbox/hooks/useChannelHeads';
 import { InboxStore, activityAuthorDid } from '@/features/inbox/utils/inboxStore';
 
@@ -154,7 +155,6 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
     }, [readState, readStateVersion]);
     const INBOX_TARGET_UNIQUE = 40;
     const INBOX_SEEN_AUTHORS_LIMIT = 1500;
-    const LIVE_REFRESH_INTERVAL_MS = 60000;
     const isLocalhost = Platform.OS === 'web' && typeof window !== 'undefined' && window.location
         && /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(window.location.hostname);
 
@@ -184,11 +184,13 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
         seenAuthorsOverride,
         preferDirectTimeline,
         singlePageOnly,
+        signal,
     }: {
         pageParam?: string;
         seenAuthorsOverride?: string[] | null;
         preferDirectTimeline?: boolean;
         singlePageOnly?: boolean;
+        signal?: AbortSignal;
     }) => {
         if (!api) return { feed: [], cursor: undefined };
 
@@ -205,6 +207,7 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
                         const pdsUrl = session?.service ?? (agent as any)?.sessionManager?.pdsUrl?.toString?.() ?? DEFAULT_PDS;
                         const response = await fetch(INBOX_API_URL, {
                             method: 'POST',
+                            signal,
                             headers: {
                                 'Content-Type': 'application/json',
                                 Authorization: `Bearer ${session?.accessJwt}`,
@@ -219,7 +222,9 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
                         });
 
                         if (!response.ok) {
-                            throw new Error(`Inbox API error: ${response.status}`);
+                            throw Object.assign(new Error(`Inbox API error: ${response.status}`), {
+                                status: response.status, headers: { "retry-after": response.headers.get("retry-after") },
+                            });
                         }
 
                         const data = await response.json();
@@ -232,6 +237,7 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
                         const feed = normalizeFeed(filtered);
                         return { feed, cursor: data.cursor, caughtUp: !data.cursor };
                     } catch (err) {
+                        if (signal?.aborted || (err && typeof err === "object" && "status" in err && (err.status === 429 || err.status === 503))) throw err;
                         console.warn('[InboxLogic] Inbox API failed, falling back to direct timeline.', err);
                     }
                 }
@@ -240,7 +246,7 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
                     const res = await agent.getTimeline({
                         limit: FETCH_LIMIT,
                         cursor: pageParam,
-                    });
+                    }, { signal });
                     if (!res.success) throw new Error('Failed to fetch timeline');
 
                     const base = filterFeedItemsForApp(res.data.feed, { cacheKey: readStateVersion });
@@ -268,7 +274,7 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
                     const res = await agent.getTimeline({
                         limit: FETCH_LIMIT,
                         cursor,
-                    });
+                    }, { signal });
                     if (!res.success) throw new Error('Failed to fetch timeline');
                     scanned += 1;
 
@@ -593,21 +599,19 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
     }, [feedIdentity, data?.pages, isLoading, trackRecentAuthors]);
 
     // RSS: heads via follows+limit:1 ingeridos no store (sem scan de timeline).
-    // Com bootstrap completo, reconcilia unfollows: evict DIDs fora do
-    // bootstrap E fora das páginas recentes de timeline.
+    // A lista de follows é autoridade para unfollows, mesmo se um head falhar.
     useEffect(() => {
         if (type !== 'timeline') return;
         if (!channelRSS.posts?.length && !channelRSS.bootstrapDone) return;
         let changed = ingestAndCommit(channelRSS.posts as AppBskyFeedDefs.FeedViewPost[]);
-        if (channelRSS.bootstrapDone && channelRSS.headsMap) {
+        if (channelRSS.followsSettled) {
             const keep = new Set<string>([
-                ...Array.from(channelRSS.headsMap.keys()),
-                ...Array.from(recentAuthorsRef.current),
+                ...Array.from(channelRSS.followedDids),
             ]);
             if (storeRef.current.removeExcept(keep)) changed = true;
         }
         if (changed) setPosts(storeRef.current.snapshot());
-    }, [channelRSS.posts, channelRSS.bootstrapDone, channelRSS.headsMap, type, ingestAndCommit]);
+    }, [channelRSS.posts, channelRSS.bootstrapDone, channelRSS.followsSettled, channelRSS.followedDids, type, ingestAndCommit]);
 
     // Pre-populate profile and post cache with data from feed
     // This enables instant navigation without loading spinners
@@ -846,84 +850,27 @@ export const InboxLogic = React.forwardRef((props: InboxLogicProps, ref: any) =>
     const lastPrefetchAtRef = useRef(0);
     const prefetchInFlightRef = useRef(false);
     const prefetchedPageRef = useRef<{ feed: AppBskyFeedDefs.FeedViewPost[]; cursor?: string; sourceCursor?: string } | null>(null);
-    const liveRefreshInFlightRef = useRef(false);
-    const lastLiveRefreshAtRef = useRef(0);
 
     useEffect(() => {
         prefetchedPageRef.current = null;
         prefetchInFlightRef.current = false;
         lastPrefetchAtRef.current = 0;
-        liveRefreshInFlightRef.current = false;
-        lastLiveRefreshAtRef.current = 0;
     }, [readStateVersion, type, authorDid, searchQuery, searchFilter, feedUri, filter, agent?.session?.did]);
 
-    useEffect(() => {
-        if (type !== 'timeline') return;
-        if (!api) return;
-        // Web: respeita aba oculta (antes pollava até com a tab em background).
-        // Nativo: respeita foco da tela.
-        const isWeb = Platform.OS === 'web';
-        const allowLiveRefresh = isWeb
-            ? typeof document === 'undefined' || document.visibilityState === 'visible'
-            : isFocused;
-        if (!allowLiveRefresh && !isWeb) return;
-
-        const onVisibility = () => {
-            // Força re-avaliação no próximo tick do poll via timestamp reset
-            lastLiveRefreshAtRef.current = 0;
-        };
-        if (isWeb && typeof document !== 'undefined') {
-            document.addEventListener('visibilitychange', onVisibility);
-        }
-
-        const poll = async () => {
-            if (liveRefreshInFlightRef.current) return;
-            if (isLoading || isFetchingNextPage) return;
-            if (isWeb && typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
-            const now = Date.now();
-            if (now - lastLiveRefreshAtRef.current < LIVE_REFRESH_INTERVAL_MS - 500) return;
-
-            liveRefreshInFlightRef.current = true;
-            lastLiveRefreshAtRef.current = now;
-            try {
-                const nextPage = await fetchFeed({
-                    pageParam: undefined,
-                    seenAuthorsOverride: [],
-                    preferDirectTimeline: true,
-                    singlePageOnly: true,
-                });
-                if (nextPage?.feed?.length) {
-                    applyProfileLiveUpdates(nextPage.feed);
-                    ingestAndCommit(nextPage.feed);
-                    trackRecentAuthors(nextPage.feed);
-                }
-            } catch (err) {
-                console.warn('[InboxLogic] live refresh failed:', err);
-            } finally {
-                liveRefreshInFlightRef.current = false;
-            }
-        };
-
-        void poll();
-        const intervalId = setInterval(poll, LIVE_REFRESH_INTERVAL_MS);
-        return () => {
-            clearInterval(intervalId);
-            if (isWeb && typeof document !== 'undefined') {
-                document.removeEventListener('visibilitychange', onVisibility);
-            }
-        };
-    }, [
-        type,
-        isFocused,
-        api,
-        isLoading,
-        isFetchingNextPage,
-        fetchFeed,
-        applyProfileLiveUpdates,
-        ingestAndCommit,
-        trackRecentAuthors,
-        LIVE_REFRESH_INTERVAL_MS
-    ]);
+    useInboxLiveSync(
+        type === 'timeline' && !!session?.did && !isLoading && !isFetchingNextPage &&
+            (Platform.OS === 'web' || isFocused),
+        feedIdentity,
+        async signal => {
+            const nextPage = await fetchFeed({ pageParam: undefined, seenAuthorsOverride: [],
+                preferDirectTimeline: true, singlePageOnly: true, signal });
+            if (signal.aborted || !nextPage.feed.length) return;
+            channelRSS.mergeTimelinePage(nextPage.feed);
+            applyProfileLiveUpdates(nextPage.feed);
+            ingestAndCommit(nextPage.feed);
+            trackRecentAuthors(nextPage.feed);
+        },
+    );
 
     const prefetchNextPage = useCallback(async () => {
         if (prefetchInFlightRef.current) return;
