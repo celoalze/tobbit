@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/celozaga/tobbit/actions/workflows/ci.yml"><img src="https://github.com/celozaga/tobbit/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/celoalze/tobbit/actions/workflows/ci.yml"><img src="https://github.com/celoalze/tobbit/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
 </p>
 
@@ -53,7 +53,7 @@ and to a self-hosted PDS/AppView tomorrow without touching feature code.
 ## Quick start
 
 ```bash
-git clone https://github.com/celozaga/tobbit.git
+git clone https://github.com/celoalze/tobbit.git
 cd tobbit
 npm install
 cp .env.example .env   # optional — sensible defaults exist in src/core/config.ts
