@@ -62,10 +62,7 @@
       "autolinkingModuleResolution": true
     },
     "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "a7f7d368-f9f2-4a93-a9f0-c9f26fc1eb98"
-      }
+      "router": {}
     }
   }
 }

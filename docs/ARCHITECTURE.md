@@ -1,6 +1,6 @@
 # Architecture Overview
 
-Takaka is built using a layered architecture to ensure separation of concerns, scalability, and testability. This document outlines the core architectural principles and structure of the application.
+Tobbit is built using a layered architecture to ensure separation of concerns, scalability, and testability. This document outlines the core architectural principles and structure of the application.
 
 ## High-Level Architecture
 

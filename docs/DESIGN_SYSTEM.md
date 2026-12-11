@@ -1,6 +1,6 @@
 # Design System Guidelines
 
-Takaka uses a custom design system built with React Native and Expo. The system provides a set of tokens, themes, and reusable components to ensure consistency across the application.
+Tobbit uses a custom design system built with React Native and Expo. The system provides a set of tokens, themes, and reusable components to ensure consistency across the application.
 
 ## Directory Structure
 

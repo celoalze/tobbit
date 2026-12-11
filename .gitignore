@@ -3,45 +3,62 @@
 # dependencies
 node_modules/
 
-# Expo
+# Expo / Metro generated output
 .expo/
-.trae/
-.source-code/
-source-code/
 dist/
 web-build/
 expo-env.d.ts
-GEMINI.md
-bluesky-source-code/
-bluesky-source-code
-
-# Native
-.kotlin/
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.key
-*.rar
-*.zip
-*.mobileprovision
-
-# Metro
 .metro-health-check*
 
-# debug
+# local env files (keep the template)
+.env
+.env.*
+!.env.example
+
+# Vercel local link state
+.vercel/
+
+# logs, network captures and ad-hoc dumps
+*.log
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+.logs/
+*.har
+tsc_errors*.txt
 
-# macOS
-.DS_Store
+# native signing / secrets
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
 *.pem
+*.mobileprovision
 
-# local env files
-.env*.local
+# archives
+*.rar
+*.zip
 
 # typescript
 *.tsbuildinfo
-source-code
-source-code
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# backup / merge leftovers
+*.orig.*
+*.bak
+
+# local reference clones (never publish)
+bluesky-source-code/
+source-code/
+.trae/
+.source-code/
+
+# internal agent instructions kept local only (AGENTS.md is the public one)
+GEMINI.md
+SKILL.md

@@ -105,8 +105,11 @@ function AuthGuard() {
       const isPublicPath = segments.some(segment => PUBLIC_ROUTES.includes(segment));
 
       // Permitir acesso à raiz do main/tabs também para redirecionar corretamente
-      const isMainRoot = segments.length === 1 && (segments[0] as string) === "(main)";
-      const isTabsRoot = segments.length === 2 && (segments[0] as string) === "(main)" && (segments[1] as string) === "(tabs)";
+      // Widen the typed-route tuple so length/index checks also typecheck on a
+      // fresh clone, where generated route types (.expo/types) do not exist yet.
+      const seg: readonly string[] = segments;
+      const isMainRoot = seg.length === 1 && seg[0] === "(main)";
+      const isTabsRoot = seg.length === 2 && seg[0] === "(main)" && seg[1] === "(tabs)";
 
       if (!isPublicPath && !isMainRoot && !isTabsRoot) {
         router.replace("/(auth)/login");

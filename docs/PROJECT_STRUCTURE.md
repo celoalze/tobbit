@@ -1,6 +1,6 @@
 # Project Structure & Feature Modules
 
-This guide outlines the directory structure of Takaka and the "Vertical Slice" pattern used for features.
+This guide outlines the directory structure of Tobbit and the "Vertical Slice" pattern used for features.
 
 ## Root Structure
 

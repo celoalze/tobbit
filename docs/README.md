@@ -1,6 +1,6 @@
-# Takaka Developer Documentation
+# Tobbit Developer Documentation
 
-Welcome to the developer documentation for Takaka. This guide covers the architecture, patterns, and infrastructure used in the project.
+Welcome to the developer documentation for Tobbit. This guide covers the architecture, patterns, and infrastructure used in the project.
 
 ## 📚 Contents
 

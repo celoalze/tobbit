@@ -1,3 +1,8 @@
 bluesky-source-code/
 source-code/
-bluesky-source-code
+.vercel/
+.env
+.env.*
+!.env.example
+*.har
+tsc_errors*.txt
